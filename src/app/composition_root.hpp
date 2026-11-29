@@ -15,6 +15,7 @@
 #include "platform/win/remote/anydesk_session_detector.hpp"
 #include "platform/win/remote/composite_detector.hpp"
 #include "platform/win/remote/process_detector.hpp"
+#include "platform/win/remote/rdp_session_detector.hpp"
 #include "platform/win/remote/rustdesk_session_detector.hpp"
 #include "platform/win/remote/teamviewer_session_detector.hpp"
 #include "platform/win/settings/settings_dialog.hpp"
@@ -78,6 +79,7 @@ private:
     win::remote::anydesk_session_detector        anydesk_detector_;
     win::remote::rustdesk_session_detector       rustdesk_detector_;
     win::remote::teamviewer_session_detector     teamviewer_detector_;
+    win::remote::rdp_session_detector            rdp_detector_;
     win::remote::composite_detector              detector_;
 
     win::tray::tray_ui_impl                      tray_;

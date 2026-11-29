@@ -25,6 +25,7 @@ add_executable(privacy_screen WIN32
     platform/win/remote/anydesk_session_detector.cpp
     platform/win/remote/composite_detector.cpp
     platform/win/remote/process_detector.cpp
+    platform/win/remote/rdp_session_detector.cpp
     platform/win/remote/rustdesk_session_detector.cpp
     platform/win/remote/teamviewer_session_detector.cpp
     platform/win/settings/settings_dialog.cpp

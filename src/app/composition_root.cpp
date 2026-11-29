@@ -16,6 +16,7 @@ composition_root::composition_root(HWND owner)
       hotkeys_(owner) {
     // Specific detectors first so composite's `last_evidence` prefers
     // the specific tool name over the generic watchlist.
+    detector_.add(&rdp_detector_);
     detector_.add(&anydesk_detector_);
     detector_.add(&rustdesk_detector_);
     detector_.add(&teamviewer_detector_);
