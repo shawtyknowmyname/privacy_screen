@@ -207,29 +207,29 @@ void overlay_blackout_controller::destroy_overlay() noexcept {
 }
 
 bool overlay_blackout_controller::blank_local() noexcept {
-    if (blanked_.load(std::memory_order_acquire) && overlay_ != nullptr) {
+    if (blanked_ && overlay_ != nullptr) {
         refresh();
         return true;
     }
     if (!create_overlay()) {
         return false;
     }
-    blanked_.store(true, std::memory_order_release);
+    blanked_ = true;
     return true;
 }
 
 bool overlay_blackout_controller::restore_local() noexcept {
     destroy_overlay();
-    blanked_.store(false, std::memory_order_release);
+    blanked_ = false;
     return true;
 }
 
 bool overlay_blackout_controller::is_blanked() const noexcept {
-    return blanked_.load(std::memory_order_acquire);
+    return blanked_;
 }
 
 void overlay_blackout_controller::refresh() noexcept {
-    if (overlay_ == nullptr || !blanked_.load(std::memory_order_acquire)) {
+    if (overlay_ == nullptr || !blanked_) {
         return;
     }
 

@@ -7,7 +7,6 @@
 
 #include <windows.h>
 
-#include <atomic>
 #include <chrono>
 
 namespace privacy_screen::win::display {
@@ -61,7 +60,7 @@ private:
     HWND              overlay_      = nullptr;
     DWORD             last_dwm_pid_ = 0;
     clock::time_point last_dwm_pid_probe_{};
-    std::atomic<bool> blanked_{false};
+    bool              blanked_          = false;
     bool              class_registered_ = false;
 };
 
