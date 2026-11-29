@@ -30,9 +30,16 @@ std::wstring utf8_to_lower_wide(const std::string& s) {
     const int need = MultiByteToWideChar(CP_UTF8, 0,
                                          s.data(), static_cast<int>(s.size()),
                                          nullptr, 0);
+    if (need <= 0) {
+        return {};
+    }
     std::wstring wide(static_cast<std::size_t>(need), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                        wide.data(), need);
+    const int written = MultiByteToWideChar(CP_UTF8, 0,
+                                            s.data(), static_cast<int>(s.size()),
+                                            wide.data(), need);
+    if (written <= 0) {
+        return {};
+    }
     return to_lower_wide(wide);
 }
 
@@ -43,9 +50,16 @@ std::string wide_to_utf8(std::wstring_view s) {
     const int need = WideCharToMultiByte(CP_UTF8, 0,
                                          s.data(), static_cast<int>(s.size()),
                                          nullptr, 0, nullptr, nullptr);
+    if (need <= 0) {
+        return {};
+    }
     std::string out(static_cast<std::size_t>(need), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                        out.data(), need, nullptr, nullptr);
+    const int written = WideCharToMultiByte(CP_UTF8, 0,
+                                            s.data(), static_cast<int>(s.size()),
+                                            out.data(), need, nullptr, nullptr);
+    if (written <= 0) {
+        return {};
+    }
     return out;
 }
 

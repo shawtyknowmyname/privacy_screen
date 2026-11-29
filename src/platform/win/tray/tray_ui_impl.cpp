@@ -26,9 +26,16 @@ std::wstring to_wide(std::string_view s) {
     const int size_needed = MultiByteToWideChar(CP_UTF8, 0,
                                                 s.data(), static_cast<int>(s.size()),
                                                 nullptr, 0);
+    if (size_needed <= 0) {
+        return {};
+    }
     std::wstring out(static_cast<std::size_t>(size_needed), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                        out.data(), size_needed);
+    const int written = MultiByteToWideChar(CP_UTF8, 0,
+                                            s.data(), static_cast<int>(s.size()),
+                                            out.data(), size_needed);
+    if (written <= 0) {
+        return {};
+    }
     return out;
 }
 

@@ -68,7 +68,9 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
     }
 
     DWORD owner_pid = 0;
-    GetWindowThreadProcessId(hwnd, &owner_pid);
+    if (GetWindowThreadProcessId(hwnd, &owner_pid) == 0 || owner_pid == 0) {
+        return TRUE;
+    }
     if (ctx->target_pids->count(owner_pid) == 0) {
         return TRUE;
     }
