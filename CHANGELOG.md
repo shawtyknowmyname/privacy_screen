@@ -4,6 +4,23 @@ All notable changes to `privacy_screen` are documented here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Semantic versioning: 1.0.0 is the first public release.
 
+## [1.0.1] - 2026-11-29
+
+Patch release. Four fixes raised in an external code review of the 1.0.0 drop.
+
+### Fixed
+
+- A failed registry write would still show the user "Settings updated". `save()` only verified that each subkey could be created; the actual `RegSetValueExW` return was dropped. The writers now return `LSTATUS` and `save()` reports the first non-success.
+- `MultiByteToWideChar`, `WideCharToMultiByte` and `GetWindowThreadProcessId` were called without checking their return values. Nothing broke on valid input, but a bad UTF-8 string or a window that died between `EnumWindows` and the callback would quietly produce garbage. Returns are checked now; the callers return empty / skip the window on failure.
+
+### Added
+
+- Native RDP session detector via `GetSystemMetrics(SM_REMOTESESSION)`. An `mstsc` or Remote Assistance session previously fell through all three app-specific detectors and the generic process watchlist and did not raise the overlay. Now it does.
+
+### Changed
+
+- Dropped `std::atomic` from `overlay_blackout_controller::blanked_`. Nothing touches it off the main thread; the atomic was leftover defensive noise.
+
 ## [1.0.0] - 2026-11-29
 
 First public release. Apache 2.0.

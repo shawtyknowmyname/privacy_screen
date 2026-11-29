@@ -1,6 +1,6 @@
 # Tested with
 
-Remote-access tools that `privacy_screen` 1.0.0 was validated against end-to-end, with the overlay installed on the host and a remote operator connecting in.
+Remote-access tools that `privacy_screen` 1.0.1 was validated against end-to-end, with the overlay installed on the host and a remote operator connecting in.
 
 ## Summary
 

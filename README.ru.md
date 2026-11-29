@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Platform Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
-  <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.0"><img alt="Release 1.0.0" src="https://img.shields.io/badge/release-1.0.0-brightgreen"></a>
+  <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.1"><img alt="Release 1.0.1" src="https://img.shields.io/badge/release-1.0.1-brightgreen"></a>
   <img alt="Tests 59/59" src="https://img.shields.io/badge/tests-59%2F59-brightgreen">
 </p>
 
@@ -43,7 +43,7 @@ Overlay сквозной для кликов. Пользователь за хо
 > Для запуска нужны права администратора (один UAC при старте). Без них overlay не сможет перекрывать Alt+Tab / Win+Tab / меню Пуск.
 
 > [!WARNING]
-> 1.0.0 распространяется исходниками. Любой собранный локально бинарник не подписан, поэтому SmartScreen и часть антивирусов покажут предупреждение при первом запуске. Как нажать "Выполнить всё равно" - [docs/troubleshooting.md](docs/troubleshooting.md).
+> К каждому релизу прилагается собранный `privacy_screen.exe`, но он не подписан, поэтому SmartScreen и часть антивирусов покажут предупреждение при первом запуске. Как нажать "Выполнить всё равно" - [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ---
 
@@ -108,7 +108,7 @@ cmake --build --preset release
 |---|---|
 | `Ctrl + Alt + B` | Переключить overlay (idle <-> active) |
 
-В 1.0.0 сочетание одно и зашито в код. Настраиваемый хоткей - в плане.
+В текущих релизах сочетание одно и зашито в код. Настраиваемый хоткей - в плане.
 
 ### Настройки
 

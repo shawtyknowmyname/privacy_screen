@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Platform Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
-  <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.0"><img alt="Release 1.0.0" src="https://img.shields.io/badge/release-1.0.0-brightgreen"></a>
+  <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.1"><img alt="Release 1.0.1" src="https://img.shields.io/badge/release-1.0.1-brightgreen"></a>
   <img alt="Tests 59/59" src="https://img.shields.io/badge/tests-59%2F59-brightgreen">
 </p>
 
@@ -41,7 +41,7 @@ The overlay is click-through. The host user can still interact with the desktop,
 > privacy_screen needs administrator rights at launch (one UAC prompt) so it can raise its overlay above Alt+Tab / Win+Tab / Start Menu.
 
 > [!WARNING]
-> 1.0.0 ships as source. Any binary you build locally is unsigned, so SmartScreen and some AV engines will flag it on first launch. See [docs/troubleshooting.md](docs/troubleshooting.md) for the one-click dismiss.
+> Each release ships a prebuilt `privacy_screen.exe`, but it is unsigned, so SmartScreen and some AV engines will flag it on first launch. See [docs/troubleshooting.md](docs/troubleshooting.md) for the one-click dismiss.
 
 ---
 
@@ -106,7 +106,7 @@ Launch, approve the UAC prompt, done. From the tray icon:
 |---|---|
 | `Ctrl + Alt + B` | Toggle overlay (idle <-> active) |
 
-Only one chord, and it is hardcoded in 1.0.0. A configurable chord is on the roadmap.
+Only one chord, and it is hardcoded in current releases. A configurable chord is on the roadmap.
 
 ### Settings
 

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common issues with `privacy_screen` 1.0.0.
+Common issues with `privacy_screen` 1.0.1.
 
 ## SmartScreen warning on first launch
 
@@ -86,7 +86,7 @@ Caused by moving or renaming the exe after enabling **Start with Windows**. The 
 
 ## Settings dialog is clipped at 150% + DPI
 
-Known 1.0.0 limitation. The dialog uses fixed pixel sizes and does not scale with Per-Monitor-V2 DPI. OK/Cancel buttons may partially clip on high-DPI primary displays; functionality is unaffected. Will be fixed in 1.1.
+Known 1.0.x limitation. The dialog uses fixed pixel sizes and does not scale with Per-Monitor-V2 DPI. OK/Cancel buttons may partially clip on high-DPI primary displays; functionality is unaffected. Will be fixed in 1.1.
 
 ## Everything is black and nothing is listening to my input
 

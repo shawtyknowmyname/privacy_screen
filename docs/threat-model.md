@@ -1,6 +1,6 @@
 # Threat model
 
-What `privacy_screen` 1.0.0 protects against, and what it does not.
+What `privacy_screen` 1.0.1 protects against, and what it does not.
 
 ## Roles
 
