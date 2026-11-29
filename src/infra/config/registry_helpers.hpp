@@ -65,21 +65,25 @@ bool read_bool(const registry_key& key,
                const wchar_t*      name,
                bool                default_value) noexcept;
 
-void write_dword(const registry_key& key,
-                 const wchar_t*      name,
-                 std::uint32_t       value) noexcept;
+/// Returns ERROR_SUCCESS on success or the Win32 error code reported by
+/// RegSetValueExW. An invalid key short-circuits to ERROR_INVALID_HANDLE
+/// instead of silently no-op'ing, so a broken write cannot masquerade as a
+/// successful one.
+LSTATUS write_dword(const registry_key& key,
+                    const wchar_t*      name,
+                    std::uint32_t       value) noexcept;
 
-void write_string(const registry_key&  key,
-                  const wchar_t*       name,
-                  std::string_view     value);
+LSTATUS write_string(const registry_key&  key,
+                     const wchar_t*       name,
+                     std::string_view     value);
 
-void write_multi_sz(const registry_key&              key,
-                    const wchar_t*                   name,
-                    const std::vector<std::string>&  values);
+LSTATUS write_multi_sz(const registry_key&              key,
+                       const wchar_t*                   name,
+                       const std::vector<std::string>&  values);
 
-void write_bool(const registry_key& key,
-                const wchar_t*      name,
-                bool                value) noexcept;
+LSTATUS write_bool(const registry_key& key,
+                   const wchar_t*      name,
+                   bool                value) noexcept;
 
 /// Reads an enum stored as DWORD; values outside [0, max_inclusive] fall
 /// back to the default so a corrupted registry edit cannot produce an
@@ -100,10 +104,10 @@ E read_enum_in_range(const registry_key& key,
 
 template <typename E>
     requires std::is_enum_v<E>
-void write_enum(const registry_key& key,
-                const wchar_t*      name,
-                E                   value) noexcept {
-    write_dword(key, name, static_cast<std::uint32_t>(value));
+LSTATUS write_enum(const registry_key& key,
+                   const wchar_t*      name,
+                   E                   value) noexcept {
+    return write_dword(key, name, static_cast<std::uint32_t>(value));
 }
 
 } // namespace privacy_screen::infra::config

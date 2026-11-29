@@ -90,36 +90,46 @@ bool registry_config_store::save() {
         return false;
     }
 
-    write_enum(root, vn::mode, settings_.mode);
+    // Accumulate the first non-success status across all writes. A GPO lock,
+    // AV quarantine or quota overrun on a single value must surface, not get
+    // reported as "Settings updated".
+    LSTATUS status = ERROR_SUCCESS;
+    const auto record = [&status](LSTATUS s) noexcept {
+        if (status == ERROR_SUCCESS && s != ERROR_SUCCESS) {
+            status = s;
+        }
+    };
+
+    record(write_enum(root, vn::mode, settings_.mode));
 
     {
         auto sub = root.create_subkey(sub_transitions);
         if (!sub.valid()) { return false; }
-        write_dword(sub, vn::transitions_arming_ms,    settings_.transitions.arming_ms);
-        write_dword(sub, vn::transitions_disarming_ms, settings_.transitions.disarming_ms);
+        record(write_dword(sub, vn::transitions_arming_ms,    settings_.transitions.arming_ms));
+        record(write_dword(sub, vn::transitions_disarming_ms, settings_.transitions.disarming_ms));
     }
 
     {
         auto sub = root.create_subkey(sub_auto_detect);
         if (!sub.valid()) { return false; }
-        write_dword(sub,    vn::auto_activate_delay_ms,   settings_.auto_detect.activate_delay_ms);
-        write_dword(sub,    vn::auto_deactivate_delay_ms, settings_.auto_detect.deactivate_delay_ms);
-        write_multi_sz(sub, vn::auto_processes,           settings_.auto_detect.processes);
+        record(write_dword(sub,    vn::auto_activate_delay_ms,   settings_.auto_detect.activate_delay_ms));
+        record(write_dword(sub,    vn::auto_deactivate_delay_ms, settings_.auto_detect.deactivate_delay_ms));
+        record(write_multi_sz(sub, vn::auto_processes,           settings_.auto_detect.processes));
     }
 
     {
         auto sub = root.create_subkey(sub_indicator);
         if (!sub.valid()) { return false; }
-        write_bool(sub, vn::indicator_enabled, settings_.indicator.enabled);
+        record(write_bool(sub, vn::indicator_enabled, settings_.indicator.enabled));
     }
 
     {
         auto sub = root.create_subkey(sub_startup);
         if (!sub.valid()) { return false; }
-        write_bool(sub, vn::startup_start_with_windows, settings_.startup.start_with_windows);
+        record(write_bool(sub, vn::startup_start_with_windows, settings_.startup.start_with_windows));
     }
 
-    return true;
+    return status == ERROR_SUCCESS;
 }
 
 bool registry_config_store::update(const settings& new_settings) {

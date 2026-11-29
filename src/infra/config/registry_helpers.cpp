@@ -216,33 +216,33 @@ bool read_bool(const registry_key& key,
     return read_dword(key, name, default_value ? 1U : 0U) != 0U;
 }
 
-void write_dword(const registry_key& key,
-                 const wchar_t*      name,
-                 std::uint32_t       value) noexcept {
+LSTATUS write_dword(const registry_key& key,
+                    const wchar_t*      name,
+                    std::uint32_t       value) noexcept {
     if (!key.valid()) {
-        return;
+        return ERROR_INVALID_HANDLE;
     }
-    RegSetValueExW(key.handle(), name, 0, REG_DWORD,
-                   reinterpret_cast<const BYTE*>(&value), sizeof(value));
+    return RegSetValueExW(key.handle(), name, 0, REG_DWORD,
+                          reinterpret_cast<const BYTE*>(&value), sizeof(value));
 }
 
-void write_string(const registry_key&  key,
-                  const wchar_t*       name,
-                  std::string_view     value) {
+LSTATUS write_string(const registry_key&  key,
+                     const wchar_t*       name,
+                     std::string_view     value) {
     if (!key.valid()) {
-        return;
+        return ERROR_INVALID_HANDLE;
     }
     const std::wstring wide = utf8_to_wide(value);
     const DWORD size_bytes  = static_cast<DWORD>((wide.size() + 1) * sizeof(wchar_t));
-    RegSetValueExW(key.handle(), name, 0, REG_SZ,
-                   reinterpret_cast<const BYTE*>(wide.c_str()), size_bytes);
+    return RegSetValueExW(key.handle(), name, 0, REG_SZ,
+                          reinterpret_cast<const BYTE*>(wide.c_str()), size_bytes);
 }
 
-void write_multi_sz(const registry_key&              key,
-                    const wchar_t*                   name,
-                    const std::vector<std::string>&  values) {
+LSTATUS write_multi_sz(const registry_key&              key,
+                       const wchar_t*                   name,
+                       const std::vector<std::string>&  values) {
     if (!key.valid()) {
-        return;
+        return ERROR_INVALID_HANDLE;
     }
 
     // REG_MULTI_SZ requires a final \0\0; enforce it even when every entry
@@ -261,14 +261,14 @@ void write_multi_sz(const registry_key&              key,
     }
 
     const DWORD size_bytes = static_cast<DWORD>(buf.size() * sizeof(wchar_t));
-    RegSetValueExW(key.handle(), name, 0, REG_MULTI_SZ,
-                   reinterpret_cast<const BYTE*>(buf.data()), size_bytes);
+    return RegSetValueExW(key.handle(), name, 0, REG_MULTI_SZ,
+                          reinterpret_cast<const BYTE*>(buf.data()), size_bytes);
 }
 
-void write_bool(const registry_key& key,
-                const wchar_t*      name,
-                bool                value) noexcept {
-    write_dword(key, name, value ? 1U : 0U);
+LSTATUS write_bool(const registry_key& key,
+                   const wchar_t*      name,
+                   bool                value) noexcept {
+    return write_dword(key, name, value ? 1U : 0U);
 }
 
 } // namespace privacy_screen::infra::config
