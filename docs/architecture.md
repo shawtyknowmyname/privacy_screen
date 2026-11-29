@@ -1,0 +1,120 @@
+# Architecture
+
+Internal design of `privacy_screen` 1.0.0. The README covers what the app does and who it is for; this document covers how it is put together.
+
+The tool runs on the **host** machine (the one being operated remotely). All of the subsystems below live in that single host-side process.
+
+## Runtime binary
+
+`privacy_screen.exe` - single primary process on the host. Tray UI, hotkey, state machine, detector, overlay, brightness controller, notifier, status indicator. No watchdog, no CLI, no IPC.
+
+## Module boundaries
+
+- **`core/`** - pure C++20, no WinAPI. State machine, event bus, policy, orchestrator. Unit-tested against fakes.
+- **`platform/win/`** - all WinAPI behind interfaces. Subfolders: `display/`, `remote/`, `hotkey/`, `tray/`, `notifier/`, `indicator/`, `settings/`, `startup/`.
+- **`infra/`** - registry-backed config store. Platform-agnostic surface.
+- **`app/`** - composition root wires every concrete collaborator, hosts the Win32 message pump and the UIAccess bootstrap.
+
+## Display stack
+
+Three collaborators behind `screen_controller`:
+
+- **`overlay_blackout_controller`** - the main mechanism. A `WS_POPUP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE` window spanning the entire virtual screen, filled with `BLACK_BRUSH`, flagged `WDA_EXCLUDEFROMCAPTURE`. Click-through: mouse and keyboard pass straight through to whatever is underneath.
+- **`brightness_controller`** - optional. Uses WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`) to drop the backlight to zero on laptops with a Windows-controlled integrated panel. No-op on desktops and external monitors.
+- **`composite_blackout_controller`** - dims brightness first, raises the overlay second; reversed on restore.
+
+### DWM restart handling
+
+`WDA_EXCLUDEFROMCAPTURE` is lost when `dwm.exe` restarts. The composition root ticks `screen_.refresh()` every 100 ms; it watches the `dwm.exe` PID in our session and re-arms the capture affinity on change. Cheap when idle - the overlay short-circuits internally.
+
+## UIAccess bootstrap
+
+The overlay needs `SetWindowBand(ZBID_UIACCESS = 2)` to render above Alt+Tab, Win+Tab and the Start Menu. That band is reserved for processes whose token has `TokenUIAccess = TRUE`.
+
+`app::uiaccess::prepare()` obtains the flag by borrowing `SE_TCB_NAME` from `winlogon.exe` (which always has it), setting `TokenUIAccess = TRUE` on a duplicated copy of the current process token, and relaunching through `CreateProcessAsUserW` with the absolute exe path. An environment-variable marker (`PRIVACY_SCREEN_UIACCESS_SPAWNED`) prevents an infinite elevation loop if AppInfo policy strips the flag back off the child.
+
+The technique is a known AV-heuristic trip - see [`threat-model.md`](threat-model.md).
+
+## Detectors
+
+Four detectors feed a `composite_detector`:
+
+| Detector | Signal |
+|-|-|
+| `anydesk_session_detector` | top-level window with class prefix `ad_watermark` owned by `anydesk.exe` in the caller's session |
+| `rustdesk_session_detector` | count of `rustdesk.exe` processes in the caller's session crosses an active-session threshold (idle=1, prompt=2, active=3+) |
+| `teamviewer_session_detector` | top-level window with class `TV_ControlWin` owned by `TeamViewer.exe` / `TeamViewer_Desktop.exe` in the caller's session |
+| `process_detector` | any `.exe` basename from the configured watchlist is running in the caller's session |
+
+All four filter by Windows session (`ProcessIdToSessionId`) so another logged-in user's remote tool cannot trigger the overlay on a fast-user-switching or RDP machine. Transient enumeration failures (Toolhelp32, EnumWindows) return `state::unknown` rather than `state::no_remote`, so a one-tick OS hiccup cannot tear down an active overlay.
+
+The composite polls inner detectors in order; the first `remote_active` wins and short-circuits the rest, so the dedicated detectors' descriptive evidence (`"AnyDesk session"`, `"RustDesk session active (3 rustdesk.exe)"`, `"TeamViewer session active (TV_ControlWin)"`) wins over the generic process-watchlist string.
+
+Each detector caches its result for 1 second so the 100 ms session tick does not walk the process table ten times a second.
+
+## State machine
+
+```
+                  +---------------------+
+                  |        idle         | <------------+
+                  +----------+----------+              |
+                             | trigger                 |
+                             v                         |
+                  +---------------------+              |
+                  |       arming        |-- cancel --> |
+                  +----------+----------+              |
+                             | timer                   |
+                             v                         |
+                  +---------------------+              |
+                  |       active        |-- stop ---+  |
+                  +----------+----------+           |  |
+                             |                      |  |
+                             v                      |  |
+                  +---------------------+           |  |
+                  |     disarming       |<--- trigger during disarm:
+                  +----------+----------+      short-circuit back to active
+                             | timer                   |
+                             +-------------------------+
+
+                  A panic event drops the machine straight to `idle`
+                  with `enter_restore` from any state.
+```
+
+`arming` and `disarming` are short-lived transition states (default 300 ms each) so observers can show animations and the session can cancel an activation before `active` is reached.
+
+## Policy
+
+`blackout_policy` sits between the detector and the state machine. Three modes:
+
+- **`manual`** - policy emits nothing; everything comes from hotkey or tray menu.
+- **`auto_remote`** (default) - debounced detector transitions produce events. Activate fires when the detector reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (3000 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
+- **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the next `update_settings` so a manual deactivate is respected.
+
+Ownership tracking:
+
+- `we_activated_` - true while policy owns the current active state.
+- `saw_active_since_emit_` - distinguishes a completed auto session (ownership persists across a brief manual off/on) from an arming-cancel (user hit toggle inside the arming window; ownership releases immediately so a later unrelated manual activation is not torn down).
+
+## Config
+
+`registry_config_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and is fallible - `update()` returns `bool`, and the composition root surfaces a save failure as a toast.
+
+Enum values are read with a range check against the maximum enumerator so a malformed `regedit` write cannot land settings in an unknown branch. `REG_MULTI_SZ` is used for the process watchlist.
+
+Supported settings: mode, auto_detect (activate / deactivate delays + the watchlist), transitions (arming / disarming), indicator.enabled, startup.start_with_windows. Direct `regedit` edits take effect on next launch; there is no hot-reload.
+
+## Threads
+
+| Thread | Responsibility |
+|-|-|
+| Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, detector poll, config I/O |
+
+`event_bus` is a mutex-guarded queue, used today only by the main thread with itself.
+
+## Singleton
+
+Startup acquires `Local\privacy_screen_singleton`. The `Local\` kernel namespace is session-scoped, so fast-user-switching and RDP peers each get their own instance.
+
+## Known limitations
+
+See [`threat-model.md`](threat-model.md).

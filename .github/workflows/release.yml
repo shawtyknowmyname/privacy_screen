@@ -1,0 +1,101 @@
+name: Release
+
+on:
+    push:
+        tags: ['v*.*.*']
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: windows-2022
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup MSVC
+              uses: ilammy/msvc-dev-cmd@v1
+              with:
+                  arch: x64
+
+            - name: Install Ninja
+              uses: seanmiddleditch/gha-setup-ninja@master
+
+            - name: Setup vcpkg
+              uses: lukka/run-vcpkg@v11
+              with:
+                  vcpkgJsonGlob: vcpkg.json
+
+            - name: Configure
+              run: cmake --preset default
+              env:
+                  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+
+            - name: Build (Release)
+              run: cmake --build --preset release
+
+            - name: Test (Release)
+              run: ctest --preset release --output-on-failure
+
+            - name: Package exe and checksum
+              id: package
+              shell: pwsh
+              run: |
+                  $exe = "build/src/Release/privacy_screen.exe"
+                  if (-not (Test-Path $exe)) {
+                      Write-Error "Release exe not found at $exe"
+                      exit 1
+                  }
+                  $sha = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+                  "$sha  privacy_screen.exe" | Out-File -FilePath "privacy_screen.exe.sha256" -Encoding ascii
+                  Copy-Item $exe "privacy_screen.exe"
+                  "sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+                  Write-Host "SHA-256: $sha"
+
+            - name: Extract changelog section
+              id: changelog
+              shell: pwsh
+              run: |
+                  $tag = "${{ github.ref_name }}".TrimStart("v")
+                  $notes = ""
+                  if (Test-Path "CHANGELOG.md") {
+                      $content = Get-Content -Raw -Path "CHANGELOG.md"
+                      $esc = [regex]::Escape($tag)
+                      $m = [regex]::Match($content, "(?s)## \[$esc\].*?(?=`r?`n## \[|$)")
+                      if ($m.Success) {
+                          $notes = $m.Value.Trim()
+                      }
+                  }
+                  if (-not $notes) {
+                      $notes = "Release ${{ github.ref_name }}."
+                  }
+                  "notes<<CHANGELOG_EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+                  $notes | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+                  "CHANGELOG_EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+            - name: Create GitHub Release
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: |
+                      privacy_screen.exe
+                      privacy_screen.exe.sha256
+                  body: |
+                      ${{ steps.changelog.outputs.notes }}
+
+                      ---
+
+                      ### Download
+
+                      * `privacy_screen.exe` is the standalone binary. Copy it to the host and run it; UAC prompts on first launch, then the tray icon appears.
+                      * `privacy_screen.exe.sha256` is the SHA-256 checksum. Verify with `Get-FileHash -Algorithm SHA256 privacy_screen.exe`.
+
+                      SHA-256: `${{ steps.package.outputs.sha256 }}`
+
+                      ### SmartScreen
+
+                      The binary is not code-signed. Windows SmartScreen will warn on first launch: click **More info** then **Run anyway**. See [`docs/install.md`](docs/install.md) if you prefer to build from source.
+                  draft: false
+                  prerelease: ${{ contains(github.ref_name, '-') }}
+                  fail_on_unmatched_files: true

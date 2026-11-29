@@ -1,0 +1,95 @@
+# Troubleshooting
+
+Common issues with `privacy_screen` 1.0.0.
+
+## SmartScreen warning on first launch
+
+Expected for a locally built, unsigned binary. Click **More info** → **Run anyway**. This is a one-off per binary per machine.
+
+For a code-signed distribution, reputation accrues on the signing certificate and the warning stops appearing after enough users accept.
+
+## Defender / AV flags the binary
+
+The UIAccess bootstrap borrows `SE_TCB_NAME` from `winlogon.exe` and sets `TokenUIAccess` on a duplicated token. This is a documented accessibility pattern (used by on-screen keyboards, Magnifier, etc.) but is also used by malware, so some AV engines flag it. Options:
+
+- **Add a per-exe exclusion** in Defender / third-party AV.
+- **Sign the binary** with a code-signing certificate and install under `C:\Program Files\privacy_screen\`. The UIAccess bootstrap then becomes the standard signed-and-installed route and the heuristic trip drops.
+- **Accept reduced functionality**: if the bootstrap fails, the overlay still works - it just does not cover Alt+Tab / Win+Tab / Start Menu.
+
+## The overlay is on and I cannot see the tray
+
+Press `Ctrl + Alt + B`. If the hotkey is taken by another process (`ERROR_HOTKEY_ALREADY_REGISTERED` on startup), you'll have seen a MessageBox on launch. Killing `privacy_screen.exe` and relaunching does not help - the chord is held by a *different* process, and the second instance hits the same conflict.
+
+Workaround: identify and quit the squatter. Common offenders: clipboard managers, screen-recording tools, global-shortcut utilities (AutoHotkey scripts, X-Mouse Button Control, PowerToys Keyboard Manager). Quit them, then relaunch `privacy_screen.exe`. The tray menu still works in the meantime: right-click the tray icon → **Activate now** / **Exit**.
+
+A configurable hotkey chord is on the 1.x roadmap.
+
+## The overlay flickers / shows partial desktop
+
+Usually a `WDA_EXCLUDEFROMCAPTURE` glitch after a DWM restart. The composition root re-arms it on the next tick (100 ms), so the glitch is bounded by that interval. If it persists:
+
+1. Right-click the tray icon → **Activate now** (to toggle off) then again (to toggle on). Re-creates the overlay from scratch.
+2. If still broken, Exit from the tray menu and relaunch the exe.
+
+## Chrome Remote Desktop / AnyDesk / RustDesk / TeamViewer does not trigger the overlay
+
+Diagnostics:
+
+1. Hover the tray icon on the host with a live remote session. The tooltip should show the detector evidence, for example `ACTIVE (auto: AnyDesk session)`.
+2. If the tooltip says `idle`, the detector did not match. Open an issue with the tool name, version, Windows edition, and a `Get-Process` filtered to the tool's exe name taken during a live session.
+
+### Service-mode installs
+
+AnyDesk, RustDesk and TeamViewer can be installed as a Windows service. The dedicated detectors are calibrated for user-mode installs; service-mode may misfire on the Accept prompt or miss the active session. Workarounds:
+
+- Switch Mode to **Manual** and use the hotkey.
+- Reinstall the tool as a user-mode app on the host if that fits the workflow.
+
+### Outgoing sessions from the host
+
+If someone on the host side launches a supported remote tool and connects out to a third party, the detectors may still raise the overlay on the host. Switch Mode to **Manual** or dismiss with the hotkey.
+
+## I want a remote-access tool added to the detector
+
+Two paths:
+
+### 1. Quick path - add the exe name to the watchlist
+
+Open **Settings** from the tray menu on the host, add the exe basename (for example `yourtool.exe`) to **Remote-tool process watchlist**, click **Add**, click **OK**. The `process_detector` matches case-insensitively and reports a match as soon as the exe is seen running in the host's Windows session.
+
+Caveat: matches **any** running copy, so a tool that stays alive in the background all the time will keep the overlay up. Prefer this path for tools whose exe is session-scoped (lives only during an active session).
+
+### 2. Dedicated detector - file an issue or PR
+
+For a tool whose exe lives always-on but whose active state shows up as a specific window class, process topology or child process, a dedicated detector in `src/platform/win/remote/` is the right fix. See the existing `anydesk_session_detector`, `rustdesk_session_detector` and `teamviewer_session_detector` for templates.
+
+## The tray icon disappears and never comes back
+
+Caused by an Explorer restart or a crashed Explorer re-launch. The app listens for the Shell's `TaskbarCreated` broadcast and re-adds the icon on receipt, so this should self-heal within a second. If it does not:
+
+1. Exit the process via Task Manager and relaunch. Harmless.
+2. If it keeps happening, file an issue.
+
+## Settings don't persist
+
+The tray fires a toast - "Settings applied in memory, but could not be saved to the registry." - when the store write failed. Causes:
+
+- GPO locked `HKCU\Software\privacy_screen` (unusual for HKCU, but possible on managed devices).
+- AV / anti-ransomware blocked the write.
+- Disk full.
+
+Fix the underlying write failure. Changes made in Settings still apply for the current session.
+
+## Autostart entry points at a stale path
+
+Caused by moving or renaming the exe after enabling **Start with Windows**. The tray menu detects a stale entry (the stored Run-key path does not match the current exe) and shows **Start with Windows** as unchecked. Toggle it off and back on to refresh the stored path.
+
+## Settings dialog is clipped at 150% + DPI
+
+Known 1.0.0 limitation. The dialog uses fixed pixel sizes and does not scale with Per-Monitor-V2 DPI. OK/Cancel buttons may partially clip on high-DPI primary displays; functionality is unaffected. Will be fixed in 1.1.
+
+## Everything is black and nothing is listening to my input
+
+Impossible by design - the overlay is click-through (`WS_EX_TRANSPARENT`). Mouse and keyboard pass straight through to whatever is under the overlay. If the system truly stops responding, it is not `privacy_screen` - hit `Ctrl + Alt + Delete` and use Task Manager to triage.
+
+(If you wanted to verify the above: `Ctrl + Alt + Delete` reaches the Secure Attention Sequence handler in the kernel directly; no user-mode process can intercept or mask it.)

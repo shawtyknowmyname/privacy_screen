@@ -1,0 +1,42 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+jobs:
+    build-and-test:
+        runs-on: windows-2022
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup MSVC
+              uses: ilammy/msvc-dev-cmd@v1
+              with:
+                  arch: x64
+
+            - name: Install Ninja
+              uses: seanmiddleditch/gha-setup-ninja@master
+
+            - name: Setup vcpkg
+              uses: lukka/run-vcpkg@v11
+              with:
+                  vcpkgJsonGlob: vcpkg.json
+
+            - name: Configure
+              run: cmake --preset default
+              env:
+                  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+
+            - name: Build (Release)
+              run: cmake --build --preset release
+
+            - name: Build (Debug)
+              run: cmake --build --preset debug
+
+            - name: Test
+              run: ctest --preset debug --output-on-failure

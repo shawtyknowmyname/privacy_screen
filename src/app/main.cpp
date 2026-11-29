@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 shawtyknowmyname
+
+// Entry point. Hidden message-only window, wndproc, pump, shutdown.
+
+#include "app/composition_root.hpp"
+#include "app/resource_ids.h"
+#include "app/uiaccess_bootstrap.hpp"
+
+#include <windows.h>
+
+namespace {
+
+constexpr wchar_t window_class_name[] = L"privacy_screen_message_window";
+constexpr wchar_t window_title[]      = L"privacy_screen";
+
+constexpr UINT_PTR tick_timer_id       = 1;
+constexpr UINT     tick_interval_ms    = 100;
+
+privacy_screen::app::composition_root* g_root = nullptr;
+
+// Explorer broadcasts this after a restart or log-on; without re-issuing
+// Shell_NotifyIcon(NIM_ADD) the tray icon stays missing for the session.
+UINT g_taskbar_created_msg = 0;
+
+LRESULT CALLBACK window_procedure(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+    if (g_taskbar_created_msg != 0 && msg == g_taskbar_created_msg) {
+        if (g_root != nullptr) {
+            g_root->on_taskbar_created();
+        }
+        return 0;
+    }
+
+    switch (msg) {
+        case privacy_screen::win::tray::tray_ui_impl::wm_tray_icon:
+            if (g_root != nullptr) {
+                g_root->on_tray_message(lparam);
+            }
+            return 0;
+
+        case WM_COMMAND:
+            if (g_root != nullptr && g_root->on_menu_command(LOWORD(wparam))) {
+                return 0;
+            }
+            break;
+
+        case WM_HOTKEY:
+            if (g_root != nullptr) {
+                g_root->on_hotkey(static_cast<std::uint16_t>(wparam));
+            }
+            return 0;
+
+        case WM_TIMER:
+            if (wparam == tick_timer_id && g_root != nullptr) {
+                g_root->on_tick();
+            }
+            return 0;
+
+        case WM_CLOSE:
+            DestroyWindow(hwnd);
+            return 0;
+
+        case WM_DESTROY:
+            if (g_root != nullptr) {
+                g_root->shutdown();
+            }
+            KillTimer(hwnd, tick_timer_id);
+            PostQuitMessage(0);
+            return 0;
+
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wparam, lparam);
+}
+
+bool register_window_class(HINSTANCE instance) {
+    HICON app_icon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_APPICON));
+    if (app_icon == nullptr) {
+        app_icon = LoadIconW(nullptr, IDI_APPLICATION);
+    }
+
+    WNDCLASSEXW wc{};
+    wc.cbSize        = sizeof(wc);
+    wc.lpfnWndProc   = window_procedure;
+    wc.hInstance     = instance;
+    wc.hIcon         = app_icon;
+    wc.hIconSm       = app_icon;
+    wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
+    wc.lpszClassName = window_class_name;
+    return RegisterClassExW(&wc) != 0;
+}
+
+} // namespace
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    // UIAccess puts the overlay in ZBID_UIACCESS so Alt+Tab, Win+Tab and
+    // the Start Menu stay below it. `failed` is non-fatal.
+    const auto uia = privacy_screen::app::uiaccess::prepare();
+    if (uia.result == privacy_screen::app::uiaccess::bootstrap_result::restarted_with_uiaccess) {
+        return 0;
+    }
+
+    // Per-session single-instance guard; `Local\` is session-scoped, so
+    // RDP and fast-user-switching peers each get their own instance.
+    HANDLE instance_mutex = CreateMutexW(nullptr, FALSE, L"Local\\privacy_screen_singleton");
+    if (instance_mutex == nullptr) {
+        return 1;
+    }
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        MessageBoxW(nullptr,
+                    L"privacy_screen is already running.\n\n"
+                    L"Check the system tray for its icon. If the icon is missing, open Task "
+                    L"Manager and end the privacy_screen.exe process, then start again.",
+                    L"privacy_screen",
+                    MB_OK | MB_ICONINFORMATION);
+        CloseHandle(instance_mutex);
+        return 0;
+    }
+
+    g_taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
+
+    if (!register_window_class(instance)) {
+        return 1;
+    }
+
+    // Top-level hidden window (never shown): message-only windows
+    // (HWND_MESSAGE) do not receive the `TaskbarCreated` broadcast
+    // that Explorer sends after a shell restart. WS_EX_TOOLWINDOW
+    // keeps the hidden window out of Alt+Tab.
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW,
+                                window_class_name,
+                                window_title,
+                                WS_POPUP,
+                                0, 0, 0, 0,
+                                nullptr,
+                                nullptr,
+                                instance,
+                                nullptr);
+    if (hwnd == nullptr) {
+        return 1;
+    }
+
+    privacy_screen::app::composition_root root(hwnd);
+    g_root = &root;
+
+    if (!root.bootstrap()) {
+        g_root = nullptr;
+        DestroyWindow(hwnd);
+        CloseHandle(instance_mutex);
+        return 1;
+    }
+
+    SetTimer(hwnd, tick_timer_id, tick_interval_ms, nullptr);
+
+    MSG msg{};
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+
+    g_root = nullptr;
+    CloseHandle(instance_mutex);
+    return static_cast<int>(msg.wParam);
+}

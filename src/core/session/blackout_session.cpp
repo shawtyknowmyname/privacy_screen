@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 shawtyknowmyname
+
+#include "core/session/blackout_session.hpp"
+
+#include <chrono>
+#include <utility>
+
+namespace privacy_screen::core {
+
+namespace {
+
+// Short human-readable reason for the tray tooltip and toast subtitle.
+std::string reason_for(trigger                                         source,
+                       win::remote::remote_session_detector*           detector) {
+    switch (source) {
+        case trigger::hotkey:      return "hotkey";
+        case trigger::tray_menu:   return "tray menu";
+        case trigger::panic:       return "panic";
+        case trigger::timeout:     return "timeout";
+        case trigger::config:      return "config: always-on";
+        case trigger::auto_remote:
+            if (detector != nullptr) {
+                const auto evidence = detector->last_evidence();
+                if (!evidence.empty()) {
+                    std::string out = "auto: ";
+                    out.append(evidence);
+                    return out;
+                }
+            }
+            return "auto";
+    }
+    return {};
+}
+
+} // namespace
+
+blackout_session::blackout_session(dependencies deps, infra::config::settings initial)
+    : deps_(deps),
+      settings_(std::move(initial)),
+      policy_(settings_) {}
+
+void blackout_session::update_settings(const infra::config::settings& updated) noexcept {
+    settings_ = updated;
+    policy_.update_settings(settings_);
+}
+
+void blackout_session::request_activate(trigger t) noexcept {
+    if (deps_.events != nullptr) {
+        deps_.events->push({session_event_kind::activate_requested, t});
+    }
+}
+
+void blackout_session::request_deactivate(trigger t) noexcept {
+    if (deps_.events != nullptr) {
+        deps_.events->push({session_event_kind::deactivate_requested, t});
+    }
+}
+
+void blackout_session::panic() noexcept {
+    // Main-thread only. Restore and reset synchronously so `current_state()`
+    // reports `idle` on return. The queued panic event then neutralises any
+    // activate/deactivate intents still on the bus.
+    if (deps_.screen != nullptr) {
+        (void)deps_.screen->restore_local();
+    }
+    machine_.reset_to_idle();
+    arming_expiry_.reset();
+    disarming_expiry_.reset();
+    if (deps_.events != nullptr) {
+        deps_.events->push({session_event_kind::panic, trigger::panic});
+    }
+}
+
+void blackout_session::tick(time_point now) noexcept {
+    const auto state = machine_.current();
+
+    // Discard timers whose owning state we have left; otherwise a stale
+    // arm would fire on a fresh cycle and skip the transition delay.
+    if (arming_expiry_.has_value() && state != session_state::arming) {
+        arming_expiry_.reset();
+    }
+    if (disarming_expiry_.has_value() && state != session_state::disarming) {
+        disarming_expiry_.reset();
+    }
+
+    if (arming_expiry_.has_value() && now >= *arming_expiry_) {
+        arming_expiry_.reset();
+        if (deps_.events != nullptr) {
+            deps_.events->push({session_event_kind::arming_elapsed, trigger::timeout});
+        }
+    }
+    if (disarming_expiry_.has_value() && now >= *disarming_expiry_) {
+        disarming_expiry_.reset();
+        if (deps_.events != nullptr) {
+            deps_.events->push({session_event_kind::disarming_elapsed, trigger::timeout});
+        }
+    }
+
+    // Policy debounces, so at most one synthetic event per stable period.
+    if (deps_.detector != nullptr) {
+        const auto ds = deps_.detector->poll();
+        if (auto ev = policy_.evaluate(machine_.current(), ds, now); ev.has_value()) {
+            if (deps_.events != nullptr) {
+                deps_.events->push(*ev);
+            }
+        }
+    }
+
+    if (deps_.events == nullptr) {
+        return;
+    }
+    while (auto next = deps_.events->try_pop()) {
+        const auto source  = next->source;
+        const auto effects = machine_.apply(*next);
+
+        // Arm timers against the `now` sampled at tick entry so the
+        // whole tick sees a consistent timeline.
+        if (effects.start_arming_timer) {
+            arming_expiry_ = now + std::chrono::milliseconds(settings_.transitions.arming_ms);
+        }
+        if (effects.start_disarming_timer) {
+            disarming_expiry_
+                = now + std::chrono::milliseconds(settings_.transitions.disarming_ms);
+        }
+
+        dispatch_effects(effects, source);
+    }
+}
+
+void blackout_session::dispatch_effects(transition_effects fx, trigger source) noexcept {
+    if (fx.notify) {
+        // `timeout` is an internal timer event; preserve the user-facing
+        // reason so the tooltip does not flip mid-animation.
+        if (source != trigger::timeout) {
+            last_reason_ = reason_for(source, deps_.detector);
+        }
+    }
+
+    if (fx.enter_blank) {
+        if (deps_.screen != nullptr) {
+            (void)deps_.screen->blank_local();
+        }
+    }
+    if (fx.enter_restore) {
+        if (deps_.screen != nullptr) {
+            (void)deps_.screen->restore_local();
+        }
+    }
+
+    if (!fx.notify) {
+        return;
+    }
+
+    const auto s = machine_.current();
+
+    if (deps_.tray != nullptr) {
+        deps_.tray->set_state(s, last_reason_);
+    }
+    if (deps_.notifier != nullptr) {
+        deps_.notifier->announce_state(s, last_reason_);
+    }
+    if (deps_.indicator != nullptr) {
+        if (s == session_state::active) {
+            deps_.indicator->show(s);
+        } else {
+            deps_.indicator->hide();
+        }
+    }
+}
+
+} // namespace privacy_screen::core
