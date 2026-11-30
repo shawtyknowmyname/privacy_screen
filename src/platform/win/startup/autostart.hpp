@@ -5,19 +5,18 @@
 
 namespace privacy_screen::win::startup {
 
-/// User-scope autostart via
-/// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+/// User-scope autostart via a Scheduled Task registered under the current
+/// user, configured to run with highest privileges at logon.
 ///
-/// `set_enabled(true)` writes the current exe's absolute path under
-/// the value name `privacy_screen`. `is_enabled()` returns true only
-/// when the stored value points at the running binary; a moved or
-/// renamed exe shows as disabled until the user toggles the value
-/// again.
+/// `is_enabled()` only checks that the task exists. The task's target
+/// path is not verified; moving the exe requires toggling the setting
+/// off and back on so the task picks up the new path.
 class autostart {
 public:
     [[nodiscard]] static bool is_enabled() noexcept;
 
-    /// Writes or deletes the Run-key value. Returns true on success.
+    /// Creates (or replaces) the Scheduled Task when enabled is true,
+    /// deletes it when false. Idempotent. Returns true on success.
     static bool set_enabled(bool enabled) noexcept;
 };
 
