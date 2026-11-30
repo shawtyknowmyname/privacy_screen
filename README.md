@@ -116,7 +116,7 @@ All settings live in `HKCU\Software\privacy_screen`. Back up with `reg export HK
 |---|---|---|
 | Mode | `Auto-detect` | `Manual`, `Auto-detect remote sessions`, or `Always on` |
 | Activate delay | 1500 ms | How long a session must be detected before the overlay raises |
-| Deactivate delay | 3000 ms | How long the detector must stay quiet before the overlay lowers |
+| Deactivate delay | 1500 ms | How long the detector must stay quiet before the overlay lowers |
 | Arming / Disarming | 300 ms each | Length of the short transition animations |
 | Show status indicator | on | The top-center badge for the remote operator |
 | Start with Windows | off | Writes `HKCU\...\Run\privacy_screen` with the exe path |

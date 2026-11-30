@@ -37,7 +37,7 @@ TEST_F(registry_store, defaults_on_fresh_registry) {
 
     EXPECT_EQ(s.mode, cfg::operation_mode::auto_remote);
     EXPECT_EQ(s.auto_detect.activate_delay_ms,   1500U);
-    EXPECT_EQ(s.auto_detect.deactivate_delay_ms, 3000U);
+    EXPECT_EQ(s.auto_detect.deactivate_delay_ms, 1500U);
     EXPECT_EQ(s.transitions.arming_ms,    300U);
     EXPECT_EQ(s.transitions.disarming_ms, 300U);
     EXPECT_TRUE(s.indicator.enabled);

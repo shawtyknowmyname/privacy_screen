@@ -122,7 +122,7 @@ reg export HKCU\Software\privacy_screen backup.reg
 |---|---|---|
 | Mode | `Auto-detect` | `Manual`, `Auto-detect remote sessions`, `Always on` |
 | Activate delay | 1500 ms | Сколько сессия должна быть видна детектором до поднятия |
-| Deactivate delay | 3000 ms | Сколько детектор должен молчать до опускания |
+| Deactivate delay | 1500 ms | Сколько детектор должен молчать до опускания |
 | Arming / Disarming | 300 ms каждый | Длительность коротких анимаций перехода |
 | Show status indicator | on | Плашка вверху экрана для удалённой стороны |
 | Start with Windows | off | Пишет `HKCU\...\Run\privacy_screen` с путём к exe |

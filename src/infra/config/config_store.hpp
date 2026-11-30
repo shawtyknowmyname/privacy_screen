@@ -23,7 +23,7 @@ struct settings {
 
     struct auto_detect {
         std::uint32_t activate_delay_ms   = 1500;
-        std::uint32_t deactivate_delay_ms = 3000;
+        std::uint32_t deactivate_delay_ms = 1500;
 
         // Only session-scoped process names; always-running host services
         // belong on their own dedicated detectors instead.
