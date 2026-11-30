@@ -13,7 +13,7 @@
   <img alt="Platform Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
   <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.2"><img alt="Release 1.0.2" src="https://img.shields.io/badge/release-1.0.2-brightgreen"></a>
-  <img alt="Tests 59/59" src="https://img.shields.io/badge/tests-59%2F59-brightgreen">
+  <img alt="Tests 62/62" src="https://img.shields.io/badge/tests-62%2F62-brightgreen">
 </p>
 
 <p align="center">
