@@ -4,6 +4,22 @@ All notable changes to `privacy_screen` are documented here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Semantic versioning: 1.0.0 is the first public release.
 
+## [1.0.2] - 2026-11-30
+
+Patch release.
+
+### Fixed
+
+- "Start with Windows" didn't actually survive a reboot. `HKCU\...\Run` combined with the `requireAdministrator` manifest gets silently refused by UAC on some configurations, stripped by AV, or blocked under Startup Approved. Autostart now runs through a Scheduled Task registered under the current user with `/rl HIGHEST`, which carries its own elevation and starts silently.
+
+### Changed
+
+- Default `deactivate_delay_ms` lowered from 3000 to 1500 ms (matches `activate_delay_ms`). The composite detector already returns `state::unknown` on transient failures, which covers the flap case the extra buffer was defending against.
+
+### Added
+
+- Smoke tests for the RDP session detector added in 1.0.1 (wiring regressions only; the underlying `SM_REMOTESESSION` value is Windows's responsibility).
+
 ## [1.0.1] - 2026-11-29
 
 Patch release. Four fixes raised in an external code review of the 1.0.0 drop.

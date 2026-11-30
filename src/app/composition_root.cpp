@@ -134,7 +134,7 @@ bool composition_root::bootstrap() {
     };
     b.show_about = [this]() {
         MessageBoxW(owner_,
-                    L"privacy_screen v1.0.1\n\n"
+                    L"privacy_screen v1.0.2\n\n"
                     L"One-way display privacy for the host of a remote-desktop "
                     L"session on Windows.\n\n"
                     L"Copyright 2026 shawtyknowmyname\n"

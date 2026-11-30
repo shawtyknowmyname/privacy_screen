@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(privacy_screen
-    VERSION 1.0.1
+    VERSION 1.0.2
     LANGUAGES CXX
     DESCRIPTION "One-way screen privacy for Windows remote-desktop hosts"
 )
