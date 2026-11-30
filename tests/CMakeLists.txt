@@ -6,6 +6,7 @@ add_executable(privacy_screen_tests
     core/blackout_policy_test.cpp
     platform/remote/composite_detector_test.cpp
     platform/remote/anydesk_class_match_test.cpp
+    platform/remote/rdp_session_detector_test.cpp
     platform/remote/rustdesk_state_decider_test.cpp
     infra/registry_config_store_test.cpp
     # Platform / infra translation units that the tests cover. They
@@ -13,6 +14,7 @@ add_executable(privacy_screen_tests
     # keeps the test target self-contained without pulling the whole
     # exe graph into a static library.
     ${CMAKE_SOURCE_DIR}/src/platform/win/remote/composite_detector.cpp
+    ${CMAKE_SOURCE_DIR}/src/platform/win/remote/rdp_session_detector.cpp
     ${CMAKE_SOURCE_DIR}/src/infra/config/registry_config_store.cpp
     ${CMAKE_SOURCE_DIR}/src/infra/config/registry_helpers.cpp
 )
