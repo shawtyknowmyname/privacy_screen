@@ -32,5 +32,6 @@ target_link_libraries(privacy_screen_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(privacy_screen_tests
-    DISCOVERY_MODE PRE_TEST
+    DISCOVERY_MODE    PRE_TEST
+    DISCOVERY_TIMEOUT 60
 )
