@@ -18,11 +18,14 @@ public:
     bool                  capture_excluded = true;
     bool                  covered          = false;
     bool                  dimmed           = false;
+    int                   reconciles       = 0;
+    int                   invalidations    = 0;
     int                   cover_attempts   = 0;
     int                   uncover_calls    = 0;
     std::function<void()> while_covering;
 
     core::display_report reconcile(const core::display_target& target) noexcept override {
+        ++reconciles;
         dimmed = target.dimmed;
         if (target.covered && !covered) {
             ++cover_attempts;
@@ -35,6 +38,10 @@ public:
             covered = false;
         }
         return {.covered = covered, .capture_excluded = covered && capture_excluded};
+    }
+
+    void invalidate() noexcept override {
+        ++invalidations;
     }
 };
 

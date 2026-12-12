@@ -252,3 +252,49 @@ TEST(privacy_mode_controller, the_tray_menu_follows_updated_settings) {
     h.controller.update_settings(updated, h.now);
     EXPECT_TRUE(checked(h.tray.rendered.back(), ps::tray_command::toggle_auto_detect));
 }
+
+// The backlight is restored for the sleep so the machine does not wake to a dark screen, while the
+// overlay keeps the desktop covered.
+TEST(privacy_mode_controller, restores_the_backlight_for_sleep_and_dims_it_after) {
+    harness h;
+    h.activate();
+
+    h.controller.on_system_event(ps::system_event::suspending);
+    EXPECT_TRUE(h.screen.covered);
+    EXPECT_FALSE(h.screen.dimmed);
+
+    h.controller.on_system_event(ps::system_event::resumed);
+    EXPECT_TRUE(h.screen.covered);
+    EXPECT_TRUE(h.screen.dimmed);
+}
+
+TEST(privacy_mode_controller, dims_the_backlight_again_after_unlock) {
+    harness h;
+    h.activate();
+
+    h.controller.on_system_event(ps::system_event::session_unlocked);
+
+    EXPECT_EQ(h.screen.invalidations, 1);
+    EXPECT_TRUE(h.screen.dimmed);
+}
+
+TEST(privacy_mode_controller, reconciles_the_display_at_once_when_it_changes) {
+    harness h;
+    h.activate();
+    const int reconciles = h.screen.reconciles;
+
+    h.controller.on_system_event(ps::system_event::display_changed);
+
+    EXPECT_EQ(h.screen.reconciles, reconciles + 1);
+}
+
+TEST(privacy_mode_controller, leaves_the_display_alone_on_a_lock) {
+    harness h;
+    h.activate();
+    const int reconciles = h.screen.reconciles;
+
+    h.controller.on_system_event(ps::system_event::session_locked);
+
+    EXPECT_EQ(h.screen.reconciles, reconciles);
+    EXPECT_EQ(h.screen.invalidations, 0);
+}

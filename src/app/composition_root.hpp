@@ -51,8 +51,8 @@ public:
     /// Adds the tray icon again after an Explorer `TaskbarCreated` broadcast.
     void on_taskbar_created() noexcept override;
 
-    /// Records the event in the log. When the session is ending, also restores the display,
-    /// removes the tray icon and closes the app.
+    /// Records the event in the log and lets privacy mode react to it. When the session is ending,
+    /// restores the display, removes the tray icon and closes the app instead.
     void on_system_event(core::system_event event) noexcept override;
 
     /// Restores the display, unregisters the hotkey and removes the tray icon. Safe to call more
