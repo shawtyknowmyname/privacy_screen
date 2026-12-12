@@ -42,6 +42,7 @@ The `layering` test checks the includes: `core` may include only `core/` headers
 - Code that calls Win32 returns `std::expected<T, HRESULT>` when it can fail. Use `last_error_hresult()` and `hresult_text` from `platform/win/common/hresult.hpp`.
 - Handles and other OS resources live in WIL types (`wil::unique_handle` and friends), never in raw variables closed by hand.
 - Functions called from window procedures, timers and other OS callbacks are `noexcept`: an exception must never unwind through Windows code.
+- Code that already reports a failure, through `std::expected`, a return value or an unknown verdict, turns `std::bad_alloc` into that failure. Code that Windows calls back into, such as a dialog procedure or an `EnumWindows` callback, catches it at that boundary. Anywhere else running out of memory ends the process from a `noexcept` function: the crash handler writes a minidump, and the next start turns the laptop backlight back up if the app had turned it down. Do not catch it only to carry on in a state nothing was designed for.
 
 ## File header
 
