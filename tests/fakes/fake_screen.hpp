@@ -17,9 +17,12 @@ class fake_screen final : public core::ports::screen_controller {
 public:
     bool                  blank_succeeds = true;
     bool                  blanked        = false;
+    int                   blank_calls    = 0;
+    int                   restore_calls  = 0;
     std::function<void()> while_blanking;
 
     bool blank_local() noexcept override {
+        ++blank_calls;
         if (while_blanking) {
             while_blanking();
         }
@@ -28,6 +31,7 @@ public:
     }
 
     bool restore_local() noexcept override {
+        ++restore_calls;
         blanked = false;
         return true;
     }

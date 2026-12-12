@@ -42,7 +42,7 @@ A camera pointed at the host's monitor sees nothing while the overlay is up (the
 
 Via [`SECURITY.md`](../SECURITY.md):
 
-- Bypass of the panic path (`blackout_session::panic()`) that restores the display on shutdown.
+- Bypass of the panic path (`privacy_mode_controller::panic()`) that restores the display on shutdown.
 - The overlay or status indicator appearing in a `WDA_EXCLUDEFROMCAPTURE`-aware capture path it is supposed to hide from.
 - Elevation of privilege via the UIAccess bootstrap (Winlogon token borrow).
 
@@ -72,7 +72,7 @@ The tray menu is the supported runtime path. Editing `HKCU\Software\privacy_scre
 
 ### Panic path is single-point-of-failure on the main thread
 
-`blackout_session::panic()` restores the overlay and brightness synchronously on the main thread; it is called from `composition_root::on_shutdown()` when the app exits and when Windows ends the session. If the main message pump deadlocks, `panic()` cannot run; the host user has to kill the process via Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is killed.
+`privacy_mode_controller::panic()` restores the overlay and brightness synchronously on the main thread; it is called from `composition_root::on_shutdown()` when the app exits and when Windows ends the session. If the main message pump deadlocks, `panic()` cannot run; the host user has to kill the process via Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is killed.
 
 ### Save failures are reported but not retried
 

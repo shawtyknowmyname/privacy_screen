@@ -4,7 +4,7 @@
 #pragma once
 
 #include "app/host_window.hpp"
-#include "core/session/blackout_session.hpp"
+#include "core/control/privacy_mode_controller.hpp"
 #include "platform/win/display/brightness_controller.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
@@ -24,11 +24,9 @@
 
 #include <windows.h>
 
-#include <memory>
-
 namespace privacy_screen::app {
 
-/// Owns every concrete collaborator, wires them into `blackout_session` and routes the host
+/// Owns every concrete collaborator, wires them into `privacy_mode_controller` and routes the host
 /// window's messages to the subsystem that handles them.
 class composition_root final : public host_window::handler {
 public:
@@ -83,7 +81,7 @@ private:
 
     win::hotkey::global_hotkey_service hotkeys_;
 
-    std::unique_ptr<core::blackout_session> session_;
+    core::privacy_mode_controller privacy_;
 
     bool booted_ = false;
 };

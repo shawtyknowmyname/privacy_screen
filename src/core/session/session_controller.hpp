@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 shawtyknowmyname
+
+#pragma once
+
+#include "core/domain/detection_state.hpp"
+#include "core/domain/session_event.hpp"
+#include "core/domain/session_state.hpp"
+#include "core/domain/settings.hpp"
+#include "core/domain/trigger.hpp"
+#include "core/policy/blackout_policy.hpp"
+#include "core/session/session_state_machine.hpp"
+
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace privacy_screen::core {
+
+/// Privacy mode as the rest of the app sees it.
+struct session_snapshot {
+    session_state state = session_state::idle;
+
+    /// Source of the request that last changed the state. Timer events keep the previous cause, so
+    /// that a transition reads as one step.
+    trigger cause = trigger::hotkey;
+
+    /// What the detector reported when `cause` is `auto_remote`, such as "AnyDesk session".
+    std::string evidence;
+};
+
+/// Short English description of the cause for the log, such as "hotkey" or "auto: AnyDesk session".
+[[nodiscard]] std::string describe_cause(const session_snapshot& snapshot);
+
+/// Decides when privacy mode is on: owns the state machine, the auto-detect policy and the arming
+/// and disarming timers. It calls no ports, so no other code can run while it changes state.
+///
+/// Time is a parameter of every call that can start or end a timer, so that tests control it.
+class session_controller {
+public:
+    using clock      = blackout_policy::clock;
+    using time_point = blackout_policy::time_point;
+
+    explicit session_controller(settings initial);
+
+    /// Advances the timers and lets the policy react to what the detector reports.
+    void tick(time_point now, detection_state detection, std::string_view evidence) noexcept;
+
+    void request_activate(trigger source, time_point now) noexcept;
+    void request_deactivate(trigger source, time_point now) noexcept;
+
+    /// Turns privacy mode off while it is on or turning on, and on otherwise.
+    void toggle(trigger source, time_point now) noexcept;
+
+    /// Back to idle at once, with both timers stopped.
+    void reset() noexcept;
+
+    /// Replaces the live configuration; the policy sees it on the next tick.
+    void update_settings(const settings& updated) noexcept;
+
+    [[nodiscard]] const session_snapshot& snapshot() const noexcept {
+        return snapshot_;
+    }
+
+    /// The local display is blanked exactly while privacy mode is fully on.
+    [[nodiscard]] bool wants_blank() const noexcept {
+        return snapshot_.state == session_state::active;
+    }
+
+private:
+    void apply(session_event event, time_point now, std::string_view evidence = {}) noexcept;
+
+    settings              settings_;
+    session_state_machine machine_;
+    blackout_policy       policy_;
+    session_snapshot      snapshot_;
+
+    // Cleared in `tick()` as soon as the owning state is left, so that a cancelled arming does not
+    // leak into a later cycle.
+    std::optional<time_point> arming_expiry_;
+    std::optional<time_point> disarming_expiry_;
+};
+
+} // namespace privacy_screen::core
