@@ -3,6 +3,7 @@
 
 #include "platform/win/indicator/status_badge_overlay.hpp"
 
+#include "platform/win/common/unicode.hpp"
 #include "platform/win/common/window_class.hpp"
 
 namespace privacy_screen::win::indicator {
@@ -23,9 +24,11 @@ constexpr COLORREF badge_dot_color   = RGB(0x25, 0xE0, 0x8A);
 constexpr COLORREF badge_colorkey    = RGB(0x00, 0x00, 0x00);
 constexpr BYTE     badge_alpha       = 135; // ~53 % opacity on content
 
-constexpr wchar_t badge_text[]      = L"PRIVACY MODE ON";
-constexpr int     badge_dot_size_px = 10;
-constexpr int     badge_dot_gap_px  = 10;
+constexpr int badge_dot_size_px = 10;
+constexpr int badge_dot_gap_px  = 10;
+
+// Longer text would not fit the badge anyway.
+constexpr int max_text_length = 64;
 
 wil::unique_hfont create_label_font() noexcept {
     LOGFONTW lf{};
@@ -46,6 +49,9 @@ void paint_badge(HWND window) noexcept {
     if (!paint_dc) {
         return;
     }
+
+    wchar_t   text[max_text_length]{};
+    const int length = GetWindowTextW(window, text, max_text_length);
 
     RECT rc{};
     GetClientRect(window, &rc);
@@ -73,8 +79,7 @@ void paint_badge(HWND window) noexcept {
 
     // Center the whole dot+gap+text group as one unit.
     SIZE text_size{};
-    GetTextExtentPoint32W(memory_dc.get(), badge_text, static_cast<int>(wcslen(badge_text)),
-                          &text_size);
+    GetTextExtentPoint32W(memory_dc.get(), text, length, &text_size);
     const int group_w  = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
     const int start_x  = (w - group_w) / 2;
     const int center_y = h / 2;
@@ -95,12 +100,12 @@ void paint_badge(HWND window) noexcept {
 
     OffsetRect(&text_rc, 0, 1);
     SetTextColor(memory_dc.get(), badge_text_shadow);
-    DrawTextW(memory_dc.get(), badge_text, -1, &text_rc,
+    DrawTextW(memory_dc.get(), text, length, &text_rc,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     OffsetRect(&text_rc, 0, -1);
     SetTextColor(memory_dc.get(), badge_text_color);
-    DrawTextW(memory_dc.get(), badge_text, -1, &text_rc,
+    DrawTextW(memory_dc.get(), text, length, &text_rc,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     BitBlt(paint_dc.get(), 0, 0, w, h, memory_dc.get(), 0, 0, SRCCOPY);
@@ -133,74 +138,68 @@ bool register_badge_class() noexcept {
 
 } // namespace
 
-void status_badge_overlay::position_at_top_center() noexcept {
-    if (!window_) {
+void status_badge_overlay::reconcile(const core::badge_view& view) noexcept {
+    if (!view.visible) {
+        destroy_badge();
         return;
     }
-    // Top-center of the primary monitor: the familiar "you are being
-    // recorded" slot used by Zoom / Teams / Meet.
-    const int screen_w = GetSystemMetrics(SM_CXSCREEN);
-    const int x        = (screen_w - width_px) / 2;
-    SetWindowPos(window_.get(), HWND_TOPMOST, x, margin_px, width_px, height_px,
-                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    // Creation fails while the process is out of USER objects; retrying on every call shows the
+    // badge as soon as it can be created.
+    if (!window_ && !create_badge(view.text)) {
+        return;
+    }
+    if (view.text != text_) {
+        set_text(view.text);
+    }
+    place();
 }
 
-bool status_badge_overlay::create_badge() noexcept {
+bool status_badge_overlay::create_badge(const std::string& text) noexcept {
     if (!register_badge_class()) {
         return false;
     }
     window_.reset(CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW
                                       | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-                                  class_name, L"privacy_screen_status", WS_POPUP, 0, 0, width_px,
+                                  class_name, utf8_to_wide(text).c_str(), WS_POPUP, 0, 0, width_px,
                                   height_px, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr));
     if (!window_) {
         return false;
     }
+    text_ = text;
 
     // Color-key the background and uniform-alpha everything else.
     SetLayeredWindowAttributes(window_.get(), badge_colorkey, badge_alpha,
                                LWA_COLORKEY | LWA_ALPHA);
-
-    position_at_top_center();
-    ShowWindow(window_.get(), SW_SHOWNOACTIVATE);
     return true;
 }
 
 void status_badge_overlay::destroy_badge() noexcept {
     window_.reset();
-    shown_ = false;
+    text_.clear();
+    placed_ = {};
 }
 
-void status_badge_overlay::set_enabled(bool enabled) noexcept {
-    enabled_ = enabled;
-    if (!enabled_ && shown_) {
-        hide();
-    }
-}
-
-bool status_badge_overlay::is_enabled() const noexcept {
-    return enabled_;
-}
-
-void status_badge_overlay::show(core::session_state s) noexcept {
-    if (!enabled_) {
+void status_badge_overlay::set_text(const std::string& text) noexcept {
+    if (SetWindowTextW(window_.get(), utf8_to_wide(text).c_str()) == FALSE) {
         return;
     }
-    if (s != core::session_state::active) {
-        hide();
-        return;
-    }
-    if (shown_ && window_) {
-        position_at_top_center();
-        return;
-    }
-    if (create_badge()) {
-        shown_ = true;
-    }
+    text_ = text;
+    InvalidateRect(window_.get(), nullptr, FALSE);
 }
 
-void status_badge_overlay::hide() noexcept {
-    destroy_badge();
+void status_badge_overlay::place() noexcept {
+    // Top centre of the primary monitor: the familiar "you are being recorded" slot used by Zoom,
+    // Teams and Meet. Checked on every call, so the badge follows a resolution change.
+    const int  x = (GetSystemMetrics(SM_CXSCREEN) - width_px) / 2;
+    const RECT bounds{x, margin_px, x + width_px, margin_px + height_px};
+    if (EqualRect(&bounds, &placed_) != FALSE) {
+        return;
+    }
+    if (SetWindowPos(window_.get(), HWND_TOPMOST, bounds.left, bounds.top, width_px, height_px,
+                     SWP_NOACTIVATE | SWP_SHOWWINDOW)
+        != FALSE) {
+        placed_ = bounds;
+    }
 }
 
 } // namespace privacy_screen::win::indicator

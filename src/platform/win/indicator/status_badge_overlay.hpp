@@ -9,12 +9,14 @@
 
 #include <wil/resource.h>
 
+#include <string>
+
 namespace privacy_screen::win::indicator {
 
-/// Watermark badge visible only in the captured frame (not capture-excluded,
-/// not raised into the UIAccess band). WS_POPUP + WS_EX_LAYERED +
-/// WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST + WS_EX_NOACTIVATE.
-/// `set_enabled(false)` tears down any displayed badge and makes `show()` a no-op.
+/// Watermark badge at the top centre of the primary monitor, visible only in the captured frame:
+/// it is neither capture-excluded nor raised into the UIAccess band, so the overlay hides it
+/// locally. WS_POPUP + WS_EX_LAYERED + WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST +
+/// WS_EX_NOACTIVATE. The text is the window title, which the paint handler reads.
 class status_badge_overlay final : public core::ports::status_indicator {
 public:
     status_badge_overlay()           = default;
@@ -25,20 +27,17 @@ public:
     status_badge_overlay& operator=(const status_badge_overlay&) = delete;
     status_badge_overlay& operator=(status_badge_overlay&&)      = delete;
 
-    void               set_enabled(bool enabled) noexcept override;
-    [[nodiscard]] bool is_enabled() const noexcept override;
-
-    void show(core::session_state s) noexcept override;
-    void hide() noexcept override;
+    void reconcile(const core::badge_view& view) noexcept override;
 
 private:
-    bool create_badge() noexcept;
+    bool create_badge(const std::string& text) noexcept;
     void destroy_badge() noexcept;
-    void position_at_top_center() noexcept;
+    void set_text(const std::string& text) noexcept;
+    void place() noexcept;
 
     wil::unique_hwnd window_;
-    bool             enabled_ = true;
-    bool             shown_   = false;
+    std::string      text_;
+    RECT             placed_{};
 };
 
 } // namespace privacy_screen::win::indicator

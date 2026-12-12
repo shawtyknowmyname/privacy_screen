@@ -61,18 +61,12 @@ RECT virtual_screen_bounds() noexcept {
 } // namespace
 
 void overlay_blackout_controller::apply_bounds() noexcept {
-    if (!overlay_) {
-        return;
-    }
     const RECT bounds = virtual_screen_bounds();
     SetWindowPos(overlay_.get(), HWND_TOPMOST, bounds.left, bounds.top, bounds.right - bounds.left,
                  bounds.bottom - bounds.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 void overlay_blackout_controller::apply_window_flags() noexcept {
-    if (!overlay_) {
-        return;
-    }
     // Re-apply: system events like display changes can clobber the styles.
     LONG_PTR ex = GetWindowLongPtrW(overlay_.get(), GWL_EXSTYLE);
     ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
@@ -81,7 +75,30 @@ void overlay_blackout_controller::apply_window_flags() noexcept {
     // WS_EX_LAYERED windows with unset layered attributes are undefined.
     SetLayeredWindowAttributes(overlay_.get(), 0, 255, LWA_ALPHA);
 
-    SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture);
+    capture_excluded_ =
+        SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture) != FALSE;
+}
+
+void overlay_blackout_controller::rearm_after_dwm_restart() noexcept {
+    // The PID lookup enumerates the session's processes, too costly for every tick; a DWM restart
+    // is a rare, user-visible event, so a 1-second probe cadence is more than enough.
+    const auto now = clock::now();
+    if (now - last_dwm_pid_probe_ < std::chrono::seconds(1)) {
+        return;
+    }
+    last_dwm_pid_probe_ = now;
+
+    // After a DWM restart the old affinity still reads as set but has no effect; clearing it first
+    // makes the next call actually arm it.
+    const DWORD pid_now = current_session_dwm_pid();
+    if (last_dwm_pid_ != 0 && pid_now != 0 && pid_now != last_dwm_pid_) {
+        SetWindowDisplayAffinity(overlay_.get(), 0);
+        capture_excluded_ =
+            SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture) != FALSE;
+    }
+    if (pid_now != 0) {
+        last_dwm_pid_ = pid_now;
+    }
 }
 
 bool overlay_blackout_controller::create_overlay() noexcept {
@@ -105,63 +122,23 @@ bool overlay_blackout_controller::create_overlay() noexcept {
     return true;
 }
 
-void overlay_blackout_controller::destroy_overlay() noexcept {
-    overlay_.reset();
-    last_dwm_pid_ = 0;
-}
-
-bool overlay_blackout_controller::blank_local() noexcept {
-    blank_requested_ = true;
-    if (overlay_) {
-        refresh();
-        return true;
-    }
-    return create_overlay();
-}
-
-bool overlay_blackout_controller::restore_local() noexcept {
-    destroy_overlay();
-    blank_requested_ = false;
-    return true;
-}
-
-bool overlay_blackout_controller::is_blanked() const noexcept {
-    return static_cast<bool>(overlay_);
-}
-
-void overlay_blackout_controller::refresh() noexcept {
-    if (!blank_requested_) {
-        return;
-    }
+core::display_report overlay_blackout_controller::cover() noexcept {
     if (!overlay_) {
-        // Creation fails while the process is out of USER objects; retrying
-        // here blanks the display as soon as they are released instead of
-        // leaving it visible until the user toggles privacy mode again.
-        (void)create_overlay();
-        return;
-    }
-
-    apply_bounds();
-    apply_window_flags();
-
-    // DWM-restart detection. The PID lookup enumerates the session's
-    // processes, too costly for every tick; a DWM restart is a rare,
-    // user-visible event, so a 1-second probe cadence is more than enough.
-    const auto now = clock::now();
-    if (now - last_dwm_pid_probe_ >= std::chrono::seconds(1)) {
-        last_dwm_pid_probe_ = now;
-
-        // After a DWM restart the old affinity still reads as set but
-        // has no effect; clear and re-set to actually arm it.
-        const DWORD pid_now = current_session_dwm_pid();
-        if (last_dwm_pid_ != 0 && pid_now != 0 && pid_now != last_dwm_pid_) {
-            SetWindowDisplayAffinity(overlay_.get(), 0);
-            SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture);
+        if (!create_overlay()) {
+            return {};
         }
-        if (pid_now != 0) {
-            last_dwm_pid_ = pid_now;
-        }
+    } else {
+        apply_bounds();
+        apply_window_flags();
+        rearm_after_dwm_restart();
     }
+    return {.covered = true, .capture_excluded = capture_excluded_};
+}
+
+void overlay_blackout_controller::uncover() noexcept {
+    overlay_.reset();
+    capture_excluded_ = false;
+    last_dwm_pid_     = 0;
 }
 
 } // namespace privacy_screen::win::display

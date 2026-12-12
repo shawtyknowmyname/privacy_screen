@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "core/ports/screen_controller.hpp"
+#include "core/domain/display.hpp"
 
 #include <windows.h>
 
@@ -26,41 +26,37 @@ namespace privacy_screen::win::display {
 /// and the Start menu. SetWindowBand is deliberately not used: outside the
 /// shell it fails with ERROR_ACCESS_DENIED and leaks one USER object per call.
 ///
-/// `refresh()` must run periodically while blanking is requested: it creates
-/// the window if an earlier attempt failed, re-applies topology after display
-/// changes, and re-arms the capture-exclusion flag after a DWM restart (win32k
-/// still reports the old flag as set but it has no effect). `is_blanked()`
-/// reports whether the window exists, not whether blanking was requested.
-class overlay_blackout_controller final : public core::ports::screen_controller {
+/// Main-thread only (the thread that created the window).
+class overlay_blackout_controller {
 public:
-    overlay_blackout_controller()           = default;
-    ~overlay_blackout_controller() override = default;
+    overlay_blackout_controller()  = default;
+    ~overlay_blackout_controller() = default;
 
     overlay_blackout_controller(const overlay_blackout_controller&)            = delete;
     overlay_blackout_controller(overlay_blackout_controller&&)                 = delete;
     overlay_blackout_controller& operator=(const overlay_blackout_controller&) = delete;
     overlay_blackout_controller& operator=(overlay_blackout_controller&&)      = delete;
 
-    bool               blank_local() noexcept override;
-    bool               restore_local() noexcept override;
-    [[nodiscard]] bool is_blanked() const noexcept override;
+    /// Creates the window if it is missing, then re-applies its bounds, styles and capture
+    /// affinity. Call it on every tick while the display is covered: creation fails while the
+    /// process is out of USER objects, display changes reset the bounds and styles, and a DWM
+    /// restart disarms the capture exclusion although win32k still reports it as set.
+    core::display_report cover() noexcept;
 
-    /// Creates the window if it is missing, then re-applies topology and
-    /// capture affinity. Main-thread only (the thread that created the window).
-    void refresh() noexcept;
+    void uncover() noexcept;
 
 private:
     bool create_overlay() noexcept;
-    void destroy_overlay() noexcept;
     void apply_window_flags() noexcept;
     void apply_bounds() noexcept;
+    void rearm_after_dwm_restart() noexcept;
 
     using clock = std::chrono::steady_clock;
 
     wil::unique_hwnd  overlay_;
-    DWORD             last_dwm_pid_ = 0;
+    bool              capture_excluded_ = false;
+    DWORD             last_dwm_pid_     = 0;
     clock::time_point last_dwm_pid_probe_{};
-    bool              blank_requested_ = false;
 };
 
 } // namespace privacy_screen::win::display

@@ -42,7 +42,6 @@ bool composition_root::bootstrap() {
     // The scheduled task decides whether the app starts with Windows; the registry holds a copy
     // that a failed save can leave stale.
     initial.startup.start_with_windows = win::startup::autostart::is_enabled();
-    indicator_.set_enabled(initial.indicator.enabled);
     privacy_.update_settings(initial);
 
     if (!tray_.install([this](core::tray_command command) { on_tray_command(command); })) {
@@ -79,9 +78,6 @@ void composition_root::on_tick() noexcept {
         return;
     }
     privacy_.tick(core::privacy_mode_controller::clock::now());
-
-    // A DWM restart or a display change resets the overlay's bounds, flags and capture exclusion.
-    screen_.refresh();
 }
 
 void composition_root::on_hotkey(std::uint16_t id) noexcept {
@@ -221,14 +217,8 @@ bool composition_root::apply_settings(const core::settings& updated) noexcept {
     }
 
     process_detector_.set_watched(updated.auto_detect.processes);
-    indicator_.set_enabled(updated.indicator.enabled);
     privacy_.update_settings(updated);
     tear_down_if_orphaned_after_mode_switch(before, updated.mode);
-
-    // Enabling the badge does not show it by itself.
-    if (updated.indicator.enabled && privacy_.current_state() == core::session_state::active) {
-        indicator_.show(core::session_state::active);
-    }
     return saved;
 }
 

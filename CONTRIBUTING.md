@@ -75,7 +75,7 @@ Log through `core::logging::info`, `warning` and `error` from `core/logging/log.
 - Tests that need something a CI runner lacks, such as an interactive session, call `GTEST_SKIP()` with the reason.
 - Registry tests use a scratch key under `HKCU\Software\privacy_screen_test` through the test-only constructor, so real settings are never touched.
 
-Shared test doubles are header-only and live in `tests/fakes/`: `fake_detector`, `fake_notifier`, `fake_screen`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak.
+Shared test doubles are header-only and live in `tests/fakes/`: `fake_badge`, `fake_detector`, `fake_notifier`, `fake_screen`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak, and `user_object_hog` exhausts the USER quota so a test can check that a failed window creation is retried.
 
 ## Commits
 
