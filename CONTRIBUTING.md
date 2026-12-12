@@ -1,91 +1,85 @@
 # Contributing
 
-Thanks for taking an interest in `privacy_screen`. The project is Apache 2.0; contributions are accepted under the same terms (see the Apache 2.0 implicit contribution grant in section 5 of `LICENSE`).
+Thanks for taking an interest in Privacy Screen. The project is licensed under Apache 2.0, and contributions are accepted under the same terms (section 5 of [`LICENSE`](LICENSE)).
+
+## Building
+
+You need Visual Studio 2022 with the C++ desktop workload, CMake 3.25 or newer, Ninja, and [vcpkg](https://github.com/microsoft/vcpkg) with `VCPKG_ROOT` pointing at it. From a Developer PowerShell for VS 2022:
+
+```powershell
+cmake --preset default
+cmake --build --preset release
+ctest --preset release
+```
+
+The `debug` presets work the same way. Dependencies (WIL, GoogleTest) come from `vcpkg.json` and link statically, like the C++ runtime.
+
+## Layout
+
+Dependencies point one way only: `app` uses `platform` and `infra`, which use `core`.
+
+- `src/core/` is the domain: session state machine, policy, events, logging interface. It must not include `<windows.h>` or any other Windows header, so every part of it can be tested without a desktop session.
+- `src/platform/win/` and `src/infra/` adapt Win32 to the interfaces the core and the app need: overlay, tray, hotkey, detectors, registry, file log, crash dumps.
+- `src/app/` is the entry point and the composition root, the only place that wires concrete classes together.
 
 ## Code style
 
-Strict `snake_case` for all C++ identifiers: namespaces, classes, structs, functions, methods, variables, enum members, type aliases. Macros use `SCREAMING_SNAKE_CASE`. Template parameters use `CamelCase`.
-
-Header extension: `.hpp`. Source extension: `.cpp`.
-
-Compiler flags are MSVC `/W4 /permissive- /utf-8 /Zc:__cplusplus /EHsc`. `/W4` warnings are errors in CI (CI will land post-1.0).
-
-Format and lint before pushing:
-
-```powershell
-$files = Get-ChildItem -Recurse src, tests -Include *.hpp,*.cpp
-clang-format -i $files
-clang-tidy --fix $files -- -std=c++20
-```
+- C++23, MSVC only.
+- `snake_case` for all identifiers, including types and enum members. Macros use `SCREAMING_SNAKE_CASE`, template parameters `CamelCase`.
+- `.hpp` for headers, `.cpp` for sources.
+- Formatting follows `.clang-format`, checked in CI with clang-format 19.1.5, the version Visual Studio 2022 ships. Format on save in the IDE, or run `clang-format -i` on the files you changed.
+- Warnings are errors (`/W4 /WX`).
+- Code that calls Win32 returns `std::expected<T, HRESULT>` when it can fail. Use `last_error_hresult()` and `hresult_text` from `platform/win/common/hresult.hpp`.
+- Handles and other OS resources live in WIL types (`wil::unique_handle` and friends), never in raw variables closed by hand.
+- Functions called from window procedures, timers and other OS callbacks are `noexcept`: an exception must never unwind through Windows code.
 
 ## File header
 
-Every `.cpp` and `.hpp` under `src/` and `tests/` starts with:
+Every `.cpp`, `.hpp` and `.h` under `src/` and `tests/` starts with:
 
 ```cpp
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 shawtyknowmyname
 ```
 
-New files inherit the same header; update the year when appropriate.
-
-## Architecture rules
-
-- `core/` must not include any Windows header. Pure, portable C++, fully unit-tested on fakes from `tests/fakes/`.
-- `platform/win/` wraps all WinAPI behind an interface defined in a header in the same folder. Alternative implementations plug in without touching `core/`.
-- `infra/` contains platform-agnostic infrastructure (currently the config store) that has no WinAPI dependency either.
-- `app/` is the composition root. Only this directory wires concrete implementations together.
-- Every method on an interface is `noexcept`-friendly in the sense that handlers must not throw; boundary methods that can fail return `bool` or a result enum.
-
 ## Comments
 
-A good comment answers *why*. Code already shows *what*.
+- A comment explains why. The code already shows what it does.
+- `///` comments go in headers and describe the contract of a declaration: what it guarantees, what the caller must ensure, threading and ownership.
+- `//` comments in sources are only for reasons a careful reader could not infer: an OS quirk, a hidden invariant, an ordering that matters.
+- Describe the code as it is. History ("used to", "now", "fixed") belongs in commit messages, known limitations in `docs/`.
+- Refer to constants by name instead of repeating their values in prose.
+- Write full sentences, wrap at 100 columns, and put identifiers in backticks.
+- No banner or separator comments, no commented-out code, no TODO without a link to an issue.
 
-Prefer no comment unless the reason behind the code is non-obvious:
-a hidden invariant, a workaround for a specific OS quirk, a subtle
-thread contract, a choice that would otherwise look wrong to a
-careful reader.
+## Logging
 
-Keep comments about the code as it is now. Changelog, migration notes
-and design rationale live in commit messages and `docs/`, not in source.
-Match the surrounding style.
+Log through `core::logging::info`, `warning` and `error` from `core/logging/log.hpp`.
+
+- Log state changes and failures, once per occurrence. Code that retries every tick logs the first failure and the recovery, not each attempt.
+- Messages are English, start with a capital letter and have no trailing period. Include the error code: `"Hotkey {} could not be registered ({})"`.
+- Do not log window titles, file contents or other user data.
 
 ## Tests
 
-- `core/` behaviour change → unit test in `tests/core/`.
-- `platform/win/` detector change → either a unit test behind a fake in `tests/fakes/`, or a lift of the pure helper into `src/platform/win/.../detail/` plus a unit test in `tests/platform/`.
-- `infra/config/registry_config_store` changes exercise a scratch subkey under `HKCU\Software\privacy_screen_test\...` via the test-only constructor so real user settings are never touched.
+- A change in `core/` comes with a unit test in `tests/core/`.
+- Platform code gets a test where it can run unattended. Logic worth testing on its own moves into a pure helper under `src/platform/win/.../detail/` with a test in `tests/platform/`.
+- Tests that need something a CI runner lacks, such as an interactive session, call `GTEST_SKIP()` with the reason.
+- Registry tests use a scratch key under `HKCU\Software\privacy_screen_test` through the test-only constructor, so real settings are never touched.
 
-Run the suite:
-
-```powershell
-cmake --build --preset release
-.\build\tests\Release\privacy_screen_tests.exe
-```
-
-A clean build + full suite takes under a minute on a modern machine.
-
-## Fakes
-
-Shared gtest fakes live under `tests/fakes/`. Current inhabitants:
-
-- `fake_detector.hpp` - scripted `remote_session_detector`.
-
-Add a new fake when a new interface needs exercising; keep it minimal and header-only so the fake header is a seam, not a mini-library.
+Shared test doubles are header-only and live in `tests/fakes/`: `fake_detector`, `fake_notifier`, `fake_screen` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards.
 
 ## Commits
 
-Conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`. Reference issues when relevant.
-
-Commit messages explain the WHY. The code says WHAT. Especially: include the concrete scenario a `fix:` closes, so a future grep for the symptom lands on the commit.
+- One logical change per commit. A mechanical change, such as reformatting, goes in a commit of its own.
+- The subject is a short imperative sentence: "Log state changes and tray, hotkey and blanking failures".
+- The body explains why when the reason is not obvious from the change. For a bug fix, describe the scenario it fixes so that a search for the symptom finds the commit.
 
 ## Pull requests
 
-Before opening a PR:
+Before opening a PR, make sure that:
 
-1. `cmake --build --preset release` is clean, no `/W4` warnings.
-2. Tests pass (`privacy_screen_tests.exe`).
-3. Comments follow the rules above.
-4. SPDX header is present on any new file.
-
-For user-visible behaviour changes, update `CHANGELOG.md` under an `## [Unreleased]` section.
+1. CI passes: formatting, Release and Debug builds, tests.
+2. User-visible changes are listed in `CHANGELOG.md` under `[Unreleased]`.
+3. New files carry the SPDX header.
+4. Comments follow the rules above.
