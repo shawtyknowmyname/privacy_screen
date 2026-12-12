@@ -59,22 +59,30 @@ bool tray_ui_impl::install(const bindings& b) {
     nid_.cbSize           = sizeof(nid_);
     nid_.hWnd             = owner_;
     nid_.uID              = tray_uid;
-    nid_.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid_.uCallbackMessage = wm_tray_icon;
     nid_.hIcon            = icon_;
 
     const auto tip = tooltip_for(core::session_state::idle, {});
     write_tip(nid_, tip);
 
-    installed_ = Shell_NotifyIconW(NIM_ADD, &nid_) == TRUE;
-    if (installed_) {
-        // Focus Assist silently drops balloons on pre-v4 notifications.
-        nid_.uVersion = NOTIFYICON_VERSION_4;
-        Shell_NotifyIconW(NIM_SETVERSION, &nid_);
-    } else {
+    installed_ = add_icon();
+    if (!installed_) {
         core::logging::error("Tray icon could not be added");
     }
     return installed_;
+}
+
+bool tray_ui_impl::add_icon() noexcept {
+    // `set_state` and `show_balloon` narrow `uFlags` for their updates, so the full set is
+    // restored here.
+    nid_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE) {
+        return false;
+    }
+    // Focus Assist silently drops balloons on pre-v4 notifications.
+    nid_.uVersion = NOTIFYICON_VERSION_4;
+    Shell_NotifyIconW(NIM_SETVERSION, &nid_);
+    return true;
 }
 
 void tray_ui_impl::remove() noexcept {
@@ -86,22 +94,19 @@ void tray_ui_impl::remove() noexcept {
 }
 
 void tray_ui_impl::on_taskbar_created() noexcept {
-    // Explorer restarted; the icon is gone but `nid_` is still correct.
-    installed_ = Shell_NotifyIconW(NIM_ADD, &nid_) == TRUE;
-    if (installed_) {
-        nid_.uVersion = NOTIFYICON_VERSION_4;
-        Shell_NotifyIconW(NIM_SETVERSION, &nid_);
-    } else {
+    installed_ = add_icon();
+    if (!installed_) {
         core::logging::error("Tray icon could not be added back after Explorer restarted");
     }
 }
 
 void tray_ui_impl::set_state(core::session_state s, std::string_view reason) noexcept {
+    // Kept even without an icon, so that one added back later shows the current state.
+    const auto tip = tooltip_for(s, reason);
+    write_tip(nid_, tip);
     if (!installed_) {
         return;
     }
-    const auto tip = tooltip_for(s, reason);
-    write_tip(nid_, tip);
     nid_.uFlags = NIF_TIP;
     Shell_NotifyIconW(NIM_MODIFY, &nid_);
 }
