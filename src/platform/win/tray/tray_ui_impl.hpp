@@ -19,8 +19,11 @@ public:
     static constexpr UINT wm_tray_icon = WM_APP + 1;
     static constexpr UINT tray_uid     = 1;
 
-    /// `icon` must stay valid while the tray icon is shown.
-    tray_ui_impl(HWND owner, HICON icon);
+    using shell_notify_fn = BOOL(WINAPI*)(DWORD message, PNOTIFYICONDATAW data);
+
+    /// `icon` must stay valid while the tray icon is shown. `notify` stands in for
+    /// `Shell_NotifyIconW` in tests.
+    tray_ui_impl(HWND owner, HICON icon, shell_notify_fn notify = &Shell_NotifyIconW);
     ~tray_ui_impl() override;
 
     tray_ui_impl(const tray_ui_impl&)            = delete;
@@ -32,7 +35,8 @@ public:
     void remove() noexcept override;
     void render(const core::tray_view& view) noexcept override;
 
-    /// Shows a balloon from the icon. Does nothing while the icon is not installed.
+    /// Shows a balloon from the icon. While the icon is not installed, the last balloon requested
+    /// waits and shows once the icon is added.
     void show_balloon(std::string_view title, std::string_view body) noexcept;
 
     /// Opens the context menu when the icon asks for it. `wparam` and `lparam` are those of the
@@ -55,15 +59,20 @@ private:
 
     [[nodiscard]] bool add_icon() noexcept;
 
+    /// Sends the balloon held in `nid_`; returns whether the shell took it.
+    [[nodiscard]] bool send_balloon() noexcept;
+
     void show_context_menu(POINT anchor) noexcept;
 
     HWND            owner_;
     HICON           icon_;
+    shell_notify_fn notify_;
     NOTIFYICONDATAW nid_{};
     command_handler on_command_;
     core::tray_view view_;
-    bool            installed_ = false;
-    bool            version_4_ = false;
+    bool            installed_       = false;
+    bool            version_4_       = false;
+    bool            balloon_pending_ = false;
 };
 
 } // namespace privacy_screen::win::tray

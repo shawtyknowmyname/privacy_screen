@@ -9,6 +9,9 @@
 #include <gtest/gtest.h>
 #include <wil/resource.h>
 
+#include <string>
+#include <vector>
+
 using privacy_screen::core::tray_command;
 using privacy_screen::win::tray::tray_ui_impl;
 
@@ -32,6 +35,33 @@ protected:
     HICON            icon_ = LoadIconW(nullptr, IDI_APPLICATION);
 };
 
+// Stands in for `Shell_NotifyIconW`, which takes a plain function, so its state is static.
+struct fake_shell {
+    static inline bool                      taskbar_up = false;
+    static inline std::vector<std::wstring> balloons;
+
+    static BOOL WINAPI notify(DWORD message, PNOTIFYICONDATAW data) {
+        if (!taskbar_up) {
+            return FALSE;
+        }
+        if (message == NIM_MODIFY && (data->uFlags & NIF_INFO) != 0) {
+            balloons.emplace_back(data->szInfoTitle);
+        }
+        return TRUE;
+    }
+};
+
+class tray_without_taskbar : public ::testing::Test {
+protected:
+    void SetUp() override {
+        fake_shell::taskbar_up = false;
+        fake_shell::balloons.clear();
+        ASSERT_FALSE(tray_.install([](tray_command) {}));
+    }
+
+    tray_ui_impl tray_{nullptr, nullptr, &fake_shell::notify};
+};
+
 } // namespace
 
 TEST_F(tray_ui_impl_test, keeps_an_icon_that_explorer_kept) {
@@ -49,4 +79,26 @@ TEST_F(tray_ui_impl_test, keeps_an_icon_that_explorer_kept) {
     // Removal is skipped for an icon the tray takes for missing, which would leave it behind.
     tray.remove();
     EXPECT_FALSE(icon_shown(owner_.get()));
+}
+
+TEST_F(tray_without_taskbar, a_balloon_waits_for_the_icon) {
+    tray_.show_balloon("Hotkey unavailable", "Another app uses it.");
+    EXPECT_TRUE(fake_shell::balloons.empty());
+
+    fake_shell::taskbar_up = true;
+    ASSERT_TRUE(tray_.reinstall());
+    EXPECT_EQ(fake_shell::balloons, std::vector<std::wstring>{L"Hotkey unavailable"});
+
+    // As after a change of display scaling, when Explorer asks for the icons again.
+    ASSERT_TRUE(tray_.reinstall());
+    EXPECT_EQ(fake_shell::balloons.size(), 1U);
+}
+
+TEST_F(tray_without_taskbar, only_the_last_balloon_waits) {
+    tray_.show_balloon("Privacy mode on", "The local display is blank.");
+    tray_.show_balloon("Privacy mode off", "The local display is visible again.");
+
+    fake_shell::taskbar_up = true;
+    ASSERT_TRUE(tray_.reinstall());
+    EXPECT_EQ(fake_shell::balloons, std::vector<std::wstring>{L"Privacy mode off"});
 }
