@@ -19,6 +19,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - The status badge reads "PRIVACY MODE ON".
 - The exe links the C++ runtime statically and no longer needs the Visual C++ Redistributable on the host.
 
+### Security
+
+- The exe is built with Control Flow Guard and CET shadow stack compatibility, and loads the system DLLs it imports from System32 only, so a DLL planted next to it cannot run with its elevated rights.
+
 ## [1.0.3] - 2026-12-12
 
 Patch release.
