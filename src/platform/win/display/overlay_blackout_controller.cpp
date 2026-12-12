@@ -3,9 +3,7 @@
 
 #include "platform/win/display/overlay_blackout_controller.hpp"
 
-#include <tlhelp32.h>
-
-#include <wchar.h>
+#include "platform/win/display/dwm_process.hpp"
 
 namespace privacy_screen::win::display {
 
@@ -76,41 +74,6 @@ RECT overlay_blackout_controller::virtual_screen_bounds() noexcept {
     return r;
 }
 
-DWORD overlay_blackout_controller::current_dwm_pid() noexcept {
-    DWORD my_session = 0;
-    if (ProcessIdToSessionId(GetCurrentProcessId(), &my_session) == 0) {
-        return 0;
-    }
-
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) {
-        return 0;
-    }
-
-    PROCESSENTRY32W entry{};
-    entry.dwSize = sizeof(entry);
-
-    DWORD pid = 0;
-    if (Process32FirstW(snap, &entry) != 0) {
-        do {
-            if (_wcsicmp(entry.szExeFile, L"dwm.exe") != 0) {
-                continue;
-            }
-            DWORD entry_session = 0;
-            if (ProcessIdToSessionId(entry.th32ProcessID, &entry_session) == 0) {
-                continue;
-            }
-            if (entry_session == my_session) {
-                pid = entry.th32ProcessID;
-                break;
-            }
-        } while (Process32NextW(snap, &entry) != 0);
-    }
-
-    CloseHandle(snap);
-    return pid;
-}
-
 void overlay_blackout_controller::apply_bounds() noexcept {
     if (overlay_ == nullptr) {
         return;
@@ -163,7 +126,7 @@ bool overlay_blackout_controller::create_overlay() noexcept {
 
     apply_window_flags();
     ShowWindow(overlay_, SW_SHOWNOACTIVATE);
-    last_dwm_pid_ = current_dwm_pid();
+    last_dwm_pid_ = current_session_dwm_pid();
     return true;
 }
 
@@ -209,17 +172,16 @@ void overlay_blackout_controller::refresh() noexcept {
     apply_bounds();
     apply_window_flags();
 
-    // DWM-restart detection. `current_dwm_pid()` walks the full process
-    // table (CreateToolhelp32Snapshot), so at the tick rate it would add
-    // measurable CPU; a DWM restart is a rare, user-visible event, so a
-    // 1-second probe cadence is more than enough.
+    // DWM-restart detection. The PID lookup enumerates the session's
+    // processes, too costly for every tick; a DWM restart is a rare,
+    // user-visible event, so a 1-second probe cadence is more than enough.
     const auto now = clock::now();
     if (now - last_dwm_pid_probe_ >= std::chrono::seconds(1)) {
         last_dwm_pid_probe_ = now;
 
         // After a DWM restart the old affinity still reads as set but
         // has no effect; clear and re-set to actually arm it.
-        const DWORD pid_now = current_dwm_pid();
+        const DWORD pid_now = current_session_dwm_pid();
         if (last_dwm_pid_ != 0 && pid_now != 0 && pid_now != last_dwm_pid_) {
             SetWindowDisplayAffinity(overlay_, 0);
             SetWindowDisplayAffinity(overlay_, k_wda_exclude_from_capture);

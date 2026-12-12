@@ -26,7 +26,7 @@ A configurable hotkey chord is on the 1.x roadmap.
 
 ## The overlay flickers / shows partial desktop
 
-Usually a `WDA_EXCLUDEFROMCAPTURE` glitch after a DWM restart. The composition root re-arms it on the next tick (100 ms), so the glitch is bounded by that interval. If it persists:
+Usually a `WDA_EXCLUDEFROMCAPTURE` glitch after a DWM restart. The overlay checks for a restart once a second and re-arms the flag, so the glitch lasts about a second at most. If it persists:
 
 1. Right-click the tray icon → **Activate now** (to toggle off) then again (to toggle on). Re-creates the overlay from scratch.
 2. If still broken, Exit from the tray menu and relaunch the exe.

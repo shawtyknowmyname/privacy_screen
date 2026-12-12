@@ -25,7 +25,7 @@ Three collaborators behind `screen_controller`:
 
 ### DWM restart handling
 
-`WDA_EXCLUDEFROMCAPTURE` is lost when `dwm.exe` restarts. The composition root ticks `screen_.refresh()` every 100 ms; it watches the `dwm.exe` PID in our session and re-arms the capture affinity on change. Cheap when idle - the overlay short-circuits internally.
+`WDA_EXCLUDEFROMCAPTURE` is lost when `dwm.exe` restarts. The composition root ticks `screen_.refresh()` every 100 ms; once a second the overlay looks up the `dwm.exe` PID of our session and re-arms the capture affinity on change. The lookup goes through `WTSEnumerateProcessesExW`, because `ProcessIdToSessionId` on `dwm.exe` is denied even to an elevated caller. Cheap when idle - the overlay short-circuits internally.
 
 ## UIAccess bootstrap
 
