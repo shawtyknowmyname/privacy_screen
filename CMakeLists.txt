@@ -18,6 +18,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # on the Visual C++ Redistributable being installed.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Release builds get a PDB too: it ships with each release so that a minidump from the field
+# resolves to functions and source lines.
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
+
 find_package(wil CONFIG REQUIRED)
 
 include(cmake/compiler_options.cmake)

@@ -48,9 +48,15 @@ jobs:
                       Write-Error "Release exe not found at $exe"
                       exit 1
                   }
+                  $pdb = "build/src/Release/privacy_screen.pdb"
+                  if (-not (Test-Path $pdb)) {
+                      Write-Error "Release PDB not found at $pdb"
+                      exit 1
+                  }
                   $sha = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
                   "$sha  privacy_screen.exe" | Out-File -FilePath "privacy_screen.exe.sha256" -Encoding ascii
                   Copy-Item $exe "privacy_screen.exe"
+                  Copy-Item $pdb "privacy_screen.pdb"
                   "sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
                   Write-Host "SHA-256: $sha"
 
@@ -81,6 +87,7 @@ jobs:
                   files: |
                       privacy_screen.exe
                       privacy_screen.exe.sha256
+                      privacy_screen.pdb
                       THIRD_PARTY_NOTICES.md
                   body: |
                       ${{ steps.changelog.outputs.notes }}
@@ -91,6 +98,7 @@ jobs:
 
                       * `privacy_screen.exe` is the standalone binary. Copy it to the host and run it; UAC prompts on first launch, then the tray icon appears.
                       * `privacy_screen.exe.sha256` is the SHA-256 checksum. Verify with `Get-FileHash -Algorithm SHA256 privacy_screen.exe`.
+                      * `privacy_screen.pdb` holds the debug symbols. You do not need it to run the app; it turns a crash dump into readable stack traces.
                       * `THIRD_PARTY_NOTICES.md` lists the licenses of third-party code compiled into the binary.
 
                       SHA-256: `${{ steps.package.outputs.sha256 }}`
