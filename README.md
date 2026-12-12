@@ -93,7 +93,7 @@ See [docs/install.md](docs/install.md). Short version:
 
 Launch, approve the UAC prompt, done. From the tray icon:
 
-- **Activate now** - raise or lower the overlay manually.
+- **Turn privacy mode on / off** - blank or restore the local display by hand. The label shows which way it goes.
 - **Auto-detect remote sessions** - default on. Overlay follows the remote session.
 - **Show status indicator** - the small "PRIVACY MODE ON" badge at the top of the primary monitor. Visible to the remote side only. Default on.
 - **Start with Windows** - registers a scheduled task that launches the current exe at logon.
@@ -104,7 +104,7 @@ Launch, approve the UAC prompt, done. From the tray icon:
 
 | Chord | Effect |
 |---|---|
-| `Ctrl + Alt + B` | Toggle overlay (idle <-> active) |
+| `Ctrl + Alt + B` | Turn privacy mode on or off |
 
 Only one chord, and it is hardcoded in current releases. A configurable chord is on the roadmap.
 

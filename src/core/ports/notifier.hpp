@@ -3,9 +3,7 @@
 
 #pragma once
 
-#include "core/domain/session_state.hpp"
-
-#include <string_view>
+#include "core/presentation/views.hpp"
 
 namespace privacy_screen::core::ports {
 
@@ -19,17 +17,7 @@ public:
     notifier& operator=(notifier&&)      = delete;
     virtual ~notifier()                  = default;
 
-    /// Announces a state transition. `reason` is a short tag such as
-    /// "hotkey" or "auto: AnyDesk session".
-    virtual void announce_state(session_state new_state, std::string_view reason) noexcept = 0;
-
-    /// Announced instead of `active` when entering it could not blank the
-    /// display. The screen controller keeps retrying, and `announce_state`
-    /// for `active` follows once the display really is blank.
-    virtual void announce_blank_failed() noexcept = 0;
-
-    /// Freeform notification for non-state events.
-    virtual void announce(std::string_view title, std::string_view body) noexcept = 0;
+    virtual void show(const notification& message) noexcept = 0;
 };
 
 } // namespace privacy_screen::core::ports

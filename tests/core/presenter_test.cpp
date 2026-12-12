@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 shawtyknowmyname
+
+#include "core/presentation/presenter.hpp"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+
+namespace ps           = privacy_screen::core;
+namespace presentation = privacy_screen::core::presentation;
+
+using presentation::privacy_status;
+
+namespace {
+
+ps::session_snapshot snapshot(ps::trigger cause, std::string evidence = {}) {
+    return {.state = ps::session_state::active, .cause = cause, .evidence = std::move(evidence)};
+}
+
+std::optional<ps::menu_item> item_for(const ps::tray_view& view, ps::tray_command command) {
+    const auto item = std::ranges::find(view.menu, std::optional{command}, &ps::menu_item::command);
+    if (item == view.menu.end()) {
+        return std::nullopt;
+    }
+    return *item;
+}
+
+} // namespace
+
+TEST(presenter, active_is_on_only_while_the_display_is_blank) {
+    EXPECT_EQ(presentation::status_of(ps::session_state::active, true), privacy_status::on);
+    EXPECT_EQ(presentation::status_of(ps::session_state::active, false),
+              privacy_status::not_blanked);
+}
+
+TEST(presenter, the_other_states_ignore_the_display) {
+    for (const bool blanked : {false, true}) {
+        EXPECT_EQ(presentation::status_of(ps::session_state::idle, blanked), privacy_status::off);
+        EXPECT_EQ(presentation::status_of(ps::session_state::arming, blanked),
+                  privacy_status::turning_on);
+        EXPECT_EQ(presentation::status_of(ps::session_state::disarming, blanked),
+                  privacy_status::turning_off);
+    }
+}
+
+TEST(presenter, the_tooltip_names_the_detected_tool) {
+    const auto view = presentation::tray(
+        privacy_status::on, snapshot(ps::trigger::auto_remote, "AnyDesk session"), ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode on (AnyDesk session)");
+}
+
+TEST(presenter, the_tooltip_falls_back_to_a_generic_reason_without_evidence) {
+    const auto view =
+        presentation::tray(privacy_status::on, snapshot(ps::trigger::auto_remote), ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode on (remote session detected)");
+}
+
+TEST(presenter, the_tooltip_explains_always_on) {
+    const auto view =
+        presentation::tray(privacy_status::on, snapshot(ps::trigger::config), ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode on (always on)");
+}
+
+// The user knows why privacy mode is on when they turned it on themselves.
+TEST(presenter, the_tooltip_has_no_reason_for_a_manual_toggle) {
+    const auto view =
+        presentation::tray(privacy_status::on, snapshot(ps::trigger::hotkey), ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode on");
+}
+
+// The cause of the last activation outlives it, but is no reason for privacy mode being off.
+TEST(presenter, the_off_tooltip_has_no_reason) {
+    const auto view = presentation::tray(
+        privacy_status::off, snapshot(ps::trigger::auto_remote, "AnyDesk session"), ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode off");
+}
+
+TEST(presenter, the_tooltip_admits_a_failed_blank) {
+    const auto view = presentation::tray(privacy_status::not_blanked, snapshot(ps::trigger::hotkey),
+                                         ps::settings{});
+    EXPECT_EQ(view.tooltip, "Screen not blanked, retrying");
+}
+
+// The label has to say what choosing it does, which is what the toggle would do in that status.
+TEST(presenter, the_first_item_says_which_way_privacy_mode_toggles) {
+    const auto label_for = [](privacy_status status) {
+        return presentation::tray(status, snapshot(ps::trigger::hotkey), ps::settings{})
+            .menu.front()
+            .label;
+    };
+    EXPECT_EQ(label_for(privacy_status::off), "&Turn privacy mode on");
+    EXPECT_EQ(label_for(privacy_status::turning_off), "&Turn privacy mode on");
+    EXPECT_EQ(label_for(privacy_status::turning_on), "&Turn privacy mode off");
+    EXPECT_EQ(label_for(privacy_status::on), "&Turn privacy mode off");
+    EXPECT_EQ(label_for(privacy_status::not_blanked), "&Turn privacy mode off");
+}
+
+TEST(presenter, the_menu_offers_every_command_once) {
+    const auto view =
+        presentation::tray(privacy_status::off, snapshot(ps::trigger::hotkey), ps::settings{});
+    for (std::size_t i = 0; i < ps::tray_command_count; ++i) {
+        const auto command = static_cast<ps::tray_command>(i);
+        EXPECT_EQ(std::ranges::count(view.menu, std::optional{command}, &ps::menu_item::command), 1)
+            << "command " << i;
+    }
+}
+
+TEST(presenter, check_marks_follow_the_settings) {
+    ps::settings current;
+    current.mode                       = ps::operation_mode::manual;
+    current.indicator.enabled          = false;
+    current.startup.start_with_windows = true;
+
+    const auto view =
+        presentation::tray(privacy_status::off, snapshot(ps::trigger::hotkey), current);
+
+    EXPECT_FALSE(item_for(view, ps::tray_command::toggle_auto_detect)->checked);
+    EXPECT_FALSE(item_for(view, ps::tray_command::toggle_status_badge)->checked);
+    EXPECT_TRUE(item_for(view, ps::tray_command::toggle_start_with_windows)->checked);
+}
+
+TEST(presenter, turning_on_and_off_are_not_announced) {
+    const auto cause = snapshot(ps::trigger::hotkey);
+    EXPECT_FALSE(presentation::notification_for_change(privacy_status::off,
+                                                       privacy_status::turning_on, cause)
+                     .has_value());
+    EXPECT_FALSE(presentation::notification_for_change(privacy_status::on,
+                                                       privacy_status::turning_off, cause)
+                     .has_value());
+}
+
+TEST(presenter, an_unchanged_status_is_not_announced) {
+    EXPECT_FALSE(presentation::notification_for_change(privacy_status::on, privacy_status::on,
+                                                       snapshot(ps::trigger::hotkey))
+                     .has_value());
+}
+
+TEST(presenter, privacy_mode_on_names_the_reason) {
+    const auto message =
+        presentation::notification_for_change(privacy_status::turning_on, privacy_status::on,
+                                              snapshot(ps::trigger::auto_remote, "RDP session"));
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->title, "Privacy mode on");
+    EXPECT_EQ(message->body, "The local display is blank (RDP session).");
+}
+
+// The remote operator reads this toast to learn that the room can still see the screen.
+TEST(presenter, a_failed_blank_is_announced_as_such) {
+    const auto message = presentation::notification_for_change(
+        privacy_status::turning_on, privacy_status::not_blanked, snapshot(ps::trigger::hotkey));
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->title, "Screen not blanked");
+}
+
+TEST(presenter, a_recovered_blank_is_announced_as_on) {
+    const auto message = presentation::notification_for_change(
+        privacy_status::not_blanked, privacy_status::on, snapshot(ps::trigger::hotkey));
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->title, "Privacy mode on");
+}
+
+TEST(presenter, privacy_mode_off_is_announced) {
+    const auto message = presentation::notification_for_change(
+        privacy_status::turning_off, privacy_status::off, snapshot(ps::trigger::hotkey));
+    ASSERT_TRUE(message.has_value());
+    EXPECT_EQ(message->title, "Privacy mode off");
+}
+
+TEST(presenter, every_notice_has_a_title_and_a_full_sentence) {
+    for (std::uint8_t i = 0; i <= std::to_underlying(presentation::notice::settings_not_saved);
+         ++i) {
+        const auto message = presentation::notification_for(static_cast<presentation::notice>(i));
+        EXPECT_FALSE(message.title.empty()) << "notice " << int{i};
+        EXPECT_TRUE(message.body.ends_with('.')) << "notice " << int{i};
+    }
+}

@@ -10,7 +10,7 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), and the controller that runs them against the ports (`control/`). Unit-tested against fakes.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), the controller that runs them against the ports (`control/`), and every text the user reads (`presentation/`). Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
@@ -109,6 +109,8 @@ Each detector caches its result for 1 second so the 100 ms session tick does not
 The local display is blanked exactly while the state is `active`. The machine only reports which timer to start; the display follows from the state.
 
 `session_controller` owns the machine, the policy and the timers and calls no ports. `privacy_mode_controller` feeds it the detector and the user's requests, then brings the display, the tray, the badge and the notifications in line with the resulting state.
+
+The tray and the notifier take views built in `core::presentation`. There privacy mode is off, turning on, on, not blanked or turning off: unlike the session state, this tells a blanked display from one that failed to blank, so no notification claims the screen is blank while it is not. The tray is rendered again only when its view changes, and the menu label says which way the toggle goes.
 
 ## Policy
 

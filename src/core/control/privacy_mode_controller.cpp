@@ -37,6 +37,7 @@ void privacy_mode_controller::request_deactivate(trigger source, time_point now)
 
 void privacy_mode_controller::update_settings(const settings& updated) noexcept {
     session_.update_settings(updated);
+    sync();
 }
 
 void privacy_mode_controller::panic() noexcept {
@@ -90,36 +91,35 @@ void privacy_mode_controller::sync_display() noexcept {
     if (blank_pending_ && deps_.screen->is_blanked()) {
         blank_pending_ = false;
         logging::info("Display blanked after retrying");
-        if (deps_.notifier != nullptr) {
-            deps_.notifier->announce_state(session_state::active,
-                                           describe_cause(session_.snapshot()));
-        }
     }
 }
 
 void privacy_mode_controller::sync_presentation() noexcept {
     const auto& snapshot = session_.snapshot();
-    if (snapshot.state == presented_state_) {
-        return;
-    }
-    presented_state_ = snapshot.state;
+    const auto  status   = presentation::status_of(snapshot.state, !blank_pending_);
 
-    const auto reason = describe_cause(snapshot);
-    if (deps_.tray != nullptr) {
-        deps_.tray->set_state(snapshot.state, reason);
-    }
-    if (deps_.notifier != nullptr) {
-        if (snapshot.state == session_state::active && blank_pending_) {
-            deps_.notifier->announce_blank_failed();
-        } else {
-            deps_.notifier->announce_state(snapshot.state, reason);
+    if (status != presented_status_) {
+        const auto before = std::exchange(presented_status_, status);
+        if (deps_.notifier != nullptr) {
+            if (const auto message =
+                    presentation::notification_for_change(before, status, snapshot)) {
+                deps_.notifier->show(*message);
+            }
+        }
+        if (deps_.indicator != nullptr) {
+            if (snapshot.state == session_state::active) {
+                deps_.indicator->show(snapshot.state);
+            } else {
+                deps_.indicator->hide();
+            }
         }
     }
-    if (deps_.indicator != nullptr) {
-        if (snapshot.state == session_state::active) {
-            deps_.indicator->show(snapshot.state);
-        } else {
-            deps_.indicator->hide();
+
+    if (deps_.tray != nullptr) {
+        auto view = presentation::tray(status, snapshot, session_.current_settings());
+        if (view != rendered_tray_) {
+            deps_.tray->render(view);
+            rendered_tray_ = std::move(view);
         }
     }
 }

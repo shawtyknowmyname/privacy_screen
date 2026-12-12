@@ -38,114 +38,16 @@ composition_root::composition_root(HWND owner, HICON app_icon)
 }
 
 bool composition_root::bootstrap() {
-    core::ports::tray_ui::bindings b{};
-    b.activate_now = [this]() {
-        privacy_.toggle(core::trigger::tray_menu, core::privacy_mode_controller::clock::now());
-    };
-    b.toggle_auto_detect = [this]() {
-        auto       settings    = settings_store_.current();
-        const auto before_mode = settings.mode;
-        const bool was_auto    = before_mode == core::operation_mode::auto_remote;
-        settings.mode = was_auto ? core::operation_mode::manual : core::operation_mode::auto_remote;
-        const bool persisted = settings_store_.update(settings);
-        privacy_.update_settings(settings);
-        tray_.set_auto_detect_checked(!was_auto);
-        tear_down_if_orphaned_after_mode_switch(before_mode, settings.mode);
+    auto initial = privacy_.current_settings();
+    // The scheduled task decides whether the app starts with Windows; the registry holds a copy
+    // that a failed save can leave stale.
+    initial.startup.start_with_windows = win::startup::autostart::is_enabled();
+    indicator_.set_enabled(initial.indicator.enabled);
+    privacy_.update_settings(initial);
 
-        if (!persisted) {
-            core::logging::warning("Operation mode could not be saved to the registry");
-            notifier_.announce("Privacy Screen",
-                               "Setting changed, but could not be saved to the registry. "
-                               "It will revert on the next launch.");
-        } else {
-            notifier_.announce("Privacy Screen",
-                               was_auto ? "Auto-detect disabled" : "Auto-detect enabled");
-        }
-    };
-    b.toggle_status_indicator = [this]() {
-        const bool was_enabled = indicator_.is_enabled();
-        // Enabling does not show the badge by itself, so an active session needs an explicit
-        // `show()`.
-        indicator_.set_enabled(!was_enabled);
-        tray_.set_status_indicator_checked(!was_enabled);
-        if (!was_enabled && privacy_.current_state() == core::session_state::active) {
-            indicator_.show(core::session_state::active);
-        }
-    };
-    b.toggle_start_with_windows = [this]() {
-        const bool was_enabled = win::startup::autostart::is_enabled();
-        const bool ok          = win::startup::autostart::set_enabled(!was_enabled);
-        if (ok) {
-            tray_.set_start_with_windows_checked(!was_enabled);
-            // The scheduled task is the source of truth; the copy in our registry key only makes
-            // a `reg export` backup complete.
-            auto s                       = settings_store_.current();
-            s.startup.start_with_windows = !was_enabled;
-            (void)settings_store_.update(s);
-            notifier_.announce("Privacy Screen", was_enabled ? "Start with Windows disabled"
-                                                             : "Start with Windows enabled");
-        } else {
-            core::logging::warning("Start with Windows could not be {}",
-                                   was_enabled ? "disabled" : "enabled");
-            notifier_.announce("Privacy Screen",
-                               "Could not change the Start with Windows setting.");
-        }
-    };
-    b.open_settings = [this]() {
-        const auto before = settings_store_.current();
-        auto       result = win::settings::settings_dialog::show(owner_, app_icon_, before);
-        if (!result.has_value()) {
-            return;
-        }
-        const bool persisted = settings_store_.update(*result);
-        privacy_.update_settings(*result);
-        process_detector_.set_watched(result->auto_detect.processes);
-        indicator_.set_enabled(result->indicator.enabled);
-        tray_.set_auto_detect_checked(result->mode == core::operation_mode::auto_remote);
-        tray_.set_status_indicator_checked(result->indicator.enabled);
-
-        tear_down_if_orphaned_after_mode_switch(before.mode, result->mode);
-        if (!persisted) {
-            core::logging::warning("Settings could not be saved to the registry");
-        }
-
-        if (privacy_.current_state() == core::session_state::active) {
-            if (result->indicator.enabled) {
-                indicator_.show(core::session_state::active);
-            } else {
-                indicator_.hide();
-            }
-        }
-        notifier_.announce("Privacy Screen", persisted
-                                                 ? "Settings updated"
-                                                 : "Settings applied in memory, but could not be "
-                                                   "saved to the registry.");
-    };
-    b.show_about = [this]() {
-        constexpr std::wstring_view name = PRIVACY_SCREEN_DISPLAY_NAME_W;
-
-        const std::wstring text = std::format(
-            L"{} {}\n\n"
-            L"One-way display privacy for the host of a remote desktop session on Windows.\n\n"
-            L"Copyright 2026 shawtyknowmyname\n"
-            L"Licensed under the Apache License, Version 2.0\n\n"
-            L"https://github.com/shawtyknowmyname/privacy_screen",
-            name, PRIVACY_SCREEN_VERSION_STRING_W);
-        const std::wstring title = std::format(L"About {}", name);
-        MessageBoxW(owner_, text.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
-    };
-    b.quit = [this]() {
-        PostMessageW(owner_, WM_CLOSE, 0, 0);
-    };
-
-    if (!tray_.install(b)) {
+    if (!tray_.install([this](core::tray_command command) { on_tray_command(command); })) {
         return false;
     }
-
-    const auto& settings = settings_store_.current();
-    tray_.set_auto_detect_checked(settings.mode == core::operation_mode::auto_remote);
-    tray_.set_status_indicator_checked(indicator_.is_enabled());
-    tray_.set_start_with_windows_checked(win::startup::autostart::is_enabled());
 
     const auto toggle_result = hotkeys_.register_hotkey(
         win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B', [this]() {
@@ -225,6 +127,113 @@ void composition_root::on_shutdown() noexcept {
     privacy_.panic();
     hotkeys_.unregister_hotkey(win::hotkey::hotkey_service::toggle_id);
     tray_.remove();
+}
+
+void composition_root::on_tray_command(core::tray_command command) noexcept {
+    switch (command) {
+        case core::tray_command::toggle_privacy_mode:
+            privacy_.toggle(core::trigger::tray_menu, core::privacy_mode_controller::clock::now());
+            return;
+        case core::tray_command::toggle_auto_detect:
+            toggle_auto_detect();
+            return;
+        case core::tray_command::toggle_status_badge:
+            toggle_status_badge();
+            return;
+        case core::tray_command::toggle_start_with_windows:
+            toggle_start_with_windows();
+            return;
+        case core::tray_command::open_settings:
+            open_settings();
+            return;
+        case core::tray_command::show_about:
+            show_about();
+            return;
+        case core::tray_command::quit:
+            PostMessageW(owner_, WM_CLOSE, 0, 0);
+            return;
+    }
+}
+
+void composition_root::toggle_auto_detect() noexcept {
+    auto       settings   = privacy_.current_settings();
+    const bool turning_on = settings.mode != core::operation_mode::auto_remote;
+    settings.mode = turning_on ? core::operation_mode::auto_remote : core::operation_mode::manual;
+    if (!apply_settings(settings)) {
+        notify(notice::setting_not_saved);
+        return;
+    }
+    notify(turning_on ? notice::auto_detect_on : notice::auto_detect_off);
+}
+
+void composition_root::toggle_status_badge() noexcept {
+    auto settings              = privacy_.current_settings();
+    settings.indicator.enabled = !settings.indicator.enabled;
+    if (!apply_settings(settings)) {
+        notify(notice::setting_not_saved);
+    }
+}
+
+void composition_root::toggle_start_with_windows() noexcept {
+    const bool enable = !win::startup::autostart::is_enabled();
+    if (!win::startup::autostart::set_enabled(enable)) {
+        core::logging::warning("Start with Windows could not be {}",
+                               enable ? "enabled" : "disabled");
+        notify(notice::start_with_windows_failed);
+        return;
+    }
+    auto settings                       = privacy_.current_settings();
+    settings.startup.start_with_windows = enable;
+    // The scheduled task already changed, and the next start reads it rather than the registry,
+    // so a failed save is not worth a notification.
+    (void)apply_settings(settings);
+    notify(enable ? notice::start_with_windows_on : notice::start_with_windows_off);
+}
+
+void composition_root::open_settings() noexcept {
+    const auto result =
+        win::settings::settings_dialog::show(owner_, app_icon_, privacy_.current_settings());
+    if (!result.has_value()) {
+        return;
+    }
+    notify(apply_settings(*result) ? notice::settings_saved : notice::settings_not_saved);
+}
+
+void composition_root::show_about() const noexcept {
+    constexpr std::wstring_view name = PRIVACY_SCREEN_DISPLAY_NAME_W;
+
+    const std::wstring text = std::format(
+        L"{} {}\n\n"
+        L"One-way display privacy for the host of a remote desktop session on Windows.\n\n"
+        L"Copyright 2026 shawtyknowmyname\n"
+        L"Licensed under the Apache License, Version 2.0\n\n"
+        L"https://github.com/shawtyknowmyname/privacy_screen",
+        name, PRIVACY_SCREEN_VERSION_STRING_W);
+    const std::wstring title = std::format(L"About {}", name);
+    MessageBoxW(owner_, text.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
+}
+
+bool composition_root::apply_settings(const core::settings& updated) noexcept {
+    const auto before = privacy_.current_settings().mode;
+    const bool saved  = settings_store_.update(updated);
+    if (!saved) {
+        core::logging::warning("Settings could not be saved to the registry");
+    }
+
+    process_detector_.set_watched(updated.auto_detect.processes);
+    indicator_.set_enabled(updated.indicator.enabled);
+    privacy_.update_settings(updated);
+    tear_down_if_orphaned_after_mode_switch(before, updated.mode);
+
+    // Enabling the badge does not show it by itself.
+    if (updated.indicator.enabled && privacy_.current_state() == core::session_state::active) {
+        indicator_.show(core::session_state::active);
+    }
+    return saved;
+}
+
+void composition_root::notify(notice what) noexcept {
+    notifier_.show(core::presentation::notification_for(what));
 }
 
 void composition_root::tear_down_if_orphaned_after_mode_switch(

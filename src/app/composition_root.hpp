@@ -5,6 +5,9 @@
 
 #include "app/host_window.hpp"
 #include "core/control/privacy_mode_controller.hpp"
+#include "core/domain/settings.hpp"
+#include "core/presentation/presenter.hpp"
+#include "core/presentation/views.hpp"
 #include "platform/win/display/brightness_controller.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
@@ -55,6 +58,20 @@ public:
     void on_shutdown() noexcept override;
 
 private:
+    using notice = core::presentation::notice;
+
+    void on_tray_command(core::tray_command command) noexcept;
+    void toggle_auto_detect() noexcept;
+    void toggle_status_badge() noexcept;
+    void toggle_start_with_windows() noexcept;
+    void open_settings() noexcept;
+    void show_about() const noexcept;
+
+    /// Applies `updated` at once and saves it. Returns false if it could not be saved.
+    [[nodiscard]] bool apply_settings(const core::settings& updated) noexcept;
+
+    void notify(notice what) noexcept;
+
     /// Turns privacy mode off if the policy raised it and, after the switch, no longer owns it.
     void tear_down_if_orphaned_after_mode_switch(core::operation_mode before,
                                                  core::operation_mode after) noexcept;

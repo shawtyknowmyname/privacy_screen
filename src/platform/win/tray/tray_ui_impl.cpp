@@ -5,69 +5,48 @@
 
 #include "core/logging/log.hpp"
 #include "platform/win/common/unicode.hpp"
+#include "product_info.h"
 
 #include <windowsx.h>
 
+#include <wil/resource.h>
+
+#include <cstddef>
 #include <cstring>
-#include <string>
+#include <utility>
 
 namespace privacy_screen::win::tray {
 
 namespace {
 
-void write_tip(NOTIFYICONDATAW& nid, std::wstring_view text) noexcept {
-    const std::size_t max = (sizeof(nid.szTip) / sizeof(nid.szTip[0])) - 1;
-    const std::size_t n   = (text.size() < max) ? text.size() : max;
-    std::memcpy(nid.szTip, text.data(), n * sizeof(wchar_t));
-    nid.szTip[n] = L'\0';
-}
-
-std::wstring tooltip_for(core::session_state state, std::string_view reason) {
-    std::wstring tip = L"Privacy Screen - ";
-    switch (state) {
-        case core::session_state::idle:
-            tip += L"idle";
-            break;
-        case core::session_state::arming:
-            tip += L"arming";
-            break;
-        case core::session_state::active:
-            tip += L"ACTIVE";
-            break;
-        case core::session_state::disarming:
-            tip += L"disarming";
-            break;
-    }
-    if (!reason.empty()) {
-        tip += L" (";
-        tip += utf8_to_wide(reason);
-        tip += L")";
-    }
-    return tip;
+template <std::size_t N>
+void copy_truncated(wchar_t (&destination)[N], std::wstring_view text) noexcept {
+    const std::size_t n = (text.size() < N - 1) ? text.size() : N - 1;
+    std::memcpy(destination, text.data(), n * sizeof(wchar_t));
+    destination[n] = L'\0';
 }
 
 } // namespace
 
 tray_ui_impl::tray_ui_impl(HWND owner, HICON icon)
     : owner_(owner),
-      icon_(icon) {}
-
-tray_ui_impl::~tray_ui_impl() {
-    remove();
-}
-
-bool tray_ui_impl::install(const bindings& b) {
-    bindings_             = b;
+      icon_(icon) {
     nid_.cbSize           = sizeof(nid_);
     nid_.hWnd             = owner_;
     nid_.uID              = tray_uid;
     nid_.uCallbackMessage = wm_tray_icon;
     nid_.hIcon            = icon_;
+    // Shown only until the first `render`.
+    copy_truncated(nid_.szTip, PRIVACY_SCREEN_DISPLAY_NAME_W);
+}
 
-    const auto tip = tooltip_for(core::session_state::idle, {});
-    write_tip(nid_, tip);
+tray_ui_impl::~tray_ui_impl() {
+    remove();
+}
 
-    installed_ = add_icon();
+bool tray_ui_impl::install(command_handler on_command) {
+    on_command_ = std::move(on_command);
+    installed_  = add_icon();
     if (!installed_) {
         core::logging::error("Tray icon could not be added");
     }
@@ -75,8 +54,8 @@ bool tray_ui_impl::install(const bindings& b) {
 }
 
 bool tray_ui_impl::add_icon() noexcept {
-    // `set_state` and `show_balloon` narrow `uFlags` for their updates, so the full set is
-    // restored here.
+    // `render` and `show_balloon` narrow `uFlags` for their updates, so the full set is restored
+    // here.
     nid_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE) {
         return false;
@@ -102,10 +81,10 @@ void tray_ui_impl::on_taskbar_created() noexcept {
     }
 }
 
-void tray_ui_impl::set_state(core::session_state s, std::string_view reason) noexcept {
-    // Kept even without an icon, so that one added back later shows the current state.
-    const auto tip = tooltip_for(s, reason);
-    write_tip(nid_, tip);
+void tray_ui_impl::render(const core::tray_view& view) noexcept {
+    // Kept even without an icon, so that one added later shows the current view.
+    view_ = view;
+    copy_truncated(nid_.szTip, utf8_to_wide(view_.tooltip));
     if (!installed_) {
         return;
     }
@@ -117,20 +96,8 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
     if (!installed_) {
         return;
     }
-
-    const auto wtitle = utf8_to_wide(title);
-    const auto wbody  = utf8_to_wide(body);
-
-    constexpr std::size_t title_max = (sizeof(nid_.szInfoTitle) / sizeof(nid_.szInfoTitle[0])) - 1;
-    constexpr std::size_t body_max  = (sizeof(nid_.szInfo) / sizeof(nid_.szInfo[0])) - 1;
-    const std::size_t     title_n   = (wtitle.size() < title_max) ? wtitle.size() : title_max;
-    const std::size_t     body_n    = (wbody.size() < body_max) ? wbody.size() : body_max;
-
-    std::memcpy(nid_.szInfoTitle, wtitle.data(), title_n * sizeof(wchar_t));
-    nid_.szInfoTitle[title_n] = L'\0';
-    std::memcpy(nid_.szInfo, wbody.data(), body_n * sizeof(wchar_t));
-    nid_.szInfo[body_n] = L'\0';
-
+    copy_truncated(nid_.szInfoTitle, utf8_to_wide(title));
+    copy_truncated(nid_.szInfo, utf8_to_wide(body));
     nid_.uFlags      = NIF_INFO;
     nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
 
@@ -141,18 +108,6 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
     // Later tooltip updates reuse `nid_`; without `NIF_INFO` they ignore the stale info buffers
     // instead of showing this balloon again.
     nid_.uFlags = NIF_TIP;
-}
-
-void tray_ui_impl::set_auto_detect_checked(bool on) noexcept {
-    auto_detect_checked_ = on;
-}
-
-void tray_ui_impl::set_status_indicator_checked(bool on) noexcept {
-    status_indicator_checked_ = on;
-}
-
-void tray_ui_impl::set_start_with_windows_checked(bool on) noexcept {
-    start_with_windows_checked_ = on;
 }
 
 void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
@@ -173,92 +128,37 @@ void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
 }
 
 bool tray_ui_impl::on_menu_command(UINT command_id) noexcept {
-    try {
-        switch (command_id) {
-            case cmd_activate_now:
-                if (bindings_.activate_now) {
-                    bindings_.activate_now();
-                }
-                return true;
-            case cmd_toggle_auto_detect:
-                if (bindings_.toggle_auto_detect) {
-                    bindings_.toggle_auto_detect();
-                }
-                return true;
-            case cmd_toggle_status_indicator:
-                if (bindings_.toggle_status_indicator) {
-                    bindings_.toggle_status_indicator();
-                }
-                return true;
-            case cmd_toggle_start_with_windows:
-                if (bindings_.toggle_start_with_windows) {
-                    bindings_.toggle_start_with_windows();
-                }
-                return true;
-            case cmd_open_settings:
-                if (bindings_.open_settings) {
-                    bindings_.open_settings();
-                }
-                return true;
-            case cmd_show_about:
-                if (bindings_.show_about) {
-                    bindings_.show_about();
-                }
-                return true;
-            case cmd_quit:
-                if (bindings_.quit) {
-                    bindings_.quit();
-                }
-                return true;
-            default:
-                return false;
-        }
-    } catch (...) {
-        return true;
+    if (command_id < first_command_id
+        || command_id - first_command_id >= core::tray_command_count) {
+        return false;
     }
+    if (on_command_) {
+        on_command_(static_cast<core::tray_command>(command_id - first_command_id));
+    }
+    return true;
 }
 
 void tray_ui_impl::show_context_menu(POINT anchor) noexcept {
-    HMENU menu = CreatePopupMenu();
-    if (menu == nullptr) {
+    const wil::unique_hmenu menu{CreatePopupMenu()};
+    if (!menu) {
         return;
     }
-    const auto flag_for = [](bool wired, bool checked) -> UINT {
-        UINT f = MF_STRING;
-        if (checked) {
-            f |= MF_CHECKED;
+    for (const auto& item : view_.menu) {
+        if (!item.command.has_value()) {
+            AppendMenuW(menu.get(), MF_SEPARATOR, 0, nullptr);
+            continue;
         }
-        if (!wired) {
-            f |= MF_GRAYED | MF_DISABLED;
-        }
-        return f;
-    };
-
-    AppendMenuW(menu, flag_for(bindings_.activate_now != nullptr, false), cmd_activate_now,
-                L"&Activate now");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, flag_for(bindings_.toggle_auto_detect != nullptr, auto_detect_checked_),
-                cmd_toggle_auto_detect, L"Auto-detect remote sessions");
-    AppendMenuW(menu,
-                flag_for(bindings_.toggle_status_indicator != nullptr, status_indicator_checked_),
-                cmd_toggle_status_indicator, L"Show status indicator");
-    AppendMenuW(
-        menu, flag_for(bindings_.toggle_start_with_windows != nullptr, start_with_windows_checked_),
-        cmd_toggle_start_with_windows, L"Start with Windows");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, flag_for(bindings_.open_settings != nullptr, false), cmd_open_settings,
-                L"&Settings...");
-    AppendMenuW(menu, flag_for(bindings_.show_about != nullptr, false), cmd_show_about, L"&About");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, flag_for(bindings_.quit != nullptr, false), cmd_quit, L"E&xit");
+        const UINT flags = MF_STRING | (item.checked ? MF_CHECKED : MF_UNCHECKED);
+        const UINT id    = first_command_id + std::to_underlying(*item.command);
+        AppendMenuW(menu.get(), flags, id, utf8_to_wide(item.label).c_str());
+    }
 
     // A notification icon menu only closes on a click elsewhere if its owner is in the foreground,
     // and the next menu can vanish as soon as it opens unless a message follows this one.
     SetForegroundWindow(owner_);
-    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, anchor.x, anchor.y, 0,
-                   owner_, nullptr);
+    TrackPopupMenu(menu.get(), TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, anchor.x,
+                   anchor.y, 0, owner_, nullptr);
     PostMessageW(owner_, WM_NULL, 0, 0);
-    DestroyMenu(menu);
 }
 
 } // namespace privacy_screen::win::tray
