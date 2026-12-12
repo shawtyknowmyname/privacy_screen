@@ -10,6 +10,8 @@
 
 #include <windows.h>
 
+#include <wil/resource.h>
+
 namespace {
 
 constexpr wchar_t window_class_name[] = L"privacy_screen_message_window";
@@ -104,11 +106,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     // Per-session single-instance guard; `Local\` is session-scoped, so
     // RDP and fast-user-switching peers each get their own instance.
-    HANDLE instance_mutex = CreateMutexW(nullptr, FALSE, L"Local\\privacy_screen_singleton");
-    if (instance_mutex == nullptr) {
+    wil::unique_mutex_nothrow instance_mutex;
+    bool                      already_running = false;
+    if (!instance_mutex.try_create(L"Local\\privacy_screen_singleton", 0, MUTEX_ALL_ACCESS,
+                                   nullptr, &already_running)) {
         return 1;
     }
-    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (already_running) {
         MessageBoxW(nullptr,
                     PRIVACY_SCREEN_DISPLAY_NAME_W L" is already running.\n\n"
                     L"Check the system tray for its icon. If the icon is missing, open Task "
@@ -116,7 +120,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
                     L"again.",
                     PRIVACY_SCREEN_DISPLAY_NAME_W,
                     MB_OK | MB_ICONINFORMATION);
-        CloseHandle(instance_mutex);
         return 0;
     }
 
@@ -149,7 +152,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (!root.bootstrap()) {
         g_root = nullptr;
         DestroyWindow(hwnd);
-        CloseHandle(instance_mutex);
         return 1;
     }
 
@@ -162,6 +164,5 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
 
     g_root = nullptr;
-    CloseHandle(instance_mutex);
     return static_cast<int>(msg.wParam);
 }

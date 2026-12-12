@@ -6,6 +6,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### Added
+
+- `THIRD_PARTY_NOTICES.md` with the licenses of third-party code compiled into the exe. Releases attach it next to the binary.
+
 ### Changed
 
 - The app shows up as "Privacy Screen" in Task Manager, notification headers and file properties instead of a full one-line description. Dialog and message box titles use the same name.
