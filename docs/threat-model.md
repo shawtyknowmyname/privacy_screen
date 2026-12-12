@@ -62,9 +62,9 @@ The dedicated AnyDesk / RustDesk / TeamViewer detectors are calibrated for user-
 
 If someone on the host side launches a supported remote tool and connects out to a third-party machine, the detectors may still raise the overlay on the host. Workaround: Manual mode or dismiss with the hotkey.
 
-### Policy does not tear down manual activations
+### Auto-detect does not end privacy mode the user turned on
 
-If the host user raised the blackout by hotkey or tray menu, policy will never auto-deactivate it when the detector goes quiet. The user stops it the same way they started it. This is intentional - otherwise Manual mode would fight the user.
+If the host user turned privacy mode on with the hotkey or the tray menu, auto-detect never turns it off when it sees no remote session. The user turns it off the same way. This is intentional: otherwise auto-detect would fight the user.
 
 ### No hot-reload of registry settings
 

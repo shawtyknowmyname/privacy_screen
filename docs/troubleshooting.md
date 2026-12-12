@@ -69,7 +69,7 @@ For a tool whose exe lives always-on but whose active state shows up as a specif
 
 ## The tray icon disappears and never comes back
 
-Caused by an Explorer restart or a crashed Explorer re-launch. The app listens for the Shell's `TaskbarCreated` broadcast and re-adds the icon on receipt, so this should self-heal within a second. If it does not:
+Caused by an Explorer restart or a crashed Explorer re-launch. The app listens for the Shell's `TaskbarCreated` broadcast and re-adds the icon on receipt, so this should self-heal within a second. An icon that could not be added at all, for example because the app started at sign-in before the taskbar was up, is tried again every 5 seconds. If it does not come back:
 
 1. Exit the process via Task Manager and relaunch. Harmless.
 2. If it keeps happening, file an issue.

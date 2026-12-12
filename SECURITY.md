@@ -16,9 +16,8 @@ A response is expected within 14 days.
 
 In scope:
 
-- Bypass of the panic path (`blackout_session::panic()`) that restores the display on shutdown
-- Local input leaking through hooks in active state
-- Overlay or indicator window surfacing in `WDA_EXCLUDEFROMCAPTURE`-aware capture paths it is supposed to hide from
+- Bypass of the shutdown path (`privacy_mode_controller::stop()`) that restores the display when the app exits or the session ends
+- The overlay or the status indicator appearing in a `WDA_EXCLUDEFROMCAPTURE`-aware capture path it is supposed to hide from
 - Elevation of privilege via the UIAccess bootstrap (Winlogon token borrow)
 
 Out of scope:

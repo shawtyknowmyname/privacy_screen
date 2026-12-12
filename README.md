@@ -26,10 +26,11 @@
 
 ## How it works
 
-Two mechanisms are applied together while the overlay is up:
+While privacy mode is on:
 
 1. A full-screen black window spans every attached monitor and covers the entire desktop on the host side.
 2. The window is marked with `WDA_EXCLUDEFROMCAPTURE`, so the DWM compositor omits it from the frame handed to screen-capture consumers. AnyDesk, RustDesk, TeamViewer, Chrome Remote Desktop, OBS and the Windows Snipping Tool all receive the real desktop frame underneath.
+3. On a laptop whose built-in panel Windows can dim, the backlight goes down to zero, so the panel gives off no glow. It comes back up when privacy mode ends, before the machine sleeps and when the user signs out. If the app crashes or is ended from Task Manager while the backlight is down, its next start brings the backlight back.
 
 Activation is automatic by default: the overlay raises when a supported remote-desktop tool opens a session on the host and lowers after it ends. Manual control is available via the `Ctrl + Alt + B` global hotkey and through the tray menu.
 
@@ -47,7 +48,7 @@ The overlay is click-through. The host user can still interact with the desktop,
 
 ## Tested with
 
-Each row was validated end-to-end: incoming session started, overlay came up after Accept, came down after disconnect.
+Each row marked "works" was validated end-to-end: incoming session started, overlay came up after Accept, came down after disconnect.
 
 | Tool | How it's detected | Status |
 |---|---|---|
@@ -56,6 +57,7 @@ Each row was validated end-to-end: incoming session started, overlay came up aft
 | RustDesk | process count (`rustdesk.exe` >= 3) | works |
 | TeamViewer | window class `TV_ControlWin` | works |
 | Parsec, MeshCentral, VNC | process name (user-editable list) | in the default watchlist, not personally validated |
+| Remote Desktop (mstsc) | Windows reports the session as remote | detected, not validated end-to-end |
 
 Anything else can be added in Settings, under "Also count these programs as remote sessions".
 
@@ -140,7 +142,7 @@ The overlay is visible on the host monitor and invisible to screen-capture APIs.
 1. Right-click the tray icon, untick **Start with Windows** if it is on, then Exit.
 2. If the app is already closed and autostart was on, run from an elevated prompt: `schtasks /delete /tn "Privacy Screen" /f` (`PrivacyScreen_Autostart` for versions before 1.1.0)
 3. Settings: `reg delete "HKCU\Software\privacy_screen" /f`
-4. Delete the exe.
+4. Delete the exe, and `%LOCALAPPDATA%\privacy_screen\logs` with the logs and any crash dumps.
 
 </details>
 
