@@ -87,7 +87,7 @@ LRESULT host_window::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
 
     switch (message) {
         case win::tray::tray_ui_impl::wm_tray_icon:
-            handler_->on_tray_message(lparam);
+            handler_->on_tray_message(wparam, lparam);
             return 0;
 
         case WM_COMMAND:

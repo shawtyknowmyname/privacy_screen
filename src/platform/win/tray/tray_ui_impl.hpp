@@ -10,8 +10,8 @@
 
 namespace privacy_screen::win::tray {
 
-/// Shell_NotifyIcon-based tray. The owning HWND receives WM_APP tray callbacks;
-/// its wndproc forwards them to `on_tray_message` and `on_menu_command`.
+/// Shell_NotifyIcon-based tray. The owning window passes the `wm_tray_icon` callbacks to
+/// `on_tray_message` and the menu's WM_COMMAND ids to `on_menu_command`.
 class tray_ui_impl final : public core::ports::tray_ui {
 public:
     static constexpr UINT wm_tray_icon = WM_APP + 1;
@@ -30,8 +30,9 @@ public:
     void set_start_with_windows_checked(bool on) noexcept override;
     void show_balloon(std::string_view title, std::string_view body) noexcept override;
 
-    /// Shows the popup on right-click / context-menu request.
-    void on_tray_message(LPARAM event) noexcept;
+    /// Opens the context menu when the icon asks for it. `wparam` and `lparam` are those of the
+    /// `wm_tray_icon` callback.
+    void on_tray_message(WPARAM wparam, LPARAM lparam) noexcept;
 
     /// Dispatches a WM_COMMAND id from the tray menu range; true if handled.
     bool on_menu_command(UINT command_id) noexcept;
@@ -53,13 +54,14 @@ private:
 
     [[nodiscard]] bool add_icon() noexcept;
 
-    void show_context_menu() noexcept;
+    void show_context_menu(POINT anchor) noexcept;
 
     HWND            owner_;
     HICON           icon_;
     NOTIFYICONDATAW nid_{};
     bindings        bindings_{};
     bool            installed_ = false;
+    bool            version_4_ = false;
 
     bool auto_detect_checked_        = false;
     bool status_indicator_checked_   = true;

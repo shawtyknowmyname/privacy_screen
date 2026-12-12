@@ -33,11 +33,11 @@ public:
         handler& operator=(handler&&)      = delete;
         virtual ~handler()                 = default;
 
-        virtual void on_tick() noexcept                        = 0;
-        virtual void on_hotkey(std::uint16_t id) noexcept      = 0;
-        virtual void on_tray_message(LPARAM event) noexcept    = 0;
-        virtual bool on_menu_command(UINT command_id) noexcept = 0;
-        virtual void on_taskbar_created() noexcept             = 0;
+        virtual void on_tick() noexcept                                     = 0;
+        virtual void on_hotkey(std::uint16_t id) noexcept                   = 0;
+        virtual void on_tray_message(WPARAM wparam, LPARAM lparam) noexcept = 0;
+        virtual bool on_menu_command(UINT command_id) noexcept              = 0;
+        virtual void on_taskbar_created() noexcept                          = 0;
 
         /// Runs before the message is answered, so for `suspending` and `session_ending` the work
         /// is done before Windows goes ahead.

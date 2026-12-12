@@ -199,8 +199,8 @@ void composition_root::on_hotkey(std::uint16_t id) noexcept {
     hotkeys_.dispatch(id);
 }
 
-void composition_root::on_tray_message(LPARAM event) noexcept {
-    tray_.on_tray_message(event);
+void composition_root::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
+    tray_.on_tray_message(wparam, lparam);
 }
 
 bool composition_root::on_menu_command(UINT command_id) noexcept {
