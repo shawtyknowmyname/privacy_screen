@@ -49,6 +49,32 @@ struct harness {
     }
 };
 
+// Auto-detect sees what the test puts in `probe.next`.
+struct detecting_harness {
+    fakes::fake_probe           probe;
+    fakes::fake_screen          screen;
+    fakes::fake_notifier        notifier;
+    fakes::fake_tray            tray;
+    fakes::fake_badge           badge;
+    ps::privacy_mode_controller controller{{.screen    = &screen,
+                                            .probe     = &probe,
+                                            .notifier  = &notifier,
+                                            .tray      = &tray,
+                                            .indicator = &badge},
+                                           ps::settings{}};
+
+    ps::privacy_mode_controller::time_point now{};
+
+    void run_for(int seconds) {
+        for (int second = 0; second < seconds; ++second) {
+            now += std::chrono::seconds(1);
+            controller.tick(now);
+        }
+    }
+};
+
+const ps::system_snapshot remote_desktop{.remote_session = true};
+
 bool checked(const ps::tray_view& view, ps::tray_command command) {
     const auto item = std::ranges::find(view.menu, std::optional{command}, &ps::menu_item::command);
     return item != view.menu.end() && item->checked;
@@ -63,28 +89,31 @@ long count(const std::vector<fakes::recording_log_sink::record>& records, loggin
 
 // Auto-detect reaches the session through the probe, and the tray says what it found.
 TEST(privacy_mode_controller, turns_on_for_a_detected_session_and_names_it) {
-    fakes::fake_probe probe;
-    probe.next = ps::system_snapshot{.remote_session = true};
-    fakes::fake_screen          screen;
-    fakes::fake_notifier        notifier;
-    fakes::fake_tray            tray;
-    fakes::fake_badge           badge;
-    ps::privacy_mode_controller controller{{.screen    = &screen,
-                                            .probe     = &probe,
-                                            .notifier  = &notifier,
-                                            .tray      = &tray,
-                                            .indicator = &badge},
-                                           ps::settings{}};
+    detecting_harness h;
+    h.probe.next = remote_desktop;
 
-    ps::privacy_mode_controller::time_point now{};
-    for (int second = 0; second < 4; ++second) {
-        now += std::chrono::seconds(1);
-        controller.tick(now);
-    }
+    h.run_for(4);
 
-    EXPECT_EQ(controller.current_state(), ps::session_state::active);
-    ASSERT_FALSE(tray.rendered.empty());
-    EXPECT_EQ(tray.rendered.back().tooltip, "Privacy mode on (Remote Desktop session)");
+    EXPECT_EQ(h.controller.current_state(), ps::session_state::active);
+    ASSERT_FALSE(h.tray.rendered.empty());
+    EXPECT_EQ(h.tray.rendered.back().tooltip, "Privacy mode on (Remote Desktop session)");
+}
+
+// The session never ended, so a look that failed in between must not make it a new one.
+TEST(privacy_mode_controller, a_failed_look_does_not_undo_turning_off_during_a_session) {
+    detecting_harness h;
+    h.probe.next = remote_desktop;
+    h.run_for(4);
+    h.controller.toggle(ps::trigger::hotkey, h.now);
+    h.run_for(1);
+    ASSERT_EQ(h.controller.current_state(), ps::session_state::idle);
+
+    h.probe.next.reset();
+    h.run_for(1);
+    h.probe.next = remote_desktop;
+    h.run_for(5);
+
+    EXPECT_EQ(h.controller.current_state(), ps::session_state::idle);
 }
 
 TEST(privacy_mode_controller, covers_and_dims_the_display_while_on) {

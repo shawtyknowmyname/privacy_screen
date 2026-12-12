@@ -15,11 +15,13 @@ const detection& remote_session_monitor::poll(time_point now, const settings& cu
         return verdict_;
     }
     if (!next_look_.has_value() || now >= *next_look_) {
-        next_look_          = now + interval;
-        const auto snapshot = probe_->capture();
-        verdict_            = snapshot.has_value()
-                                  ? detect_remote_session(*snapshot, current.auto_detect.processes)
-                                  : detection{};
+        next_look_ = now + interval;
+        // A failed look keeps the last verdict. Reading it as a change would restart the policy's
+        // debounce, and the next good look would count as a new session and turn privacy mode back
+        // on after the user turned it off.
+        if (const auto snapshot = probe_->capture()) {
+            verdict_ = detect_remote_session(*snapshot, current.auto_detect.processes);
+        }
     }
     return verdict_;
 }

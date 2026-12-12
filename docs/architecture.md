@@ -93,7 +93,7 @@ In auto-detect mode, every 500 ms, `privacy_mode_controller` takes one `system_s
 - the top-level windows of the desktop, hidden ones included, with their owner and class, from `EnumWindows`; `GetClassNameW` sends no message, so a hung window cannot stall the walk;
 - `SM_REMOTESESSION`, which tells whether the session itself is a Remote Desktop one.
 
-If either enumeration fails, the verdict is unknown rather than "no remote session", so a hiccup cannot end an auto-detected session.
+If either enumeration fails, the monitor keeps the verdict it had, unknown before the first good look. A hiccup then neither ends an auto-detected session nor reads as a new one, which would turn privacy mode back on after the user turned it off.
 
 The rules run in this order, and the first that finds a session decides:
 

@@ -70,12 +70,28 @@ TEST(remote_session_monitor, looks_at_most_every_interval_and_keeps_the_verdict_
 }
 
 // "Could not look" must not read as "no remote session", which would end an auto-detected one.
-TEST(remote_session_monitor, a_failed_look_is_unknown) {
+TEST(remote_session_monitor, a_failed_first_look_is_unknown) {
     fakes::fake_probe probe;
     probe.next.reset();
     ps::remote_session_monitor monitor{&probe};
 
     EXPECT_EQ(monitor.poll(t0, auto_detect).state, detection_state::unknown);
+}
+
+// Nor as a change of verdict, which would restart the policy's debounce.
+TEST(remote_session_monitor, a_failed_look_keeps_the_last_verdict) {
+    fakes::fake_probe probe;
+    probe.next = remote_desktop();
+    ps::remote_session_monitor monitor{&probe};
+    (void)monitor.poll(t0, auto_detect);
+
+    probe.next.reset();
+    const auto& verdict = monitor.poll(t0 + ps::remote_session_monitor::interval, auto_detect);
+
+    EXPECT_EQ(probe.captures, 2);
+    EXPECT_EQ(verdict.state, detection_state::remote_active);
+    ASSERT_TRUE(verdict.session.has_value());
+    EXPECT_EQ(verdict.session->tool, ps::remote_tool::remote_desktop);
 }
 
 TEST(remote_session_monitor, looks_again_at_once_when_auto_detect_resumes) {
