@@ -14,11 +14,10 @@ using privacy_screen::core::operation_mode;
 
 namespace {
 
-/// Scratch subkey isolated from HKCU\Software\privacy_screen so the suite
-/// cannot clobber a real user's settings.
+// Kept apart from HKCU\Software\privacy_screen, so the suite never touches a real user's settings.
 constexpr wchar_t test_root[] = L"Software\\privacy_screen_test\\registry_settings_store_test";
 
-/// Recursively deletes the scratch subkey; called around every test.
+// Removes the scratch key when a test starts and when it ends.
 void purge_scratch_tree() noexcept {
     RegDeleteTreeW(HKEY_CURRENT_USER, test_root);
 }
@@ -75,8 +74,8 @@ TEST_F(registry_store, update_roundtrip_through_reload) {
     EXPECT_EQ(s.auto_detect.processes[2], "gamma.exe");
 }
 
+// An edited registry must not produce a mode the app does not know.
 TEST_F(registry_store, mode_out_of_range_falls_back_to_default) {
-    // Regression: a bogus Mode value must be rejected and the default used.
     HKEY key = nullptr;
     ASSERT_EQ(RegCreateKeyExW(HKEY_CURRENT_USER, test_root, 0, nullptr, REG_OPTION_NON_VOLATILE,
                               KEY_WRITE, nullptr, &key, nullptr),
@@ -124,7 +123,7 @@ TEST_F(registry_store, empty_processes_round_trips_cleanly) {
 TEST_F(registry_store, unicode_process_names_round_trip) {
     cfg::registry_settings_store store(test_root);
     auto                         s = store.load();
-    // UTF-8 bytes for Cyrillic "привет.exe" + one emoji
+    // UTF-8 for Cyrillic "privet.exe" and for an emoji.
     s.auto_detect.processes = {
         "\xd0\xbf\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82.exe",
         "\xf0\x9f\x92\xbb.exe",

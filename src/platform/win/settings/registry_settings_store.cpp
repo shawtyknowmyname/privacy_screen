@@ -41,8 +41,8 @@ registry_settings_store::registry_settings_store(std::wstring key)
     : key_(std::move(key)) {}
 
 core::settings registry_settings_store::load() {
-    // Read-only: on first launch nothing is created and the struct
-    // defaults flow through.
+    // Opened for reading only, so that a first start leaves nothing in the registry. What is
+    // missing keeps its default.
     auto root = registry_key::open_hkcu(key_.c_str());
 
     core::settings next{};
@@ -81,9 +81,8 @@ bool registry_settings_store::save(const core::settings& values) noexcept {
         return false;
     }
 
-    // Accumulate the first non-success status across all writes. A GPO lock,
-    // AV quarantine or quota overrun on a single value must surface, not get
-    // reported as "Settings updated".
+    // The first failure is kept: one value refused, by a policy lock or a full quota for example,
+    // must not be reported as saved.
     LSTATUS    status = ERROR_SUCCESS;
     const auto record = [&status](LSTATUS s) noexcept {
         if (status == ERROR_SUCCESS && s != ERROR_SUCCESS) {

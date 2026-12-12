@@ -12,8 +12,8 @@
 
 namespace privacy_screen::win::tray {
 
-/// Shell_NotifyIcon-based tray. The owning window passes the `wm_tray_icon` callbacks to
-/// `on_tray_message` and the menu's WM_COMMAND ids to `on_menu_command`.
+/// The tray icon through `Shell_NotifyIconW`. The owning window passes the `wm_tray_icon`
+/// callbacks to `on_tray_message` and the menu's `WM_COMMAND` ids to `on_menu_command`.
 class tray_ui_impl final : public core::ports::tray_ui {
 public:
     static constexpr UINT wm_tray_icon = WM_APP + 1;
@@ -43,7 +43,7 @@ public:
     /// `wm_tray_icon` callback.
     void on_tray_message(WPARAM wparam, LPARAM lparam) noexcept;
 
-    /// Dispatches a WM_COMMAND id from the tray menu range; true if handled.
+    /// Runs the tray command behind a `WM_COMMAND` id. Returns false for an id outside the menu.
     bool on_menu_command(UINT command_id) noexcept;
 
     /// Adds the icon again, after Explorer broadcasts "TaskbarCreated" or to retry a failed

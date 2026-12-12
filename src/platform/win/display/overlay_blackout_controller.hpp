@@ -13,20 +13,17 @@
 
 namespace privacy_screen::win::display {
 
-/// Fullscreen topmost black click-through window excluded from screen capture.
+/// The black window over every monitor that hides the desktop from the room. With
+/// `WDA_EXCLUDEFROMCAPTURE` it is left out of the frames that Desktop Duplication and Graphics
+/// Capture hand to AnyDesk, RustDesk, OBS and the like, which see the desktop underneath. Clicks go
+/// through it, so the tray and the desktop stay usable without input hooks.
 ///
-/// WS_POPUP + WS_EX_TOPMOST + WS_EX_LAYERED + WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW,
-/// plus SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE). Local user sees black;
-/// DXGI Desktop Duplication / Graphics Capture (AnyDesk, RustDesk, OBS, ...) see
-/// the real desktop. Click-through means there are no input hooks, so the tray
-/// icon stays usable. RDP remotes the composed session and is handled upstream.
+/// Its place above Alt+Tab, Task View and the Start menu comes from the token: the window manager
+/// puts the topmost windows of a process with `TokenUIAccess` in the UIAccess band.
+/// `SetWindowBand` is not used: outside the shell it fails with `ERROR_ACCESS_DENIED` and leaks one
+/// USER object per call.
 ///
-/// Z-order comes from the token: the window manager places topmost windows of
-/// a process with TokenUIAccess in the UIAccess band, above Alt+Tab, Task View
-/// and the Start menu. SetWindowBand is deliberately not used: outside the
-/// shell it fails with ERROR_ACCESS_DENIED and leaks one USER object per call.
-///
-/// Main-thread only (the thread that created the window).
+/// Main thread only.
 class overlay_blackout_controller {
 public:
     overlay_blackout_controller()  = default;

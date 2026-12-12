@@ -15,7 +15,7 @@ struct transition_effects {
     bool start_disarming_timer = false;
 };
 
-/// Pure state machine. No Windows, no I/O, fully deterministic.
+/// The transitions between the states of privacy mode. Timers and their expiry belong to the owner.
 class session_state_machine {
 public:
     session_state_machine() = default;

@@ -72,7 +72,7 @@ TEST(overlay_blackout_controller, reports_the_capture_exclusion) {
     const auto                              report = overlay.cover();
     overlay.uncover();
 
-    // WDA_EXCLUDEFROMCAPTURE needs Windows 10 2004, which every supported system has.
+    // `WDA_EXCLUDEFROMCAPTURE` needs Windows 10 2004, which every supported system has.
     EXPECT_TRUE(report.covered);
     EXPECT_TRUE(report.capture_excluded);
 }

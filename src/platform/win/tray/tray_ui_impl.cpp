@@ -59,7 +59,7 @@ bool tray_ui_impl::install(command_handler on_command) {
 }
 
 bool tray_ui_impl::add_icon() noexcept {
-    // `render` and `show_balloon` narrow `uFlags` for their updates, so the full set is restored
+    // `render` and `send_balloon` narrow `uFlags` for their updates, so the full set is restored
     // here.
     nid_.uFlags = NIF_MESSAGE | NIF_ICON | tooltip_flags;
     // After a change of display scaling Explorer broadcasts "TaskbarCreated" but keeps its icons,
@@ -132,7 +132,7 @@ bool tray_ui_impl::send_balloon() noexcept {
 void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
     const UINT event = LOWORD(lparam);
     if (version_4_) {
-        // Version 4 sends WM_CONTEXTMENU for a right-click and for the keyboard, next to the raw
+        // Version 4 sends `WM_CONTEXTMENU` for a right-click and for the keyboard, next to the raw
         // mouse messages, so it alone opens the menu. Its anchor is the icon, not the cursor.
         if (event == WM_CONTEXTMENU) {
             show_context_menu(POINT{GET_X_LPARAM(wparam), GET_Y_LPARAM(wparam)});
