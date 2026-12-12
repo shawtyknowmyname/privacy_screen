@@ -4,6 +4,7 @@
 #include "app/composition_root.hpp"
 
 #include "core/common/trigger.hpp"
+#include "core/logging/log.hpp"
 #include "product_info.h"
 
 namespace privacy_screen::app {
@@ -62,6 +63,7 @@ bool composition_root::bootstrap() {
         tear_down_if_orphaned_after_mode_switch(before_mode, settings.mode);
 
         if (!persisted) {
+            core::logging::warning("Operation mode could not be saved to the registry");
             notifier_.announce(
                 "Privacy Screen",
                 "Setting changed, but could not be saved to the registry. "
@@ -98,6 +100,8 @@ bool composition_root::bootstrap() {
                 was_enabled ? "Start with Windows disabled"
                             : "Start with Windows enabled");
         } else {
+            core::logging::warning("Start with Windows could not be {}",
+                                   was_enabled ? "disabled" : "enabled");
             notifier_.announce(
                 "Privacy Screen",
                 "Could not change the Start with Windows setting.");
@@ -118,6 +122,9 @@ bool composition_root::bootstrap() {
         tray_.set_status_indicator_checked(result->indicator.enabled);
 
         tear_down_if_orphaned_after_mode_switch(before.mode, result->mode);
+        if (!persisted) {
+            core::logging::warning("Settings could not be saved to the registry");
+        }
 
         // Reflect an indicator-preference change immediately if active.
         if (session_->current_state() == core::session_state::active) {

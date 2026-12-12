@@ -70,7 +70,7 @@ public:
     }
 
 private:
-    void dispatch_effects(transition_effects fx, trigger source) noexcept;
+    void dispatch_effects(transition_effects fx) noexcept;
     void confirm_pending_blank() noexcept;
 
     dependencies          deps_;

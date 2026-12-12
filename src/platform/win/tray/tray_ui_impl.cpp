@@ -4,6 +4,7 @@
 #include "platform/win/tray/tray_ui_impl.hpp"
 
 #include "app/resource_ids.h"
+#include "core/logging/log.hpp"
 
 #include <cstring>
 #include <string>
@@ -83,6 +84,8 @@ bool tray_ui_impl::install(const bindings& b) {
         // Focus Assist silently drops balloons on pre-v4 notifications.
         nid_.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid_);
+    } else {
+        core::logging::error("Tray icon could not be added");
     }
     return installed_;
 }
@@ -101,6 +104,8 @@ void tray_ui_impl::on_taskbar_created() noexcept {
     if (installed_) {
         nid_.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid_);
+    } else {
+        core::logging::error("Tray icon could not be added back after Explorer restarted");
     }
 }
 
@@ -138,7 +143,9 @@ void tray_ui_impl::show_balloon(std::string_view title,
     nid_.uFlags     = NIF_INFO;
     nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
 
-    Shell_NotifyIconW(NIM_MODIFY, &nid_);
+    if (Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
+        core::logging::warning("Notification \"{}\" could not be shown", title);
+    }
 
     // Drop NIF_INFO so later tooltip / icon NIM_MODIFY calls do not re-show
     // this balloon. The info buffers stay populated; they are ignored without
