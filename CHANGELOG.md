@@ -4,7 +4,9 @@ All notable changes to `privacy_screen` are documented here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Semantic versioning: 1.0.0 is the first public release.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-12
+
+Minor release.
 
 ### Added
 
