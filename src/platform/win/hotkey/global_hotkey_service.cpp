@@ -63,7 +63,7 @@ hotkey_service::register_result global_hotkey_service::register_hotkey(hotkey_id
         table_.erase(id);
     }
 
-    if (RegisterHotKey(owner_, id, modifiers, virtual_key) == 0) {
+    if (RegisterHotKey(owner_, id, modifiers | MOD_NOREPEAT, virtual_key) == 0) {
         const DWORD error = GetLastError();
         core::logging::warning("Hotkey {} could not be registered ({})",
                                describe_combo(modifiers, virtual_key),

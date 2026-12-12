@@ -14,9 +14,9 @@ namespace privacy_screen::win::hotkey {
 
 /// Global hotkey service backed by RegisterHotKey / UnregisterHotKey.
 ///
-/// Requires an owning HWND (typically the primary process's hidden
-/// message-only window). WM_HOTKEY messages are routed to this service
-/// by the window procedure via `dispatch`.
+/// The owning window passes its WM_HOTKEY messages to `dispatch`. Every hotkey is registered with
+/// `MOD_NOREPEAT`: the bindings are toggles, and keyboard auto-repeat on a held chord would flip
+/// them on and off until the keys are released.
 class global_hotkey_service final : public hotkey_service {
 public:
     explicit global_hotkey_service(HWND owner);
