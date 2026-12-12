@@ -30,11 +30,11 @@ class process_detector final : public remote_session_detector {
 public:
     using clock = std::chrono::steady_clock;
 
-    explicit process_detector(std::vector<std::string> watched,
-                              std::chrono::milliseconds cache_window
-                                  = std::chrono::milliseconds{1000});
+    explicit process_detector(std::vector<std::string>  watched,
+                              std::chrono::milliseconds cache_window = std::chrono::milliseconds{
+                                  1000});
 
-    [[nodiscard]] state poll() noexcept override;
+    [[nodiscard]] state            poll() noexcept override;
     [[nodiscard]] std::string_view last_evidence() const noexcept override;
 
     /// Replaces the watchlist. Main thread only.
@@ -43,10 +43,10 @@ public:
 private:
     [[nodiscard]] state scan_now() noexcept;
 
-    std::vector<std::wstring> watched_lower_;
-    std::chrono::milliseconds cache_window_;
+    std::vector<std::wstring>        watched_lower_;
+    std::chrono::milliseconds        cache_window_;
     std::optional<clock::time_point> last_poll_{};
-    state                            cached_       = state::unknown;
+    state                            cached_ = state::unknown;
     std::string                      last_evidence_;
 };
 

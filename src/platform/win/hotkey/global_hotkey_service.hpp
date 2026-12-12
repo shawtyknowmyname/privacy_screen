@@ -23,10 +23,8 @@ public:
 
     ~global_hotkey_service() override;
 
-    register_result register_hotkey(hotkey_id      id,
-                                    std::uint32_t  modifiers,
-                                    std::uint32_t  virtual_key,
-                                    hotkey_handler handler) override;
+    register_result register_hotkey(hotkey_id id, std::uint32_t modifiers,
+                                    std::uint32_t virtual_key, hotkey_handler handler) override;
 
     bool unregister_hotkey(hotkey_id id) noexcept override;
 
@@ -42,7 +40,7 @@ private:
         std::string    description;
     };
 
-    HWND                                     owner_;
+    HWND                                        owner_;
     std::unordered_map<hotkey_id, registration> table_;
 };
 

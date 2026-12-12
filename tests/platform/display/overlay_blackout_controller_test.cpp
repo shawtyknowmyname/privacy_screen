@@ -3,9 +3,9 @@
 
 #include "platform/win/display/overlay_blackout_controller.hpp"
 
-#include <gtest/gtest.h>
-
 #include <windows.h>
+
+#include <gtest/gtest.h>
 
 #include <vector>
 
@@ -47,7 +47,9 @@ public:
     user_object_hog& operator=(const user_object_hog&) = delete;
     user_object_hog& operator=(user_object_hog&&)      = delete;
 
-    [[nodiscard]] bool exhausted() const noexcept { return exhausted_; }
+    [[nodiscard]] bool exhausted() const noexcept {
+        return exhausted_;
+    }
 
 private:
     std::vector<HMENU> menus_;

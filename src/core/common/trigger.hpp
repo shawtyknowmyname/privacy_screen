@@ -20,12 +20,18 @@ enum class trigger : std::uint8_t {
 
 [[nodiscard]] constexpr std::string_view to_string(trigger t) noexcept {
     switch (t) {
-        case trigger::hotkey:      return "hotkey";
-        case trigger::auto_remote: return "auto_remote";
-        case trigger::tray_menu:   return "tray_menu";
-        case trigger::panic:       return "panic";
-        case trigger::timeout:     return "timeout";
-        case trigger::config:      return "config";
+        case trigger::hotkey:
+            return "hotkey";
+        case trigger::auto_remote:
+            return "auto_remote";
+        case trigger::tray_menu:
+            return "tray_menu";
+        case trigger::panic:
+            return "panic";
+        case trigger::timeout:
+            return "timeout";
+        case trigger::config:
+            return "config";
     }
     return "unknown";
 }

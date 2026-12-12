@@ -5,10 +5,10 @@
 
 namespace privacy_screen::win::display {
 
-composite_blackout_controller::composite_blackout_controller(
-    brightness_controller*       brightness,
-    overlay_blackout_controller* overlay)
-    : brightness_(brightness), overlay_(overlay) {}
+composite_blackout_controller::composite_blackout_controller(brightness_controller* brightness,
+                                                             overlay_blackout_controller* overlay)
+    : brightness_(brightness),
+      overlay_(overlay) {}
 
 bool composite_blackout_controller::blank_local() noexcept {
     // Dim first so the overlay comes up on an already-dark backlight.

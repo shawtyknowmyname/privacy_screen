@@ -74,8 +74,8 @@ HRESULT write_dump_file(const wchar_t* path, EXCEPTION_POINTERS* exception,
         return HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND);
     }
 
-    wil::unique_hfile file(
-        CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+    wil::unique_hfile file(CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                       FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!file) {
         return last_error_hresult();
     }
@@ -99,9 +99,10 @@ DWORD WINAPI write_crash_dump(void*) {
     GetLocalTime(&now);
 
     std::array<wchar_t, MAX_PATH + 64> path{};
-    if (swprintf_s(path.data(), path.size(), L"%ls\\privacy_screen_%04u%02u%02u_%02u%02u%02u_%lu.dmp",
-                   crash_directory.data(), now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
-                   now.wSecond, GetCurrentProcessId())
+    if (swprintf_s(path.data(), path.size(),
+                   L"%ls\\privacy_screen_%04u%02u%02u_%02u%02u%02u_%lu.dmp", crash_directory.data(),
+                   now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
+                   GetCurrentProcessId())
         < 0) {
         return 1;
     }
@@ -163,8 +164,8 @@ void __cdecl on_pure_call() {
 } // namespace
 
 std::expected<void, HRESULT> write_minidump(const std::filesystem::path& path,
-                                            EXCEPTION_POINTERS* exception,
-                                            DWORD               thread_id) noexcept {
+                                            EXCEPTION_POINTERS*          exception,
+                                            DWORD                        thread_id) noexcept {
     const HRESULT result = write_dump_file(path.c_str(), exception, thread_id);
     if (FAILED(result)) {
         return std::unexpected(result);

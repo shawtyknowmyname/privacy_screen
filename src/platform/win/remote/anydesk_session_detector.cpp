@@ -17,8 +17,7 @@ namespace {
 
 constexpr wchar_t anydesk_exe_name[] = L"anydesk.exe";
 
-std::optional<std::unordered_set<DWORD>>
-collect_anydesk_pids_in_our_session() noexcept {
+std::optional<std::unordered_set<DWORD>> collect_anydesk_pids_in_our_session() noexcept {
     DWORD our_session = 0;
     if (ProcessIdToSessionId(GetCurrentProcessId(), &our_session) == 0) {
         return std::nullopt;
@@ -30,7 +29,7 @@ collect_anydesk_pids_in_our_session() noexcept {
     }
 
     std::unordered_set<DWORD> pids;
-    PROCESSENTRY32W entry{};
+    PROCESSENTRY32W           entry{};
     entry.dwSize = sizeof(entry);
     if (Process32FirstW(snap, &entry) == 0) {
         const DWORD err = GetLastError();
@@ -57,7 +56,7 @@ collect_anydesk_pids_in_our_session() noexcept {
 }
 
 struct scan_ctx {
-    const std::unordered_set<DWORD>* target_pids = nullptr;
+    const std::unordered_set<DWORD>* target_pids          = nullptr;
     bool                             active_session_found = false;
 };
 
@@ -75,7 +74,7 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
         return TRUE;
     }
 
-    wchar_t cls[256]{};
+    wchar_t   cls[256]{};
     const int cls_len = GetClassNameW(hwnd, cls, 256);
     if (cls_len <= 0) {
         return TRUE;
@@ -92,8 +91,7 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
 
 } // namespace
 
-anydesk_session_detector::anydesk_session_detector(
-    std::chrono::milliseconds cache_window)
+anydesk_session_detector::anydesk_session_detector(std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {}
 
 remote_session_detector::state anydesk_session_detector::poll() noexcept {
@@ -124,8 +122,7 @@ remote_session_detector::state anydesk_session_detector::scan_now() noexcept {
     scan_ctx ctx{};
     ctx.target_pids = &*pids;
     SetLastError(0);
-    const BOOL walk_ok = EnumWindows(&enum_proc,
-                                     reinterpret_cast<LPARAM>(&ctx));
+    const BOOL walk_ok = EnumWindows(&enum_proc, reinterpret_cast<LPARAM>(&ctx));
     if (walk_ok == 0 && !ctx.active_session_found && GetLastError() != 0) {
         last_evidence_.clear();
         return state::unknown;

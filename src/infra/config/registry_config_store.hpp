@@ -26,7 +26,9 @@ public:
     bool load() override;
     bool save() override;
 
-    [[nodiscard]] const settings& current() const noexcept override { return settings_; }
+    [[nodiscard]] const settings& current() const noexcept override {
+        return settings_;
+    }
 
     bool update(const settings& new_settings) override;
 

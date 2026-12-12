@@ -8,8 +8,8 @@
 #include <gtest/gtest.h>
 
 namespace remote = privacy_screen::win::remote;
-using state     = remote::remote_session_detector::state;
-using fake      = privacy_screen::tests::fakes::fake_detector;
+using state      = remote::remote_session_detector::state;
+using fake       = privacy_screen::tests::fakes::fake_detector;
 
 TEST(composite_detector, empty_composite_reports_no_remote) {
     remote::composite_detector c;
@@ -18,9 +18,14 @@ TEST(composite_detector, empty_composite_reports_no_remote) {
 }
 
 TEST(composite_detector, first_remote_active_wins_and_short_circuits) {
-    fake a; a.next_state = state::no_remote;
-    fake b; b.next_state = state::remote_active; b.next_evidence = "B says remote";
-    fake c; c.next_state = state::remote_active; c.next_evidence = "C says remote";
+    fake a;
+    a.next_state = state::no_remote;
+    fake b;
+    b.next_state    = state::remote_active;
+    b.next_evidence = "B says remote";
+    fake c;
+    c.next_state    = state::remote_active;
+    c.next_evidence = "C says remote";
 
     remote::composite_detector comp;
     comp.add(&a);
@@ -35,8 +40,10 @@ TEST(composite_detector, first_remote_active_wins_and_short_circuits) {
 }
 
 TEST(composite_detector, all_no_remote_reports_no_remote) {
-    fake a; a.next_state = state::no_remote;
-    fake b; b.next_state = state::no_remote;
+    fake a;
+    a.next_state = state::no_remote;
+    fake b;
+    b.next_state = state::no_remote;
 
     remote::composite_detector comp;
     comp.add(&a);
@@ -47,9 +54,12 @@ TEST(composite_detector, all_no_remote_reports_no_remote) {
 }
 
 TEST(composite_detector, any_unknown_promotes_overall_result_to_unknown) {
-    fake a; a.next_state = state::no_remote;
-    fake b; b.next_state = state::unknown;
-    fake c; c.next_state = state::no_remote;
+    fake a;
+    a.next_state = state::no_remote;
+    fake b;
+    b.next_state = state::unknown;
+    fake c;
+    c.next_state = state::no_remote;
 
     remote::composite_detector comp;
     comp.add(&a);
@@ -61,8 +71,11 @@ TEST(composite_detector, any_unknown_promotes_overall_result_to_unknown) {
 }
 
 TEST(composite_detector, remote_active_overrides_earlier_unknown) {
-    fake a; a.next_state = state::unknown;
-    fake b; b.next_state = state::remote_active; b.next_evidence = "B hit";
+    fake a;
+    a.next_state = state::unknown;
+    fake b;
+    b.next_state    = state::remote_active;
+    b.next_evidence = "B hit";
 
     remote::composite_detector comp;
     comp.add(&a);
@@ -73,7 +86,9 @@ TEST(composite_detector, remote_active_overrides_earlier_unknown) {
 }
 
 TEST(composite_detector, null_inner_is_ignored) {
-    fake a; a.next_state = state::remote_active; a.next_evidence = "A hit";
+    fake a;
+    a.next_state    = state::remote_active;
+    a.next_evidence = "A hit";
 
     remote::composite_detector comp;
     comp.add(nullptr);
@@ -85,11 +100,11 @@ TEST(composite_detector, null_inner_is_ignored) {
 }
 
 TEST(composite_detector, evidence_cleared_on_switch_from_remote_to_no_remote) {
-    fake a;
+    fake                       a;
     remote::composite_detector comp;
     comp.add(&a);
 
-    a.next_state = state::remote_active;
+    a.next_state    = state::remote_active;
     a.next_evidence = "a";
     EXPECT_EQ(comp.poll(), state::remote_active);
     EXPECT_EQ(comp.last_evidence(), "a");

@@ -30,8 +30,7 @@ public:
     virtual void announce_blank_failed() noexcept = 0;
 
     /// Freeform notification for non-state events.
-    virtual void announce(std::string_view title,
-                          std::string_view body) noexcept = 0;
+    virtual void announce(std::string_view title, std::string_view body) noexcept = 0;
 };
 
 } // namespace privacy_screen::win::notifier

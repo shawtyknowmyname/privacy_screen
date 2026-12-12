@@ -40,8 +40,8 @@ public:
     void write(core::logging::level severity, std::string_view message) noexcept override;
 
 private:
-    file_log_sink(std::filesystem::path directory, std::uint64_t max_bytes,
-                  wil::unique_hfile file, std::uint64_t size) noexcept;
+    file_log_sink(std::filesystem::path directory, std::uint64_t max_bytes, wil::unique_hfile file,
+                  std::uint64_t size) noexcept;
 
     void rotate() noexcept;
     void append(std::string_view line) noexcept;

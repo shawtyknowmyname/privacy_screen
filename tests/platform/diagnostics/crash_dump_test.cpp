@@ -5,9 +5,9 @@
 
 #include "support/temp_directory.hpp"
 
-#include <gtest/gtest.h>
-
 #include <windows.h>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <filesystem>

@@ -31,7 +31,7 @@ constexpr wchar_t respawn_marker[] = L"PRIVACY_SCREEN_UIACCESS_SPAWNED";
 [[nodiscard]] bool query_session_id(HANDLE token, DWORD& session_id) noexcept {
     DWORD returned = 0;
     return GetTokenInformation(token, TokenSessionId, &session_id, sizeof(session_id), &returned)
-        != 0;
+           != 0;
 }
 
 // `SetTokenInformation(TokenUIAccess)` demands `SE_TCB_NAME`, which even administrators lack.
@@ -133,7 +133,7 @@ bool is_uiaccess_enabled() noexcept {
     BOOL  flag     = FALSE;
     DWORD returned = 0;
     return GetTokenInformation(token.get(), TokenUIAccess, &flag, sizeof(flag), &returned) != 0
-        && flag != 0;
+           && flag != 0;
 }
 
 bootstrap_report prepare() noexcept {
@@ -172,9 +172,9 @@ bootstrap_report prepare() noexcept {
 
     SetEnvironmentVariableW(respawn_marker, L"1");
     wil::unique_process_information child;
-    const BOOL  created      = CreateProcessAsUserW(ui_token->get(), exe_path, command_line.data(),
-                                                    nullptr, nullptr, FALSE, 0, nullptr, nullptr,
-                                                    &startup, &child);
+    const BOOL                      created =
+        CreateProcessAsUserW(ui_token->get(), exe_path, command_line.data(), nullptr, nullptr,
+                             FALSE, 0, nullptr, nullptr, &startup, &child);
     const DWORD create_error = GetLastError();
     SetEnvironmentVariableW(respawn_marker, nullptr);
 

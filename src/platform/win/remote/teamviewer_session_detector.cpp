@@ -23,8 +23,7 @@ constexpr wchar_t teamviewer_desktop_exe[] = L"teamviewer_desktop.exe";
 // classes that happen to share the lowercased spelling.
 constexpr wchar_t teamviewer_panel_class[] = L"TV_ControlWin";
 
-std::optional<std::unordered_set<DWORD>>
-collect_teamviewer_pids_in_our_session() noexcept {
+std::optional<std::unordered_set<DWORD>> collect_teamviewer_pids_in_our_session() noexcept {
     DWORD our_session = 0;
     if (ProcessIdToSessionId(GetCurrentProcessId(), &our_session) == 0) {
         return std::nullopt;
@@ -36,7 +35,7 @@ collect_teamviewer_pids_in_our_session() noexcept {
     }
 
     std::unordered_set<DWORD> pids;
-    PROCESSENTRY32W entry{};
+    PROCESSENTRY32W           entry{};
     entry.dwSize = sizeof(entry);
     if (Process32FirstW(snap, &entry) == 0) {
         const DWORD err = GetLastError();
@@ -47,15 +46,13 @@ collect_teamviewer_pids_in_our_session() noexcept {
         return std::nullopt;
     }
     do {
-        const bool is_tv =
-            _wcsicmp(entry.szExeFile, teamviewer_main_exe)    == 0 ||
-            _wcsicmp(entry.szExeFile, teamviewer_desktop_exe) == 0;
+        const bool is_tv = _wcsicmp(entry.szExeFile, teamviewer_main_exe) == 0
+                           || _wcsicmp(entry.szExeFile, teamviewer_desktop_exe) == 0;
         if (!is_tv) {
             continue;
         }
         DWORD pid_session = 0;
-        if (ProcessIdToSessionId(entry.th32ProcessID,
-                                 &pid_session) == 0) {
+        if (ProcessIdToSessionId(entry.th32ProcessID, &pid_session) == 0) {
             continue;
         }
         if (pid_session == our_session) {
@@ -85,7 +82,7 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
         return TRUE;
     }
 
-    wchar_t cls[256]{};
+    wchar_t   cls[256]{};
     const int cls_len = GetClassNameW(hwnd, cls, 256);
     if (cls_len <= 0) {
         return TRUE;
@@ -100,8 +97,7 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
 
 } // namespace
 
-teamviewer_session_detector::teamviewer_session_detector(
-    std::chrono::milliseconds cache_window)
+teamviewer_session_detector::teamviewer_session_detector(std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {}
 
 remote_session_detector::state teamviewer_session_detector::poll() noexcept {
@@ -114,13 +110,11 @@ remote_session_detector::state teamviewer_session_detector::poll() noexcept {
     return cached_;
 }
 
-std::string_view
-teamviewer_session_detector::last_evidence() const noexcept {
+std::string_view teamviewer_session_detector::last_evidence() const noexcept {
     return last_evidence_;
 }
 
-remote_session_detector::state
-teamviewer_session_detector::scan_now() noexcept {
+remote_session_detector::state teamviewer_session_detector::scan_now() noexcept {
     const auto pids = collect_teamviewer_pids_in_our_session();
     if (!pids.has_value()) {
         last_evidence_.clear();
@@ -134,8 +128,7 @@ teamviewer_session_detector::scan_now() noexcept {
     scan_ctx ctx{};
     ctx.target_pids = &*pids;
     SetLastError(0);
-    const BOOL walk_ok = EnumWindows(&enum_proc,
-                                     reinterpret_cast<LPARAM>(&ctx));
+    const BOOL walk_ok = EnumWindows(&enum_proc, reinterpret_cast<LPARAM>(&ctx));
     // `EnumWindows` returns 0 both on early callback exit and on real
     // walk failure; distinguish via GetLastError.
     if (walk_ok == 0 && !ctx.panel_found && GetLastError() != 0) {

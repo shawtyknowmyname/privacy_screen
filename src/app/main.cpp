@@ -25,15 +25,15 @@
 
 namespace {
 
-namespace logging = privacy_screen::core::logging;
+namespace logging  = privacy_screen::core::logging;
 namespace uiaccess = privacy_screen::app::uiaccess;
 using privacy_screen::win::hresult_text;
 
 constexpr wchar_t window_class_name[] = L"privacy_screen_message_window";
 constexpr wchar_t window_title[]      = L"privacy_screen";
 
-constexpr UINT_PTR tick_timer_id       = 1;
-constexpr UINT     tick_interval_ms    = 100;
+constexpr UINT_PTR tick_timer_id    = 1;
+constexpr UINT     tick_interval_ms = 100;
 
 privacy_screen::app::composition_root* g_root = nullptr;
 
@@ -163,8 +163,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // RDP and fast-user-switching peers each get their own instance.
     wil::unique_mutex_nothrow instance_mutex;
     bool                      already_running = false;
-    if (!instance_mutex.try_create(L"Local\\privacy_screen_singleton", 0, MUTEX_ALL_ACCESS,
-                                   nullptr, &already_running)) {
+    if (!instance_mutex.try_create(L"Local\\privacy_screen_singleton", 0, MUTEX_ALL_ACCESS, nullptr,
+                                   &already_running)) {
         return 1;
     }
     if (already_running) {
@@ -191,15 +191,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // (HWND_MESSAGE) do not receive the `TaskbarCreated` broadcast
     // that Explorer sends after a shell restart. WS_EX_TOOLWINDOW
     // keeps the hidden window out of Alt+Tab.
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW,
-                                window_class_name,
-                                window_title,
-                                WS_POPUP,
-                                0, 0, 0, 0,
-                                nullptr,
-                                nullptr,
-                                instance,
-                                nullptr);
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, window_class_name, window_title, WS_POPUP, 0, 0,
+                                0, 0, nullptr, nullptr, instance, nullptr);
     if (hwnd == nullptr) {
         logging::error("Main window creation failed ({})",
                        hresult_text{privacy_screen::win::last_error_hresult()});

@@ -37,9 +37,8 @@ open_for_append(const std::filesystem::path& path) noexcept {
     SYSTEMTIME now{};
     GetLocalTime(&now);
     return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03} [{:>5}] {:<7} {}\r\n", now.wYear,
-                       now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
-                       now.wMilliseconds, GetCurrentThreadId(), core::logging::to_string(severity),
-                       message);
+                       now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, now.wMilliseconds,
+                       GetCurrentThreadId(), core::logging::to_string(severity), message);
 }
 
 } // namespace

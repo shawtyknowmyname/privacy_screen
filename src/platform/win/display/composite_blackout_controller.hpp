@@ -17,8 +17,8 @@ public:
     composite_blackout_controller(brightness_controller*       brightness,
                                   overlay_blackout_controller* overlay);
 
-    bool blank_local() noexcept override;
-    bool restore_local() noexcept override;
+    bool               blank_local() noexcept override;
+    bool               restore_local() noexcept override;
     [[nodiscard]] bool is_blanked() const noexcept override;
 
     /// Delegated to the overlay; call periodically while blanked to catch

@@ -27,16 +27,14 @@ std::wstring utf8_to_lower_wide(const std::string& s) {
     if (s.empty()) {
         return {};
     }
-    const int need = MultiByteToWideChar(CP_UTF8, 0,
-                                         s.data(), static_cast<int>(s.size()),
-                                         nullptr, 0);
+    const int need =
+        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
     if (need <= 0) {
         return {};
     }
     std::wstring wide(static_cast<std::size_t>(need), L'\0');
-    const int written = MultiByteToWideChar(CP_UTF8, 0,
-                                            s.data(), static_cast<int>(s.size()),
-                                            wide.data(), need);
+    const int    written =
+        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), wide.data(), need);
     if (written <= 0) {
         return {};
     }
@@ -47,16 +45,14 @@ std::string wide_to_utf8(std::wstring_view s) {
     if (s.empty()) {
         return {};
     }
-    const int need = WideCharToMultiByte(CP_UTF8, 0,
-                                         s.data(), static_cast<int>(s.size()),
-                                         nullptr, 0, nullptr, nullptr);
+    const int need = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr,
+                                         0, nullptr, nullptr);
     if (need <= 0) {
         return {};
     }
     std::string out(static_cast<std::size_t>(need), '\0');
-    const int written = WideCharToMultiByte(CP_UTF8, 0,
-                                            s.data(), static_cast<int>(s.size()),
-                                            out.data(), need, nullptr, nullptr);
+    const int   written = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
+                                              out.data(), need, nullptr, nullptr);
     if (written <= 0) {
         return {};
     }
@@ -65,7 +61,7 @@ std::string wide_to_utf8(std::wstring_view s) {
 
 } // namespace
 
-process_detector::process_detector(std::vector<std::string> watched,
+process_detector::process_detector(std::vector<std::string>  watched,
                                    std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {
     set_watched(std::move(watched));
@@ -82,7 +78,7 @@ void process_detector::set_watched(std::vector<std::string> watched) {
     }
     // Invalidate cache so the new watchlist is observed on the next poll.
     last_poll_.reset();
-    cached_        = state::unknown;
+    cached_ = state::unknown;
     last_evidence_.clear();
 }
 
@@ -138,9 +134,7 @@ remote_session_detector::state process_detector::scan_now() noexcept {
             continue;
         }
         const std::wstring lower_name = to_lower_wide(entry.szExeFile);
-        const auto it = std::find(watched_lower_.begin(),
-                                  watched_lower_.end(),
-                                  lower_name);
+        const auto         it = std::find(watched_lower_.begin(), watched_lower_.end(), lower_name);
         if (it != watched_lower_.end()) {
             last_evidence_ = wide_to_utf8(entry.szExeFile);
             result         = state::remote_active;

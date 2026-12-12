@@ -2,6 +2,7 @@
 // Copyright 2026 shawtyknowmyname
 
 #include "core/session/blackout_session.hpp"
+
 #include "fakes/fake_notifier.hpp"
 #include "fakes/fake_screen.hpp"
 #include "fakes/recording_log_sink.hpp"
@@ -18,13 +19,12 @@ namespace logging = privacy_screen::core::logging;
 namespace {
 
 struct harness {
-    fakes::fake_screen   screen;
-    fakes::fake_notifier notifier;
-    ps::event_bus        events;
-    ps::blackout_session session{
-        ps::blackout_session::dependencies{
-            .screen = &screen, .notifier = &notifier, .events = &events},
-        privacy_screen::infra::config::settings{}};
+    fakes::fake_screen               screen;
+    fakes::fake_notifier             notifier;
+    ps::event_bus                    events;
+    ps::blackout_session             session{ps::blackout_session::dependencies{
+                                                 .screen = &screen, .notifier = &notifier, .events = &events},
+                                 privacy_screen::infra::config::settings{}};
     ps::blackout_session::time_point now{};
 
     // Each step outlasts the arming and disarming windows.

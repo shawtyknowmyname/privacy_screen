@@ -41,7 +41,7 @@ std::size_t event_bus::size() const noexcept {
 void event_bus::clear() noexcept {
     try {
         std::lock_guard<std::mutex> lock(mutex_);
-        std::queue<session_event> empty;
+        std::queue<session_event>   empty;
         queue_.swap(empty);
     } catch (...) {
     }

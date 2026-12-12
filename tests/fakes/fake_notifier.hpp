@@ -25,12 +25,10 @@ public:
         ++blank_failed_count;
     }
 
-    void announce(std::string_view /*title*/,
-                  std::string_view /*body*/) noexcept override {}
+    void announce(std::string_view /*title*/, std::string_view /*body*/) noexcept override {}
 
     [[nodiscard]] long count(core::session_state s) const {
-        return static_cast<long>(std::count(announced_states.begin(),
-                                            announced_states.end(), s));
+        return static_cast<long>(std::count(announced_states.begin(), announced_states.end(), s));
     }
 };
 

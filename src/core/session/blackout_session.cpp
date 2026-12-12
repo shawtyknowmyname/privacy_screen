@@ -13,14 +13,18 @@ namespace privacy_screen::core {
 namespace {
 
 // Short human-readable reason for the tray tooltip and toast subtitle.
-std::string reason_for(trigger                                         source,
-                       win::remote::remote_session_detector*           detector) {
+std::string reason_for(trigger source, win::remote::remote_session_detector* detector) {
     switch (source) {
-        case trigger::hotkey:      return "hotkey";
-        case trigger::tray_menu:   return "tray menu";
-        case trigger::panic:       return "panic";
-        case trigger::timeout:     return "timeout";
-        case trigger::config:      return "config: always-on";
+        case trigger::hotkey:
+            return "hotkey";
+        case trigger::tray_menu:
+            return "tray menu";
+        case trigger::panic:
+            return "panic";
+        case trigger::timeout:
+            return "timeout";
+        case trigger::config:
+            return "config: always-on";
         case trigger::auto_remote:
             if (detector != nullptr) {
                 const auto evidence = detector->last_evidence();
@@ -137,8 +141,7 @@ void blackout_session::tick(time_point now) noexcept {
             arming_expiry_ = now + std::chrono::milliseconds(settings_.transitions.arming_ms);
         }
         if (effects.start_disarming_timer) {
-            disarming_expiry_
-                = now + std::chrono::milliseconds(settings_.transitions.disarming_ms);
+            disarming_expiry_ = now + std::chrono::milliseconds(settings_.transitions.disarming_ms);
         }
 
         dispatch_effects(effects);

@@ -24,16 +24,14 @@ std::wstring to_wide(std::string_view s) {
     if (s.empty()) {
         return {};
     }
-    const int size_needed = MultiByteToWideChar(CP_UTF8, 0,
-                                                s.data(), static_cast<int>(s.size()),
-                                                nullptr, 0);
+    const int size_needed =
+        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
     if (size_needed <= 0) {
         return {};
     }
     std::wstring out(static_cast<std::size_t>(size_needed), L'\0');
-    const int written = MultiByteToWideChar(CP_UTF8, 0,
-                                            s.data(), static_cast<int>(s.size()),
-                                            out.data(), size_needed);
+    const int    written = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
+                                               out.data(), size_needed);
     if (written <= 0) {
         return {};
     }
@@ -43,10 +41,18 @@ std::wstring to_wide(std::string_view s) {
 std::wstring tooltip_for(core::session_state state, std::string_view reason) {
     std::wstring tip = L"Privacy Screen - ";
     switch (state) {
-        case core::session_state::idle:      tip += L"idle";      break;
-        case core::session_state::arming:    tip += L"arming";    break;
-        case core::session_state::active:    tip += L"ACTIVE";    break;
-        case core::session_state::disarming: tip += L"disarming"; break;
+        case core::session_state::idle:
+            tip += L"idle";
+            break;
+        case core::session_state::arming:
+            tip += L"arming";
+            break;
+        case core::session_state::active:
+            tip += L"ACTIVE";
+            break;
+        case core::session_state::disarming:
+            tip += L"disarming";
+            break;
     }
     if (!reason.empty()) {
         tip += L" (";
@@ -58,20 +64,21 @@ std::wstring tooltip_for(core::session_state state, std::string_view reason) {
 
 } // namespace
 
-tray_ui_impl::tray_ui_impl(HWND owner) : owner_(owner) {}
+tray_ui_impl::tray_ui_impl(HWND owner)
+    : owner_(owner) {}
 
 tray_ui_impl::~tray_ui_impl() {
     remove();
 }
 
 bool tray_ui_impl::install(const bindings& b) {
-    bindings_       = b;
-    nid_.cbSize     = sizeof(nid_);
-    nid_.hWnd       = owner_;
-    nid_.uID        = tray_uid;
-    nid_.uFlags     = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    bindings_             = b;
+    nid_.cbSize           = sizeof(nid_);
+    nid_.hWnd             = owner_;
+    nid_.uID              = tray_uid;
+    nid_.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid_.uCallbackMessage = wm_tray_icon;
-    nid_.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APPICON));
+    nid_.hIcon            = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APPICON));
     if (nid_.hIcon == nullptr) {
         nid_.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     }
@@ -119,8 +126,7 @@ void tray_ui_impl::set_state(core::session_state s, std::string_view reason) noe
     Shell_NotifyIconW(NIM_MODIFY, &nid_);
 }
 
-void tray_ui_impl::show_balloon(std::string_view title,
-                                std::string_view body) noexcept {
+void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) noexcept {
     if (!installed_) {
         return;
     }
@@ -128,19 +134,17 @@ void tray_ui_impl::show_balloon(std::string_view title,
     const auto wtitle = to_wide(title);
     const auto wbody  = to_wide(body);
 
-    constexpr std::size_t title_max = (sizeof(nid_.szInfoTitle)
-                                       / sizeof(nid_.szInfoTitle[0])) - 1;
-    constexpr std::size_t body_max  = (sizeof(nid_.szInfo)
-                                       / sizeof(nid_.szInfo[0])) - 1;
-    const std::size_t title_n = (wtitle.size() < title_max) ? wtitle.size() : title_max;
-    const std::size_t body_n  = (wbody.size()  < body_max)  ? wbody.size()  : body_max;
+    constexpr std::size_t title_max = (sizeof(nid_.szInfoTitle) / sizeof(nid_.szInfoTitle[0])) - 1;
+    constexpr std::size_t body_max  = (sizeof(nid_.szInfo) / sizeof(nid_.szInfo[0])) - 1;
+    const std::size_t     title_n   = (wtitle.size() < title_max) ? wtitle.size() : title_max;
+    const std::size_t     body_n    = (wbody.size() < body_max) ? wbody.size() : body_max;
 
     std::memcpy(nid_.szInfoTitle, wtitle.data(), title_n * sizeof(wchar_t));
     nid_.szInfoTitle[title_n] = L'\0';
     std::memcpy(nid_.szInfo, wbody.data(), body_n * sizeof(wchar_t));
     nid_.szInfo[body_n] = L'\0';
 
-    nid_.uFlags     = NIF_INFO;
+    nid_.uFlags      = NIF_INFO;
     nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
 
     if (Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
@@ -176,25 +180,39 @@ bool tray_ui_impl::on_menu_command(UINT command_id) noexcept {
     try {
         switch (command_id) {
             case cmd_activate_now:
-                if (bindings_.activate_now) { bindings_.activate_now(); }
+                if (bindings_.activate_now) {
+                    bindings_.activate_now();
+                }
                 return true;
             case cmd_toggle_auto_detect:
-                if (bindings_.toggle_auto_detect) { bindings_.toggle_auto_detect(); }
+                if (bindings_.toggle_auto_detect) {
+                    bindings_.toggle_auto_detect();
+                }
                 return true;
             case cmd_toggle_status_indicator:
-                if (bindings_.toggle_status_indicator) { bindings_.toggle_status_indicator(); }
+                if (bindings_.toggle_status_indicator) {
+                    bindings_.toggle_status_indicator();
+                }
                 return true;
             case cmd_toggle_start_with_windows:
-                if (bindings_.toggle_start_with_windows) { bindings_.toggle_start_with_windows(); }
+                if (bindings_.toggle_start_with_windows) {
+                    bindings_.toggle_start_with_windows();
+                }
                 return true;
             case cmd_open_settings:
-                if (bindings_.open_settings) { bindings_.open_settings(); }
+                if (bindings_.open_settings) {
+                    bindings_.open_settings();
+                }
                 return true;
             case cmd_show_about:
-                if (bindings_.show_about) { bindings_.show_about(); }
+                if (bindings_.show_about) {
+                    bindings_.show_about();
+                }
                 return true;
             case cmd_quit:
-                if (bindings_.quit) { bindings_.quit(); }
+                if (bindings_.quit) {
+                    bindings_.quit();
+                }
                 return true;
             default:
                 return false;
@@ -215,34 +233,36 @@ void tray_ui_impl::show_context_menu() noexcept {
     // Items without a binding render disabled.
     const auto flag_for = [](bool wired, bool checked) -> UINT {
         UINT f = MF_STRING;
-        if (checked) { f |= MF_CHECKED; }
-        if (!wired)  { f |= MF_GRAYED | MF_DISABLED; }
+        if (checked) {
+            f |= MF_CHECKED;
+        }
+        if (!wired) {
+            f |= MF_GRAYED | MF_DISABLED;
+        }
         return f;
     };
 
-    AppendMenuW(menu, flag_for(bindings_.activate_now != nullptr, false),
-                cmd_activate_now, L"&Activate now");
+    AppendMenuW(menu, flag_for(bindings_.activate_now != nullptr, false), cmd_activate_now,
+                L"&Activate now");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, flag_for(bindings_.toggle_auto_detect != nullptr, auto_detect_checked_),
                 cmd_toggle_auto_detect, L"Auto-detect remote sessions");
-    AppendMenuW(menu, flag_for(bindings_.toggle_status_indicator != nullptr, status_indicator_checked_),
+    AppendMenuW(menu,
+                flag_for(bindings_.toggle_status_indicator != nullptr, status_indicator_checked_),
                 cmd_toggle_status_indicator, L"Show status indicator");
-    AppendMenuW(menu, flag_for(bindings_.toggle_start_with_windows != nullptr, start_with_windows_checked_),
-                cmd_toggle_start_with_windows, L"Start with Windows");
+    AppendMenuW(
+        menu, flag_for(bindings_.toggle_start_with_windows != nullptr, start_with_windows_checked_),
+        cmd_toggle_start_with_windows, L"Start with Windows");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, flag_for(bindings_.open_settings != nullptr, false),
-                cmd_open_settings, L"&Settings...");
-    AppendMenuW(menu, flag_for(bindings_.show_about != nullptr, false),
-                cmd_show_about, L"&About");
+    AppendMenuW(menu, flag_for(bindings_.open_settings != nullptr, false), cmd_open_settings,
+                L"&Settings...");
+    AppendMenuW(menu, flag_for(bindings_.show_about != nullptr, false), cmd_show_about, L"&About");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, flag_for(bindings_.quit != nullptr, false),
-                cmd_quit, L"E&xit");
+    AppendMenuW(menu, flag_for(bindings_.quit != nullptr, false), cmd_quit, L"E&xit");
 
     SetForegroundWindow(owner_);
-    TrackPopupMenu(menu,
-                   TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN,
-                   pt.x, pt.y,
-                   0, owner_, nullptr);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, pt.x, pt.y, 0, owner_,
+                   nullptr);
     DestroyMenu(menu);
 }
 

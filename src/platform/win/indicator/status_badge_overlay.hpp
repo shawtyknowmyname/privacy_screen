@@ -23,7 +23,7 @@ public:
     status_badge_overlay& operator=(const status_badge_overlay&) = delete;
     status_badge_overlay& operator=(status_badge_overlay&&)      = delete;
 
-    void set_enabled(bool enabled) noexcept override;
+    void               set_enabled(bool enabled) noexcept override;
     [[nodiscard]] bool is_enabled() const noexcept override;
 
     void show(core::session_state s) noexcept override;

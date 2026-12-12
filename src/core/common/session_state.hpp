@@ -19,10 +19,14 @@ enum class session_state : std::uint8_t {
 
 [[nodiscard]] constexpr std::string_view to_string(session_state s) noexcept {
     switch (s) {
-        case session_state::idle:      return "idle";
-        case session_state::arming:    return "arming";
-        case session_state::active:    return "active";
-        case session_state::disarming: return "disarming";
+        case session_state::idle:
+            return "idle";
+        case session_state::arming:
+            return "arming";
+        case session_state::active:
+            return "active";
+        case session_state::disarming:
+            return "disarming";
     }
     return "unknown";
 }
