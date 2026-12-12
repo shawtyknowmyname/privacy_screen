@@ -10,6 +10,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 - The app shows up as "Privacy Screen" in Task Manager, notification headers and file properties instead of a full one-line description. Dialog and message box titles use the same name.
 - The status badge reads "PRIVACY MODE ON".
+- The exe links the C++ runtime statically and no longer needs the Visual C++ Redistributable on the host.
 
 ## [1.0.3] - 2026-12-12
 
