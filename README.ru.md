@@ -59,7 +59,7 @@ Overlay сквозной для кликов. Пользователь за хо
 | TeamViewer | класс окна `TV_ControlWin` | работает |
 | Parsec, MeshCentral, VNC | имя процесса (список редактируется) | в дефолтном списке, лично не проверялось |
 
-Остальное добавляется через Settings -> Remote-tool process watchlist.
+Остальное добавляется в Settings, в списке "Also count these programs as remote sessions".
 
 ---
 
@@ -98,8 +98,8 @@ cmake --build --preset release
 - **Turn privacy mode on / off** - затемнить или вернуть локальный экран руками. Подпись показывает, что произойдёт.
 - **Auto-detect remote sessions** - по умолчанию включено. Overlay следует за удалённой сессией.
 - **Show status indicator** - маленькая плашка "PRIVACY MODE ON" вверху основного монитора. Видна только удалённой стороне. По умолчанию включено.
-- **Start with Windows** - регистрирует задачу планировщика, которая запускает текущий exe при входе в систему.
-- **Settings** - задержки, watchlist, индикатор.
+- **Start with Windows** - регистрирует задачу планировщика, которая запускает этот exe при входе в систему.
+- **Settings** - когда включается privacy mode, задержки и дополнительные программы автоматического режима, плашка, Start with Windows.
 - **About / Exit**.
 
 ### Хоткеи
@@ -112,20 +112,22 @@ cmake --build --preset release
 
 ### Настройки
 
-Всё лежит в `HKCU\Software\privacy_screen`. Резервная копия:
+Настройки лежат в `HKCU\Software\privacy_screen`, кроме Start with Windows: эта настройка и есть задача планировщика. Резервная копия:
 
 ```powershell
 reg export HKCU\Software\privacy_screen backup.reg
 ```
 
-| Параметр | По умолчанию | Что делает |
+| Параметр в Settings | По умолчанию | Что делает |
 |---|---|---|
-| Mode | `Auto-detect` | `Manual`, `Auto-detect remote sessions`, `Always on` |
-| Activate delay | 1500 ms | Сколько сессия должна быть видна детектором до поднятия |
-| Deactivate delay | 1500 ms | Сколько детектор должен молчать до опускания |
-| Arming / Disarming | 300 ms каждый | Длительность коротких анимаций перехода |
-| Show status indicator | on | Плашка вверху экрана для удалённой стороны |
-| Start with Windows | off | Регистрирует задачу планировщика `PrivacyScreen_Autostart` (при входе, с наивысшими правами) |
+| Turn privacy mode on | Automatically during remote sessions | Либо только по `Ctrl + Alt + B` или из меню трея, либо всегда |
+| Turn on after a session starts | 1500 ms | Сколько сессия должна быть видна детектором до поднятия |
+| Turn off after it ends | 1500 ms | Сколько детектор должен молчать до опускания |
+| Also count these programs as remote sessions | Chrome Remote Desktop, Parsec, MeshCentral, VNC | Программы, чей запущенный exe считается удалённой сессией |
+| Show "PRIVACY MODE ON" to the remote viewer | on | Плашка вверху экрана для удалённой стороны |
+| Start with Windows | off | Регистрирует задачу планировщика `Privacy Screen` (при входе, с наивысшими правами) |
+
+Короткие переходы во включение и выключение privacy mode (по 300 ms) меняются только в реестре.
 
 ---
 
@@ -142,7 +144,7 @@ Overlay должен быть виден на физическом монито�
 <summary>Удаление</summary>
 
 1. Правый клик по иконке трея, снять галку **Start with Windows**, если стоит, затем Exit.
-2. Если приложение уже закрыто, а автостарт был включён, выполнить в консоли от администратора: `schtasks /delete /tn PrivacyScreen_Autostart /f`
+2. Если приложение уже закрыто, а автостарт был включён, выполнить в консоли от администратора: `schtasks /delete /tn "Privacy Screen" /f` (`PrivacyScreen_Autostart` для версий до 1.1.0)
 3. Настройки: `reg delete "HKCU\Software\privacy_screen" /f`
 4. Удалить exe.
 
@@ -153,9 +155,8 @@ Overlay должен быть виден на физическом монито�
 
 - **Ввод не блокируется.** Overlay сквозной для кликов - это осознанно, чтобы зависший overlay никого не запирал. Человек за клавиатурой хоста не видит экран, но может продолжать печатать и кликать, влияя на систему.
 - **Это не защита конфиденциальности в строгом смысле.** `WDA_EXCLUDEFROMCAPTURE` - слой приватности, а не контроль конфиденциальности. Тот, у кого на хосте есть права администратора и подходящие kernel-level инструменты захвата, может получить настоящий кадр в обход overlay.
-- **Service-mode установка удалёнок.** Специализированные детекторы AnyDesk / RustDesk / TeamViewer рассчитаны на user-mode установку. Service-mode даёт более высокую базовую линию и может ложно сработать на prompt Accept. Обход: Manual.
-- **Исходящие сессии с хоста.** Если кто-то на стороне хоста сам запускает одну из поддерживаемых удалёнок и подключается к третьей машине, детектор может поднять overlay на хосте. Обход: Manual или сброс хоткеем.
-- **DPI-awareness** диалога Settings не идеальная; на масштабе 150%+ возможно небольшое обрезание, на функционал не влияет.
+- **Service-mode установка удалёнок.** Специализированные детекторы AnyDesk / RustDesk / TeamViewer рассчитаны на user-mode установку. Service-mode даёт более высокую базовую линию и может ложно сработать на prompt Accept. Обход: выключить auto-detect в меню трея.
+- **Исходящие сессии с хоста.** Если кто-то на стороне хоста сам запускает одну из поддерживаемых удалёнок и подключается к третьей машине, детектор может поднять overlay на хосте. Обход: выключить auto-detect или сбросить хоткеем.
 
 Полная модель угроз - [docs/threat-model.md](docs/threat-model.md).
 

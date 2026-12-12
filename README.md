@@ -57,7 +57,7 @@ Each row was validated end-to-end: incoming session started, overlay came up aft
 | TeamViewer | window class `TV_ControlWin` | works |
 | Parsec, MeshCentral, VNC | process name (user-editable list) | in the default watchlist, not personally validated |
 
-Anything else can be added via Settings -> Remote-tool process watchlist.
+Anything else can be added in Settings, under "Also count these programs as remote sessions".
 
 ---
 
@@ -96,8 +96,8 @@ Launch, approve the UAC prompt, done. From the tray icon:
 - **Turn privacy mode on / off** - blank or restore the local display by hand. The label shows which way it goes.
 - **Auto-detect remote sessions** - default on. Overlay follows the remote session.
 - **Show status indicator** - the small "PRIVACY MODE ON" badge at the top of the primary monitor. Visible to the remote side only. Default on.
-- **Start with Windows** - registers a scheduled task that launches the current exe at logon.
-- **Settings** - delays, process watchlist, indicator toggle.
+- **Start with Windows** - registers a scheduled task that starts this exe at sign-in.
+- **Settings** - when privacy mode turns on, the delays and extra programs of automatic mode, the badge, Start with Windows.
 - **About / Exit**.
 
 ### Shortcuts
@@ -110,16 +110,18 @@ Only one chord, and it is hardcoded in current releases. A configurable chord is
 
 ### Settings
 
-All settings live in `HKCU\Software\privacy_screen`. Back up with `reg export HKCU\Software\privacy_screen backup.reg`.
+The settings live in `HKCU\Software\privacy_screen`, except Start with Windows, which is the scheduled task itself. Back up with `reg export HKCU\Software\privacy_screen backup.reg`.
 
-| Name | Default | What it does |
+| Name in Settings | Default | What it does |
 |---|---|---|
-| Mode | `Auto-detect` | `Manual`, `Auto-detect remote sessions`, or `Always on` |
-| Activate delay | 1500 ms | How long a session must be detected before the overlay raises |
-| Deactivate delay | 1500 ms | How long the detector must stay quiet before the overlay lowers |
-| Arming / Disarming | 300 ms each | Length of the short transition animations |
-| Show status indicator | on | The top-center badge for the remote operator |
-| Start with Windows | off | Registers the `PrivacyScreen_Autostart` scheduled task (at logon, highest privileges) |
+| Turn privacy mode on | Automatically during remote sessions | Or only with `Ctrl + Alt + B` or the tray menu, or always |
+| Turn on after a session starts | 1500 ms | How long a session must be detected before the overlay raises |
+| Turn off after it ends | 1500 ms | How long the detector must stay quiet before the overlay lowers |
+| Also count these programs as remote sessions | Chrome Remote Desktop, Parsec, MeshCentral, VNC | Programs whose running exe counts as a remote session |
+| Show "PRIVACY MODE ON" to the remote viewer | on | The top-center badge for the remote operator |
+| Start with Windows | off | Registers the `Privacy Screen` scheduled task (at sign-in, highest privileges) |
+
+The short transitions into and out of privacy mode (300 ms each) can be changed only in the registry.
 
 ---
 
@@ -136,7 +138,7 @@ The overlay is visible on the host monitor and invisible to screen-capture APIs.
 <summary>Uninstall</summary>
 
 1. Right-click the tray icon, untick **Start with Windows** if it is on, then Exit.
-2. If the app is already closed and autostart was on, run from an elevated prompt: `schtasks /delete /tn PrivacyScreen_Autostart /f`
+2. If the app is already closed and autostart was on, run from an elevated prompt: `schtasks /delete /tn "Privacy Screen" /f` (`PrivacyScreen_Autostart` for versions before 1.1.0)
 3. Settings: `reg delete "HKCU\Software\privacy_screen" /f`
 4. Delete the exe.
 
@@ -147,9 +149,8 @@ The overlay is visible on the host monitor and invisible to screen-capture APIs.
 
 - **No input blocking.** The overlay is click-through on purpose. The person at the host keyboard cannot see the screen, but they can still type and click and affect the system.
 - **Not a secure-display solution.** `WDA_EXCLUDEFROMCAPTURE` is a privacy layer, not a confidentiality control. Anyone with administrator rights and the right kernel-level capture tooling on the host can still grab the real frame.
-- **Service-mode installs of the remote tools.** The dedicated AnyDesk / RustDesk / TeamViewer detectors are calibrated for user-mode installs. Service-mode installs run with a higher baseline and can cause a false positive on the Accept prompt. Workaround: switch to Manual mode.
-- **Outgoing sessions from the host.** If someone on the host side launches a supported remote tool to connect out to a third party, the detector may still raise the overlay on the host. Workaround: Manual mode or dismiss with the hotkey.
-- **DPI awareness** of the Settings dialog is not perfect; minor clipping at 150%+ scaling, functionality unaffected.
+- **Service-mode installs of the remote tools.** The dedicated AnyDesk / RustDesk / TeamViewer detectors are calibrated for user-mode installs. Service-mode installs run with a higher baseline and can cause a false positive on the Accept prompt. Workaround: turn auto-detect off in the tray menu.
+- **Outgoing sessions from the host.** If someone on the host side launches a supported remote tool to connect out to a third party, the detector may still raise the overlay on the host. Workaround: turn auto-detect off or dismiss with the hotkey.
 
 Full threat model: [docs/threat-model.md](docs/threat-model.md).
 

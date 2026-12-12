@@ -13,6 +13,8 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - Releases include `privacy_screen.pdb`, the debug symbols that turn such a dump into readable stack traces.
 - `THIRD_PARTY_NOTICES.md` with the licenses of third-party code compiled into the exe. Releases attach it next to the binary.
 - The log also records session lock and unlock, local and remote connections, sleep and resume, sign-out and display changes.
+- If the app crashes or is ended from Task Manager while it has the laptop backlight turned down, its next start turns the backlight back up to where it was, unless it has been turned up since.
+- **Start with Windows** in the Settings window.
 
 ### Changed
 
@@ -25,6 +27,13 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - With privacy mode on, the laptop backlight is restored before sleep and dimmed again after resume and after unlocking, while the overlay stays up.
 - Auto-detect looks at the system every half second and only in auto-detect mode. Manual and always-on modes no longer spend CPU on it, and a remote session turns privacy mode on up to half a second sooner.
 - The tooltip and the notifications name the detected tool without technical detail, as in "RustDesk session" instead of "RustDesk session active (3 rustdesk.exe)". The log keeps the process count or window class.
+- The Settings window is laid out around when privacy mode turns on: automatically during remote sessions, only with `Ctrl + Alt + B` or the tray menu, or always. The delays and the list of extra programs belong to automatic mode and are greyed out in the other two. The arming and disarming times left the window; they are still read from the registry.
+- The Settings window opens on the monitor with the mouse pointer, stays off the taskbar and out of Alt+Tab, and comes to the front when it is opened again. Enter adds a typed program and Delete removes the selected one. A delay out of range or a name that cannot be a program is pointed out on the field.
+- OK in the Settings window applies only what was changed there, so an option switched in the tray menu while the window was open stays as it was switched.
+- The Settings window and the message boxes use the current Windows controls instead of the Windows 95 look.
+- The autostart task is named "Privacy Screen". The first start of this version renames the `PrivacyScreen_Autostart` task of an earlier version.
+- **Start with Windows** shows as on only when the task starts the exe that is running, and is no longer kept in the registry. A copy moved elsewhere shows the option off and leaves the task alone until the option is turned on there; 1.0.4 pointed the task at whichever copy started last.
+- Turning the backlight down and up and changing **Start with Windows** no longer hold up the tray, the hotkey and the overlay while a slow display driver or Task Scheduler answers.
 
 ### Fixed
 
@@ -42,6 +51,8 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - A status badge that could not be created never appeared, and one that was shown stayed put after a change of resolution.
 - A failure to exclude the overlay from screen capture went unnoticed. It is now logged.
 - Hovering over the tray icon showed no tooltip, so the state and the detected tool could not be read there. Version 4 notification icons hide the standard tooltip unless every update asks for it.
+- The Settings window was clipped at 150% scaling and above. It is now built from a dialog template, which Windows scales to the DPI of each monitor.
+- A program added to the list of extra programs without `.exe`, or with its folder or in quotes, never matched a running program. Such a name is now reduced to the exe name as it is added, and one that cannot be a file name is refused.
 
 ### Security
 

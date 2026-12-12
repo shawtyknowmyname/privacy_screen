@@ -24,10 +24,11 @@ Dependencies point one way only: `app` uses `platform`, which uses `core`.
   - `detection/`: the rules that find a remote session in a system snapshot, and when to take one.
   - `session/`, `policy/`: the state machine and the rules that move it.
   - `control/`: `privacy_mode_controller`, which runs the session and brings the ports in line with it.
-  - `presentation/`: every text the user reads, and the views the tray and the notifier take.
+  - `settings/`: `settings_service`, which owns the settings and applies every change, and the rules for the process watchlist.
+  - `presentation/`: the texts of the tray, the notifications and the badge, and the views the tray and the notifier take.
   - `logging/`: the logging interface.
-- `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, tray, hotkey, system snapshot, registry, file log, crash dumps.
-- `src/app/` is the entry point and the composition root, the only place that wires concrete classes together. Resources such as the icon belong here and are passed down.
+- `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, backlight, tray, hotkey, system snapshot, registry, Task Scheduler, settings dialog, background worker, file log, crash dumps.
+- `src/app/` is the entry point and the composition root, the only place that wires concrete classes together. Resources such as the icon belong here and are passed down. A dialog template is the exception: it sits next to its dialog in `platform/` and `app/resource.rc` includes it.
 
 The `layering` test checks the includes: `core` may include only `core/` headers and the standard library, and `platform` may not include `app/` headers.
 
@@ -74,9 +75,9 @@ Log through `core::logging::info`, `warning` and `error` from `core/logging/log.
 - A change in `core/` comes with a unit test in `tests/core/`.
 - Platform code gets a test where it can run unattended. Logic worth testing on its own moves into a pure helper under `src/platform/win/.../detail/` with a test in `tests/platform/`.
 - Tests that need something a CI runner lacks, such as an interactive session, call `GTEST_SKIP()` with the reason.
-- Registry tests use a scratch key under `HKCU\Software\privacy_screen_test` through the test-only constructor, so real settings are never touched.
+- Registry tests hand the class under test a scratch key under `HKCU\Software\privacy_screen_test`, and Task Scheduler tests use task names starting with `privacy_screen_test`, so the real settings and the real autostart task are never touched.
 
-Shared test doubles are header-only and live in `tests/fakes/`: `fake_badge`, `fake_notifier`, `fake_probe`, `fake_screen`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak, and `user_object_hog` exhausts the USER quota so a test can check that a failed window creation is retried.
+Shared test doubles are header-only and live in `tests/fakes/`: `fake_autostart`, `fake_badge`, `fake_notifier`, `fake_probe`, `fake_screen`, `fake_settings_store`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak, and `user_object_hog` exhausts the USER quota so a test can check that a failed window creation is retried.
 
 ## Commits
 
