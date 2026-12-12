@@ -12,12 +12,18 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - A crash writes a minidump next to the log, covering unhandled exceptions and C++ runtime aborts on any thread.
 - Releases include `privacy_screen.pdb`, the debug symbols that turn such a dump into readable stack traces.
 - `THIRD_PARTY_NOTICES.md` with the licenses of third-party code compiled into the exe. Releases attach it next to the binary.
+- The log also records session lock and unlock, local and remote connections, sleep and resume, sign-out and display changes.
 
 ### Changed
 
 - The app shows up as "Privacy Screen" in Task Manager, notification headers and file properties instead of a full one-line description. Dialog and message box titles use the same name.
 - The status badge reads "PRIVACY MODE ON".
 - The exe links the C++ runtime statically and no longer needs the Visual C++ Redistributable on the host.
+
+### Fixed
+
+- The tray icon did not come back after Explorer restarted. The app runs elevated, so Windows dropped Explorer's `TaskbarCreated` broadcast before it reached the app. Had it arrived, the icon would have been added back without its image and menu, because the re-add reused the flags of the last tooltip update.
+- Signing out or shutting down with privacy mode on left the laptop backlight at zero after the session ended. Windows ends the process right after `WM_ENDSESSION` without the usual window teardown, so the brightness was never restored. The app now restores the display and removes its tray icon when the session ends, and exits on its own when Restart Manager closes it for an update.
 
 ### Security
 

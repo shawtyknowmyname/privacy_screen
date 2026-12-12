@@ -12,9 +12,32 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 - **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine, event bus, policy, orchestrator. Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
-- **`app/`** - composition root wires every concrete collaborator, hosts the Win32 message pump and the UIAccess bootstrap.
+- **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
 Dependencies point from `app` to `platform` to `core`, never back. The `layering` test fails when an include crosses that line.
+
+## Host window
+
+`app::host_window` is a hidden top-level window that owns the 100 ms tick timer and passes every message the app reacts to (tick, hotkey, tray, shell, session, power, display) to the composition root through the `host_window::handler` interface. It is not a message-only window because those never receive broadcasts such as `TaskbarCreated`, `WM_ENDSESSION` or `WM_DISPLAYCHANGE`. `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
+
+It derives from `win::message_window`, which stores the object in `GWLP_USERDATA`, routes messages to a virtual `handle_message` and owns the `HWND` through `wil::unique_hwnd`.
+
+### Explorer restarts
+
+Explorer broadcasts `TaskbarCreated` after it starts again, and every tray icon has to be added anew. The process runs elevated and Explorer does not, so the host window lets that message through UIPI with `ChangeWindowMessageFilterEx`. The tray then adds its icon with the full set of flags and the current tooltip.
+
+### OS events
+
+The host window subscribes to session notifications with `WTSRegisterSessionNotification` and passes these messages through `platform/win/system/os_events`, which turns them into `core::system_event` values:
+
+| Message | Events |
+|-|-|
+| `WM_WTSSESSION_CHANGE` | `session_locked`, `session_unlocked`, `console_connected`, `console_disconnected`, `remote_connected`, `remote_disconnected` |
+| `WM_POWERBROADCAST` | `suspending` on `PBT_APMSUSPEND`, `resumed` on `PBT_APMRESUMEAUTOMATIC` only, so one resume is reported once |
+| `WM_ENDSESSION` with `wParam = TRUE` | `session_ending` |
+| `WM_DISPLAYCHANGE` | `display_changed` |
+
+Every event is logged. On `session_ending` the composition root also runs its shutdown path before the message is answered: Windows may terminate the process right after `WM_ENDSESSION` without a `WM_DESTROY`, and a backlight left at zero would outlive the session. The app then closes its window, which is also what Restart Manager expects when it closes the app for an update.
 
 ## Display stack
 
