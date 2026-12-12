@@ -9,17 +9,19 @@
 
 #include <wil/resource.h>
 
+#include <functional>
 #include <string>
 
 namespace privacy_screen::win::indicator {
 
 /// Watermark badge at the top centre of the primary monitor, visible only in the captured frame:
-/// it is neither capture-excluded nor raised into the UIAccess band, so the overlay hides it
-/// locally. WS_POPUP + WS_EX_LAYERED + WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST +
+/// it is not excluded from capture and stays right under the overlay, which hides it locally.
+/// WS_POPUP + WS_EX_LAYERED + WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST +
 /// WS_EX_NOACTIVATE. The text is the window title, which the paint handler reads.
 class status_badge_overlay final : public core::ports::status_indicator {
 public:
-    status_badge_overlay()           = default;
+    /// `overlay_window` returns the window the badge has to stay under, or null if there is none.
+    explicit status_badge_overlay(std::function<HWND()> overlay_window);
     ~status_badge_overlay() override = default;
 
     status_badge_overlay(const status_badge_overlay&)            = delete;
@@ -35,9 +37,10 @@ private:
     void set_text(const std::string& text) noexcept;
     void place() noexcept;
 
-    wil::unique_hwnd window_;
-    std::string      text_;
-    RECT             placed_{};
+    std::function<HWND()> overlay_window_;
+    wil::unique_hwnd      window_;
+    std::string           text_;
+    RECT                  placed_{};
 };
 
 } // namespace privacy_screen::win::indicator

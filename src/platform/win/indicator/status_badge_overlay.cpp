@@ -6,6 +6,8 @@
 #include "platform/win/common/unicode.hpp"
 #include "platform/win/common/window_class.hpp"
 
+#include <utility>
+
 namespace privacy_screen::win::indicator {
 
 namespace {
@@ -138,6 +140,9 @@ bool register_badge_class() noexcept {
 
 } // namespace
 
+status_badge_overlay::status_badge_overlay(std::function<HWND()> overlay_window)
+    : overlay_window_(std::move(overlay_window)) {}
+
 void status_badge_overlay::reconcile(const core::badge_view& view) noexcept {
     if (!view.visible) {
         destroy_badge();
@@ -195,7 +200,11 @@ void status_badge_overlay::place() noexcept {
     if (EqualRect(&bounds, &placed_) != FALSE) {
         return;
     }
-    if (SetWindowPos(window_.get(), HWND_TOPMOST, bounds.left, bounds.top, width_px, height_px,
+    // The badge and the overlay are both topmost windows of this process and share the UIAccess
+    // band. On top of it, the badge would show locally until the overlay is raised again.
+    const HWND overlay      = overlay_window_();
+    const HWND insert_after = overlay != nullptr ? overlay : HWND_TOPMOST;
+    if (SetWindowPos(window_.get(), insert_after, bounds.left, bounds.top, width_px, height_px,
                      SWP_NOACTIVATE | SWP_SHOWWINDOW)
         != FALSE) {
         placed_ = bounds;

@@ -73,7 +73,7 @@ Before sleep the app waits up to 1.5 seconds for the worker, so the machine does
 
 ### Status badge
 
-`status_badge_overlay` is a small layered window at the top centre of the primary monitor reading "PRIVACY MODE ON". It is neither excluded from capture nor in the UIAccess band, so the overlay hides it locally while remote capture shows it. The presenter makes it visible only while the display really is covered and the user has not turned it off. The controller reconciles it on every tick, which retries a failed creation and moves the badge after a resolution change.
+`status_badge_overlay` is a small layered window at the top centre of the primary monitor reading "PRIVACY MODE ON". It is not excluded from capture, so remote capture shows it, and it sits right under the overlay, which hides it locally. Both are topmost windows of the same UIAccess process and share a band, so the badge is placed under the overlay window rather than on top of the band, where it would show locally until the overlay was raised again. The presenter makes it visible only while the display really is covered and the user has not turned it off. The controller reconciles it on every tick, which retries a failed creation and moves the badge after a resolution change.
 
 ## UIAccess bootstrap
 
