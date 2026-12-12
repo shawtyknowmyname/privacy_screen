@@ -6,6 +6,8 @@
 #include "core/logging/log.hpp"
 #include "platform/win/common/unicode.hpp"
 
+#include <windowsx.h>
+
 #include <cstring>
 #include <string>
 
@@ -81,7 +83,7 @@ bool tray_ui_impl::add_icon() noexcept {
     }
     // Focus Assist silently drops balloons on pre-v4 notifications.
     nid_.uVersion = NOTIFYICON_VERSION_4;
-    Shell_NotifyIconW(NIM_SETVERSION, &nid_);
+    version_4_    = Shell_NotifyIconW(NIM_SETVERSION, &nid_) == TRUE;
     return true;
 }
 
@@ -153,10 +155,20 @@ void tray_ui_impl::set_start_with_windows_checked(bool on) noexcept {
     start_with_windows_checked_ = on;
 }
 
-void tray_ui_impl::on_tray_message(LPARAM event) noexcept {
-    const UINT ev = LOWORD(event);
-    if (ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU) {
-        show_context_menu();
+void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
+    const UINT event = LOWORD(lparam);
+    if (version_4_) {
+        // Version 4 sends WM_CONTEXTMENU for a right-click and for the keyboard, next to the raw
+        // mouse messages, so it alone opens the menu. Its anchor is the icon, not the cursor.
+        if (event == WM_CONTEXTMENU) {
+            show_context_menu(POINT{GET_X_LPARAM(wparam), GET_Y_LPARAM(wparam)});
+        }
+        return;
+    }
+    if (event == WM_RBUTTONUP) {
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        show_context_menu(cursor);
     }
 }
 
@@ -206,10 +218,7 @@ bool tray_ui_impl::on_menu_command(UINT command_id) noexcept {
     }
 }
 
-void tray_ui_impl::show_context_menu() noexcept {
-    POINT pt{};
-    GetCursorPos(&pt);
-
+void tray_ui_impl::show_context_menu(POINT anchor) noexcept {
     HMENU menu = CreatePopupMenu();
     if (menu == nullptr) {
         return;
@@ -243,9 +252,12 @@ void tray_ui_impl::show_context_menu() noexcept {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, flag_for(bindings_.quit != nullptr, false), cmd_quit, L"E&xit");
 
+    // A notification icon menu only closes on a click elsewhere if its owner is in the foreground,
+    // and the next menu can vanish as soon as it opens unless a message follows this one.
     SetForegroundWindow(owner_);
-    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, pt.x, pt.y, 0, owner_,
-                   nullptr);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_RIGHTALIGN, anchor.x, anchor.y, 0,
+                   owner_, nullptr);
+    PostMessageW(owner_, WM_NULL, 0, 0);
     DestroyMenu(menu);
 }
 

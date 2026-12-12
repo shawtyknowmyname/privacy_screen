@@ -43,7 +43,7 @@ public:
 
     void on_tick() noexcept override;
     void on_hotkey(std::uint16_t id) noexcept override;
-    void on_tray_message(LPARAM event) noexcept override;
+    void on_tray_message(WPARAM wparam, LPARAM lparam) noexcept override;
     bool on_menu_command(UINT command_id) noexcept override;
 
     /// Re-adds the tray icon after an Explorer `TaskbarCreated` broadcast.
