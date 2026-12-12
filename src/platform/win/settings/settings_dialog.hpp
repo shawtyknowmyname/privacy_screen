@@ -19,7 +19,7 @@ public:
     /// Blocks on a nested message pump until the dialog is dismissed.
     /// Reuses the caller's thread, so it must be called from the
     /// same thread that owns the message loop.
-    [[nodiscard]] static std::optional<core::settings> show(HWND                  owner,
+    [[nodiscard]] static std::optional<core::settings> show(HWND owner, HICON icon,
                                                             const core::settings& initial);
 };
 

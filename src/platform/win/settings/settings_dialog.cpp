@@ -3,7 +3,6 @@
 
 #include "platform/win/settings/settings_dialog.hpp"
 
-#include "app/resource_ids.h"
 #include "product_info.h"
 
 #include <commctrl.h>
@@ -354,19 +353,17 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-bool ensure_class_registered() {
+bool ensure_class_registered(HICON icon) {
     static bool registered = false;
     if (registered) {
         return true;
     }
-    HINSTANCE   inst     = GetModuleHandleW(nullptr);
-    HICON       app_icon = LoadIconW(inst, MAKEINTRESOURCEW(IDI_APPICON));
     WNDCLASSEXW wc{};
     wc.cbSize        = sizeof(wc);
     wc.lpfnWndProc   = &wnd_proc;
-    wc.hInstance     = inst;
-    wc.hIcon         = app_icon;
-    wc.hIconSm       = app_icon;
+    wc.hInstance     = GetModuleHandleW(nullptr);
+    wc.hIcon         = icon;
+    wc.hIconSm       = icon;
     wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
     wc.lpszClassName = class_name;
@@ -380,8 +377,8 @@ bool ensure_class_registered() {
 
 } // namespace
 
-std::optional<settings> settings_dialog::show(HWND owner, const settings& initial) {
-    if (!ensure_class_registered()) {
+std::optional<settings> settings_dialog::show(HWND owner, HICON icon, const settings& initial) {
+    if (!ensure_class_registered(icon)) {
         return std::nullopt;
     }
 

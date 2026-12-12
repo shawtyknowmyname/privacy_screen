@@ -3,7 +3,6 @@
 
 #include "platform/win/tray/tray_ui_impl.hpp"
 
-#include "app/resource_ids.h"
 #include "core/logging/log.hpp"
 
 #include <cstring>
@@ -64,8 +63,9 @@ std::wstring tooltip_for(core::session_state state, std::string_view reason) {
 
 } // namespace
 
-tray_ui_impl::tray_ui_impl(HWND owner)
-    : owner_(owner) {}
+tray_ui_impl::tray_ui_impl(HWND owner, HICON icon)
+    : owner_(owner),
+      icon_(icon) {}
 
 tray_ui_impl::~tray_ui_impl() {
     remove();
@@ -78,10 +78,7 @@ bool tray_ui_impl::install(const bindings& b) {
     nid_.uID              = tray_uid;
     nid_.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid_.uCallbackMessage = wm_tray_icon;
-    nid_.hIcon            = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APPICON));
-    if (nid_.hIcon == nullptr) {
-        nid_.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-    }
+    nid_.hIcon            = icon_;
 
     const auto tip = tooltip_for(core::session_state::idle, {});
     write_tip(nid_, tip);

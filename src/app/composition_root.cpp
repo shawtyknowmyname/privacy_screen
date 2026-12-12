@@ -13,11 +13,12 @@
 
 namespace privacy_screen::app {
 
-composition_root::composition_root(HWND owner)
+composition_root::composition_root(HWND owner, HICON app_icon)
     : owner_(owner),
+      app_icon_(app_icon),
       screen_(&brightness_, &overlay_),
       process_detector_(settings_store_.current().auto_detect.processes),
-      tray_(owner),
+      tray_(owner, app_icon),
       notifier_(&tray_),
       hotkeys_(owner) {
     // Specific detectors go first so that `last_evidence` names the tool rather than a generic
@@ -99,7 +100,7 @@ bool composition_root::bootstrap() {
     };
     b.open_settings = [this]() {
         const auto before = settings_store_.current();
-        auto       result = win::settings::settings_dialog::show(owner_, before);
+        auto       result = win::settings::settings_dialog::show(owner_, app_icon_, before);
         if (!result.has_value()) {
             return;
         }
