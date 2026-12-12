@@ -55,6 +55,9 @@ composition_root::composition_root(HWND owner, HICON app_icon, win::background_w
                settings_store_.current()) {}
 
 void composition_root::bootstrap() {
+    // Queued first, so it runs before privacy mode can dim the backlight again.
+    backlight_.recover_from_unclean_exit();
+
     auto initial = privacy_.current_settings();
     // The scheduled task decides whether the app starts with Windows; the registry holds a copy
     // that a failed save can leave stale.

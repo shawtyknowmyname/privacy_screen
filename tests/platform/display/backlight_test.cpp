@@ -3,6 +3,8 @@
 
 #include "platform/win/display/backlight.hpp"
 
+#include <windows.h>
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -54,16 +56,51 @@ private:
     std::shared_ptr<panel_state> state_;
 };
 
+// Kept apart from HKCU\Software\privacy_screen, so the suite never touches a real user's record.
+constexpr wchar_t recovery_key[]   = L"Software\\privacy_screen_test\\backlight_test";
+constexpr wchar_t recovery_value[] = L"BacklightLevel";
+
+// Removes the scratch key when the test starts and when it ends.
+struct scratch_key {
+    scratch_key() noexcept {
+        RegDeleteTreeW(HKEY_CURRENT_USER, recovery_key);
+    }
+    scratch_key(const scratch_key&)            = delete;
+    scratch_key& operator=(const scratch_key&) = delete;
+    ~scratch_key() {
+        RegDeleteTreeW(HKEY_CURRENT_USER, recovery_key);
+    }
+};
+
+std::optional<DWORD> recorded_level() {
+    DWORD value = 0;
+    DWORD size  = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER, recovery_key, recovery_value, RRF_RT_REG_DWORD, nullptr,
+                     &value, &size)
+        != ERROR_SUCCESS) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// What an earlier run leaves behind when it ends while the backlight is dimmed.
+void record_level(DWORD level) {
+    ASSERT_EQ(RegSetKeyValueW(HKEY_CURRENT_USER, recovery_key, recovery_value, REG_DWORD, &level,
+                              sizeof(level)),
+              ERROR_SUCCESS);
+}
+
 class backlight_test : public testing::Test {
 protected:
     backlight_test()
         : worker_(std::move(*background_worker::start({}))),
-          light_(*worker_, std::make_unique<fake_panel>(panel_)) {}
+          light_(*worker_, std::make_unique<fake_panel>(panel_), recovery_key) {}
 
     void settle() {
         ASSERT_TRUE(worker_->wait_idle(5s));
     }
 
+    scratch_key                        scratch_;
     std::shared_ptr<panel_state>       panel_ = std::make_shared<panel_state>();
     std::unique_ptr<background_worker> worker_;
     backlight                          light_;
@@ -144,4 +181,57 @@ TEST_F(backlight_test, returns_before_a_slow_panel_answers) {
     answer.set_value();
     settle();
     EXPECT_EQ(panel_->levels_set, (std::vector<std::uint8_t>{0}));
+}
+
+TEST_F(backlight_test, keeps_a_record_of_the_level_only_while_dimmed) {
+    light_.dim();
+    settle();
+    EXPECT_EQ(recorded_level(), 70U);
+
+    light_.restore();
+    settle();
+    EXPECT_EQ(recorded_level(), std::nullopt);
+}
+
+TEST_F(backlight_test, restores_a_backlight_an_earlier_run_left_dark) {
+    record_level(65);
+    panel_->level = 0;
+
+    light_.recover_from_unclean_exit();
+    settle();
+
+    EXPECT_EQ(panel_->levels_set, (std::vector<std::uint8_t>{65}));
+    EXPECT_EQ(recorded_level(), std::nullopt);
+}
+
+TEST_F(backlight_test, keeps_a_level_raised_since_the_earlier_run) {
+    record_level(65);
+    panel_->level = 30;
+
+    light_.recover_from_unclean_exit();
+    settle();
+
+    EXPECT_TRUE(panel_->levels_set.empty());
+    EXPECT_EQ(recorded_level(), std::nullopt);
+}
+
+// A closed lid with an external monitor hides the panel; the record waits for a start that sees it.
+TEST_F(backlight_test, keeps_the_record_while_the_panel_cannot_be_read) {
+    record_level(65);
+    panel_->level.reset();
+
+    light_.recover_from_unclean_exit();
+    settle();
+
+    EXPECT_TRUE(panel_->levels_set.empty());
+    EXPECT_EQ(recorded_level(), 65U);
+}
+
+TEST_F(backlight_test, recovery_without_a_record_changes_nothing) {
+    panel_->level = 0;
+
+    light_.recover_from_unclean_exit();
+    settle();
+
+    EXPECT_TRUE(panel_->levels_set.empty());
 }
