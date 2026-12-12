@@ -49,6 +49,9 @@ public:
     /// Re-adds the tray icon after an Explorer `TaskbarCreated` broadcast.
     void on_taskbar_created() noexcept override;
 
+    /// Records the event in the log.
+    void on_system_event(core::system_event event) noexcept override;
+
     /// Restores the display, unregisters the hotkey and removes the tray icon. Safe to call more
     /// than once.
     void on_shutdown() noexcept override;

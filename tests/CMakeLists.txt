@@ -16,6 +16,7 @@ add_executable(privacy_screen_tests
     platform/remote/rdp_session_detector_test.cpp
     platform/remote/rustdesk_state_decider_test.cpp
     platform/settings/registry_settings_store_test.cpp
+    platform/system/os_events_test.cpp
 )
 
 target_include_directories(privacy_screen_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
