@@ -184,9 +184,9 @@ What may go on the process watchlist is decided in `core/settings/watchlist`: an
 
 `logon_task_autostart` implements the `autostart` port with a scheduled task named "Privacy Screen", registered through the Task Scheduler API (`ITaskService`). The definition is passed as XML in memory, so no file that a non-elevated process could swap is involved in creating a task that runs with highest privileges. The task starts the exe at the user's sign-in, for that user only, with highest privileges, without battery conditions or a time limit and at normal priority.
 
-The app counts as starting with Windows only when the task starts the exe that is running. A copy moved elsewhere reads as off, and the task keeps starting the old path until the option is turned on from the new copy.
+The app counts as starting with Windows only when the task starts the exe that is running. Another copy keeps the task as long as its file exists, so a copy run once from a download folder does not take over; it reads as off until the option is turned on there. When the file the task starts is gone, because that copy was moved or deleted, the next start points the task at the running exe. A file that cannot be checked, for example on a network share that is down, does not count as gone.
 
-Versions before 1.1.0 named the task `PrivacyScreen_Autostart`. At startup the app deletes such a task. Unless a "Privacy Screen" task exists already, it first registers one with this version's settings that starts the same program.
+Versions before 1.1.0 named the task `PrivacyScreen_Autostart`. At startup the app deletes such a task. Unless a "Privacy Screen" task exists already, it first registers one with this version's settings that starts the same program, which the rule above then applies to.
 
 Task Scheduler calls can take long, so they run on the background worker and the answer comes back on the main thread.
 

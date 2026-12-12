@@ -21,8 +21,9 @@ struct autostart_task_names {
 };
 
 /// Starts the app when the user signs in, through a scheduled task that runs it with highest
-/// privileges. The app counts as starting with Windows only when the task starts this very exe, so
-/// a copy moved elsewhere reads as off until it is turned on again.
+/// privileges. The app counts as starting with Windows only when the task starts this very exe.
+/// Another copy that still exists keeps the task until the option is turned on here, so a copy run
+/// once from elsewhere does not take over.
 ///
 /// Task Scheduler is driven on the background worker, so these calls return at once; the answer
 /// comes back on the owner's thread. Call on the owner's thread.
@@ -38,9 +39,11 @@ public:
     logon_task_autostart& operator=(logon_task_autostart&&)      = delete;
     ~logon_task_autostart() override                             = default;
 
-    /// Moves a task that an earlier version registered under the old name to the current one, with
-    /// the settings this version gives it. The task keeps the program it starts.
-    void migrate_legacy_task() noexcept;
+    /// Brings the task in line with this exe; call once at startup. A task that an earlier version
+    /// registered under the old name moves to the current one, with the settings this version gives
+    /// it and the program it started. A task whose program is gone, because that copy was moved or
+    /// deleted, then starts this exe instead.
+    void update_task() noexcept;
 
     [[nodiscard]] bool query(result_handler done) noexcept override;
 

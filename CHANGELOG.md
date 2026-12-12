@@ -32,7 +32,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - OK in the Settings window applies only what was changed there, so an option switched in the tray menu while the window was open stays as it was switched.
 - The Settings window and the message boxes use the current Windows controls instead of the Windows 95 look.
 - The autostart task is named "Privacy Screen". The first start of this version renames the `PrivacyScreen_Autostart` task of an earlier version.
-- **Start with Windows** shows as on only when the task starts the exe that is running, and is no longer kept in the registry. A copy moved elsewhere shows the option off and leaves the task alone until the option is turned on there; 1.0.4 pointed the task at whichever copy started last.
+- **Start with Windows** shows as on only when the task starts the exe that is running, and is no longer kept in the registry. A start points the task at the running exe only when the file the task starts is gone, so a moved install keeps starting with Windows while a second copy, run once from elsewhere, leaves the task alone until the option is turned on there. 1.0.4 pointed the task at whichever copy started last.
 - Turning the backlight down and up and changing **Start with Windows** no longer hold up the tray, the hotkey and the overlay while a slow display driver or Task Scheduler answers.
 
 ### Fixed
