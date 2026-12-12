@@ -39,6 +39,32 @@ void privacy_mode_controller::toggle(trigger source, time_point now) noexcept {
     sync();
 }
 
+void privacy_mode_controller::on_system_event(system_event event) noexcept {
+    switch (event) {
+        case system_event::suspending:
+            suspended_ = true;
+            break;
+        case system_event::resumed:
+        case system_event::session_unlocked:
+            suspended_ = false;
+            if (deps_.screen != nullptr) {
+                deps_.screen->invalidate();
+            }
+            break;
+        case system_event::display_changed:
+            // Resizes the overlay and moves the badge now rather than on the next tick.
+            break;
+        case system_event::session_locked:
+        case system_event::console_connected:
+        case system_event::console_disconnected:
+        case system_event::remote_connected:
+        case system_event::remote_disconnected:
+        case system_event::session_ending:
+            return;
+    }
+    sync();
+}
+
 void privacy_mode_controller::update_settings(const settings& updated, time_point now) noexcept {
     session_.update_settings(updated, now);
     sync();
@@ -72,7 +98,7 @@ void privacy_mode_controller::sync_display() noexcept {
         return;
     }
     const bool blank  = session_.wants_blank();
-    const auto report = deps_.screen->reconcile({.covered = blank, .dimmed = blank});
+    const auto report = deps_.screen->reconcile({.covered = blank, .dimmed = blank && !suspended_});
     if (exposed_to_capture(report) && !exposed_to_capture(display_)) {
         logging::warning("The overlay could not be excluded from capture, so the remote side sees "
                          "a black screen");

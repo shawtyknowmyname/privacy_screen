@@ -23,6 +23,10 @@ public:
     /// messages, leaves the display at its own target; the outer call may then overshoot, and the
     /// next call corrects it.
     virtual display_report reconcile(const display_target& target) noexcept = 0;
+
+    /// Something other than this controller may have brightened a dimmed backlight, such as the
+    /// firmware on resume or the user on the lock screen; the next reconcile dims it again.
+    virtual void invalidate() noexcept = 0;
 };
 
 } // namespace privacy_screen::core::ports

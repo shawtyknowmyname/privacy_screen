@@ -141,14 +141,17 @@ void composition_root::on_taskbar_created() noexcept {
 
 void composition_root::on_system_event(core::system_event event) noexcept {
     core::logging::info("System event: {}", core::to_string(event));
-    if (event != core::system_event::session_ending) {
+    if (event == core::system_event::session_ending) {
+        // Windows may terminate the process as soon as the message is answered, without a
+        // `WM_DESTROY`, and a dimmed backlight would outlive the session. Restart Manager sends the
+        // same message when it closes the app for an update and expects it to exit.
+        on_shutdown();
+        PostMessageW(owner_, WM_CLOSE, 0, 0);
         return;
     }
-    // Windows may terminate the process as soon as the message is answered, without a
-    // `WM_DESTROY`, and a dimmed backlight would outlive the session. Restart Manager sends the
-    // same message when it closes the app for an update and expects it to exit.
-    on_shutdown();
-    PostMessageW(owner_, WM_CLOSE, 0, 0);
+    if (booted_) {
+        privacy_.on_system_event(event);
+    }
 }
 
 void composition_root::on_shutdown() noexcept {

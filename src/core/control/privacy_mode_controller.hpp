@@ -6,6 +6,7 @@
 #include "core/domain/display.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/settings.hpp"
+#include "core/domain/system_event.hpp"
 #include "core/domain/trigger.hpp"
 #include "core/ports/notifier.hpp"
 #include "core/ports/remote_session_detector.hpp"
@@ -57,6 +58,10 @@ public:
     /// call on this object is still running further up the stack.
     void panic() noexcept;
 
+    /// Reacts to a change of the session, the power state or the display layout. `session_ending`
+    /// is left to the caller, which shuts down with `panic()`.
+    void on_system_event(system_event event) noexcept;
+
     /// Replaces the live configuration. The policy sees it on the next tick, the tray menu at once.
     void update_settings(const settings& updated, time_point now) noexcept;
 
@@ -81,6 +86,10 @@ private:
     // What the screen controller reported last; the user is told privacy mode is on only once it
     // says the display is covered.
     display_report display_;
+
+    // Between `suspending` and `resumed`, while the backlight is restored so that the machine does
+    // not wake to a dark screen, or stay dark if the app never resumes.
+    bool suspended_ = false;
 
     presentation::privacy_status presented_status_ = presentation::privacy_status::off;
     std::optional<tray_view>     rendered_tray_;

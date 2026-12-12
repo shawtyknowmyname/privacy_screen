@@ -43,7 +43,15 @@ The host window subscribes to session notifications with `WTSRegisterSessionNoti
 | `WM_ENDSESSION` with `wParam = TRUE` | `session_ending` |
 | `WM_DISPLAYCHANGE` | `display_changed` |
 
-Every event is logged. On `session_ending` the composition root also runs its shutdown path before the message is answered: Windows may terminate the process right after `WM_ENDSESSION` without a `WM_DESTROY`, and a backlight left at zero would outlive the session. The app then closes its window, which is also what Restart Manager expects when it closes the app for an update.
+Every event is logged, and `privacy_mode_controller` reacts to those that affect the display:
+
+| Event | Reaction |
+|-|-|
+| `suspending` | The backlight is restored and the overlay stays, so the machine does not wake to a dark screen or stay dark if the app does not come back |
+| `resumed`, `session_unlocked` | A dimmed backlight is dimmed again, since the firmware on resume and the user on the lock screen can change it |
+| `display_changed` | The overlay and the badge are reconciled at once instead of on the next tick |
+
+On `session_ending` the composition root runs its shutdown path before the message is answered: Windows may terminate the process right after `WM_ENDSESSION` without a `WM_DESTROY`, and a backlight left at zero would outlive the session. The app then closes its window, which is also what Restart Manager expects when it closes the app for an update.
 
 ## Display stack
 

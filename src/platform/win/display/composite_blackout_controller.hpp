@@ -20,6 +20,7 @@ public:
                                   overlay_blackout_controller* overlay);
 
     core::display_report reconcile(const core::display_target& target) noexcept override;
+    void                 invalidate() noexcept override;
 
 private:
     void set_backlight(bool dimmed) noexcept;

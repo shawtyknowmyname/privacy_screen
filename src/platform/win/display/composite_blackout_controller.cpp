@@ -43,6 +43,14 @@ composite_blackout_controller::reconcile(const core::display_target& target) noe
     return report;
 }
 
+void composite_blackout_controller::invalidate() noexcept {
+    // Only a backlight this controller dimmed is in doubt. Forgetting one it never touched would
+    // make the next reconcile restore a saved level over the brightness the user chose.
+    if (backlight_dimmed_ == true) {
+        backlight_dimmed_.reset();
+    }
+}
+
 void composite_blackout_controller::set_backlight(bool dimmed) noexcept {
     if (brightness_ == nullptr || backlight_dimmed_ == dimmed) {
         return;
