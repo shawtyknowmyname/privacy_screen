@@ -19,12 +19,11 @@ namespace logging = privacy_screen::core::logging;
 namespace {
 
 struct harness {
-    fakes::fake_screen               screen;
-    fakes::fake_notifier             notifier;
-    ps::event_bus                    events;
-    ps::blackout_session             session{ps::blackout_session::dependencies{
-                                                 .screen = &screen, .notifier = &notifier, .events = &events},
-                                 ps::settings{}};
+    fakes::fake_screen   screen;
+    fakes::fake_notifier notifier;
+    ps::blackout_session session{
+        ps::blackout_session::dependencies{.screen = &screen, .notifier = &notifier},
+        ps::settings{}};
     ps::blackout_session::time_point now{};
 
     // Each step outlasts the arming and disarming windows.
@@ -34,13 +33,37 @@ struct harness {
     }
 
     void activate() {
-        session.request_activate(ps::trigger::hotkey);
-        tick();
+        session.request_activate(ps::trigger::hotkey, now);
         tick();
     }
 };
 
 } // namespace
+
+TEST(blackout_session, applies_a_request_before_returning) {
+    harness h;
+    h.session.request_activate(ps::trigger::hotkey, h.now);
+
+    EXPECT_EQ(h.session.current_state(), ps::session_state::arming);
+}
+
+// Restoring the brightness pumps messages, so a request can arrive while a transition is half
+// applied. It has to wait for that transition instead of interleaving with it.
+TEST(blackout_session, applies_a_nested_request_after_the_current_transition) {
+    const fakes::scoped_recording_log log;
+    harness                           h;
+    h.screen.while_blanking = [&h] {
+        h.session.request_deactivate(ps::trigger::hotkey, h.now);
+        EXPECT_EQ(h.session.current_state(), ps::session_state::active);
+    };
+    h.activate();
+
+    EXPECT_EQ(h.session.current_state(), ps::session_state::disarming);
+    const auto records = log.records();
+    ASSERT_EQ(records.size(), 3U);
+    EXPECT_EQ(records[1].message, "State arming -> active (hotkey)");
+    EXPECT_EQ(records[2].message, "State active -> disarming (hotkey)");
+}
 
 TEST(blackout_session, announces_active_when_the_display_blanks) {
     harness h;
@@ -86,7 +109,7 @@ TEST(blackout_session, deactivating_drops_a_pending_blank) {
     h.screen.blank_succeeds = false;
     h.activate();
 
-    h.session.request_deactivate(ps::trigger::hotkey);
+    h.session.request_deactivate(ps::trigger::hotkey, h.now);
     h.tick();
     h.screen.blanked = true;
     h.tick();

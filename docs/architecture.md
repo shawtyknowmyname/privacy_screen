@@ -10,7 +10,7 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine, event bus, policy, orchestrator. Unit-tested against fakes.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine, policy, orchestrator. Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
@@ -133,7 +133,7 @@ Supported settings: mode, auto_detect (activate / deactivate delays + the watchl
 |-|-|
 | Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, detector poll, config I/O |
 
-`event_bus` is a mutex-guarded queue, used today only by the main thread with itself.
+Requests from the hotkey and the tray are applied as soon as they arrive. The session keeps a small queue for the one case where an event arrives while another is being applied: restoring the brightness is a COM call that pumps messages, so a tick or a request can run inside it. That event waits in the queue and runs once the current one is done.
 
 ## Singleton
 

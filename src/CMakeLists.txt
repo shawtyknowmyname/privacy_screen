@@ -1,7 +1,6 @@
 # Domain and session logic. Must stay free of Windows headers so it can be
 # tested without a desktop session; the `layering` test enforces it.
 add_library(privacy_screen_core STATIC
-    core/events/event_bus.cpp
     core/logging/log.cpp
     core/policy/blackout_policy.cpp
     core/session/blackout_session.cpp

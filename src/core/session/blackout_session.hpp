@@ -6,7 +6,6 @@
 #include "core/domain/session_event.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/settings.hpp"
-#include "core/events/event_bus.hpp"
 #include "core/policy/blackout_policy.hpp"
 #include "core/ports/notifier.hpp"
 #include "core/ports/remote_session_detector.hpp"
@@ -15,6 +14,7 @@
 #include "core/ports/tray_ui.hpp"
 #include "core/session/session_state_machine.hpp"
 
+#include <deque>
 #include <optional>
 #include <string>
 
@@ -33,7 +33,6 @@ public:
         ports::notifier*                notifier  = nullptr;
         ports::tray_ui*                 tray      = nullptr;
         ports::status_indicator*        indicator = nullptr;
-        event_bus*                      events    = nullptr;
     };
 
     using clock      = blackout_policy::clock;
@@ -47,14 +46,17 @@ public:
     blackout_session& operator=(blackout_session&&)      = delete;
     ~blackout_session()                                  = default;
 
-    /// Advances the timers, evaluates the policy, drains the event queue and applies the resulting
-    /// transitions. `now` is a parameter so that tests control time.
+    /// Advances the timers, evaluates the policy and applies the resulting transitions. `now` is a
+    /// parameter here and in the requests so that tests control time.
     void tick(time_point now) noexcept;
 
-    void request_activate(trigger t) noexcept;
-    void request_deactivate(trigger t) noexcept;
+    /// Applied before returning, unless the session is already applying an earlier event further up
+    /// the stack; then it runs right after that one.
+    void request_activate(trigger t, time_point now) noexcept;
+    void request_deactivate(trigger t, time_point now) noexcept;
 
-    /// Restores the display synchronously and resets the state machine to idle.
+    /// Restores the display synchronously, drops pending events and resets the state machine to
+    /// idle.
     void panic() noexcept;
 
     /// Replaces live configuration; takes effect on the next `tick`.
@@ -65,6 +67,8 @@ public:
     }
 
 private:
+    void enqueue(session_event event) noexcept;
+    void apply_pending(time_point now) noexcept;
     void dispatch_effects(transition_effects fx) noexcept;
     void confirm_pending_blank() noexcept;
 
@@ -72,6 +76,11 @@ private:
     settings              settings_;
     session_state_machine machine_;
     blackout_policy       policy_;
+
+    // Restoring the brightness is a COM call that pumps messages, so a tick or a request can arrive
+    // while an event is being applied. It waits here and runs once that event is done.
+    std::deque<session_event> pending_;
+    bool                      applying_ = false;
 
     // Cleared in `tick()` as soon as the owning state is left, so that a cancelled arming does not
     // leak into a later cycle.
