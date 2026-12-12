@@ -91,7 +91,7 @@ Same as [First launch](#first-launch) above: copy the exe to its final location,
 
 ## Portable use
 
-The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `Privacy Screen` scheduled task (autostart). To move the install, copy the exe to the new location, start it from there and turn **Start with Windows** on, so the task points at the new path.
+The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `Privacy Screen` scheduled task (autostart). To move the install, move the exe and start it from the new location: with the old file gone, that start points the task at the new path. A copy started while the old exe is still in place leaves the task alone until **Start with Windows** is turned on from it.
 
 ## Troubleshooting
 

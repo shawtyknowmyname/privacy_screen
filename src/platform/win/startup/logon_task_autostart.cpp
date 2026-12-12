@@ -22,6 +22,16 @@ bool same_path(std::wstring_view left, std::wstring_view right) noexcept {
            == CSTR_EQUAL;
 }
 
+// Only a file that is not there counts. One that cannot be checked, for example on a network share
+// that is down, may come back, and its copy keeps the task.
+bool is_gone(const std::wstring& path) noexcept {
+    if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        return false;
+    }
+    const DWORD error = GetLastError();
+    return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+}
+
 } // namespace
 
 // Used only by jobs on the worker, which run one at a time.
@@ -60,6 +70,27 @@ struct logon_task_autostart::task {
         if (remove_legacy()) {
             core::logging::info("Replaced the autostart task of an earlier version");
         }
+    }
+
+    void take_over_orphaned_task() noexcept {
+        if (program.empty()) {
+            return;
+        }
+        const auto current = tasks->program(names.current);
+        if (!current) {
+            core::logging::warning("The autostart task could not be read ({})",
+                                   hresult_text{current.error()});
+            return;
+        }
+        if (!*current || same_path(**current, program) || !is_gone(**current)) {
+            return;
+        }
+        if (const auto registered = tasks->register_task(names.current, program); !registered) {
+            core::logging::warning("The autostart task could not be pointed at this copy ({})",
+                                   hresult_text{registered.error()});
+            return;
+        }
+        core::logging::info("Start with Windows now starts this copy; the one it started is gone");
     }
 
     std::optional<bool> query() noexcept {
@@ -138,18 +169,19 @@ logon_task_autostart::logon_task_autostart(background_worker&           worker,
     : worker_(worker),
       task_(std::make_shared<task>(std::move(tasks), std::move(program), std::move(names))) {}
 
-void logon_task_autostart::migrate_legacy_task() noexcept {
+void logon_task_autostart::update_task() noexcept {
     bool queued = false;
     try {
         queued = worker_.post([target = task_]() noexcept {
             target->migrate();
+            target->take_over_orphaned_task();
             return background_worker::completion{};
         });
     } catch (const std::bad_alloc&) {
         queued = false;
     }
     if (!queued) {
-        core::logging::error("The autostart task of an earlier version could not be checked");
+        core::logging::error("The autostart task could not be checked at startup");
     }
 }
 

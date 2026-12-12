@@ -71,8 +71,8 @@ void composition_root::bootstrap() {
     // Queued first, so it runs before privacy mode can dim the backlight again.
     backlight_.recover_from_unclean_exit();
 
-    // Queued before the query, so that the answer counts a task moved from the old name.
-    autostart_.migrate_legacy_task();
+    // Queued before the query, so that the answer counts a task this start moved or took over.
+    autostart_.update_task();
     settings_.refresh_start_with_windows();
 
     // A failure only delays the icon, which matters when the app starts at sign-in before the

@@ -84,9 +84,11 @@ A "Setting not saved" or "Settings not saved" notification appears when the regi
 
 Fix the underlying write failure. Changes made in Settings still apply for the current session.
 
-## Start with Windows is off after moving the exe
+## Start with Windows is off in another copy of the exe
 
-**Start with Windows** reads as on only when the scheduled task starts the exe that is running. After the exe is moved or renamed, the option shows off and the task still starts the old path. Turn it on from the copy you want to keep, and the task starts that one.
+**Start with Windows** reads as on only when the scheduled task starts the exe that is running. A second copy, started from another folder while the first one is still there, shows the option off, and the task keeps starting the first copy. Turn the option on from the copy you want to start with Windows.
+
+An exe that was moved or renamed needs nothing: once the file the task starts is gone, the next start of the app points the task at itself.
 
 ## Start with Windows does not change
 
