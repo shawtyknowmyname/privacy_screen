@@ -6,6 +6,7 @@
 #include "app/composition_root.hpp"
 #include "app/resource_ids.h"
 #include "app/uiaccess_bootstrap.hpp"
+#include "product_info.h"
 
 #include <windows.h>
 
@@ -109,10 +110,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
         MessageBoxW(nullptr,
-                    L"privacy_screen is already running.\n\n"
+                    PRIVACY_SCREEN_DISPLAY_NAME_W L" is already running.\n\n"
                     L"Check the system tray for its icon. If the icon is missing, open Task "
-                    L"Manager and end the privacy_screen.exe process, then start again.",
-                    L"privacy_screen",
+                    L"Manager, end the " PRIVACY_SCREEN_DISPLAY_NAME_W L" process, then start "
+                    L"again.",
+                    PRIVACY_SCREEN_DISPLAY_NAME_W,
                     MB_OK | MB_ICONINFORMATION);
         CloseHandle(instance_mutex);
         return 0;

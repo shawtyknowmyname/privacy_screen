@@ -4,6 +4,13 @@ All notable changes to `privacy_screen` are documented here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Semantic versioning: 1.0.0 is the first public release.
 
+## [Unreleased]
+
+### Changed
+
+- The app shows up as "Privacy Screen" in Task Manager, notification headers and file properties instead of a full one-line description. Dialog and message box titles use the same name.
+- The status badge reads "PRIVACY MODE ON".
+
 ## [1.0.3] - 2026-12-12
 
 Patch release.

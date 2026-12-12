@@ -95,7 +95,7 @@ Launch, approve the UAC prompt, done. From the tray icon:
 
 - **Activate now** - raise or lower the overlay manually.
 - **Auto-detect remote sessions** - default on. Overlay follows the remote session.
-- **Show status indicator** - the small "PRIVACY SCREEN ACTIVE" badge at the top of the primary monitor. Visible to the remote side only. Default on.
+- **Show status indicator** - the small "PRIVACY MODE ON" badge at the top of the primary monitor. Visible to the remote side only. Default on.
 - **Start with Windows** - registers a scheduled task that launches the current exe at logon.
 - **Settings** - delays, process watchlist, indicator toggle.
 - **About / Exit**.
@@ -127,7 +127,7 @@ All settings live in `HKCU\Software\privacy_screen`. Back up with `reg export HK
 
 The overlay is visible on the host monitor and invisible to screen-capture APIs. To confirm both sides of that, after activating the overlay on the host:
 
-- Open a remote-desktop session to the host (from your own machine, with your usual tool). The remote view shows the real desktop and the "PRIVACY SCREEN ACTIVE" badge at the top of the screen; the host's physical monitor is black.
+- Open a remote-desktop session to the host (from your own machine, with your usual tool). The remote view shows the real desktop and the "PRIVACY MODE ON" badge at the top of the screen; the host's physical monitor is black.
 - Directly on the host: run `Win + Shift + S` and snip the whole screen. The snip shows the real desktop; the black overlay is not in the image. OBS with a Display Capture source shows the same thing. This confirms the overlay is correctly excluded from capture APIs.
 
 ---
