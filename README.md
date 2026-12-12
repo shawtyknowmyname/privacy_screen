@@ -160,7 +160,7 @@ Full threat model: [docs/threat-model.md](docs/threat-model.md).
 ## Documentation
 
 - [docs/install.md](docs/install.md) - build-from-source walkthrough
-- [docs/architecture.md](docs/architecture.md) - how the overlay, detectors, policy and state machine fit together
+- [docs/architecture.md](docs/architecture.md) - how the overlay, detection, policy and state machine fit together
 - [docs/threat-model.md](docs/threat-model.md) - what the tool protects against and what it does not
 - [docs/tested.md](docs/tested.md) - full remote-tool compatibility matrix
 - [docs/troubleshooting.md](docs/troubleshooting.md) - SmartScreen, hotkey conflict, overlay stuck

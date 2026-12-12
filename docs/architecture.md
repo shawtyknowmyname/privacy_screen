@@ -6,12 +6,12 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Runtime binary
 
-`privacy_screen.exe` - single primary process on the host. Tray UI, hotkey, state machine, detector, overlay, brightness controller, notifier, status indicator. No watchdog, no CLI, no IPC.
+`privacy_screen.exe` - single primary process on the host. Tray UI, hotkey, state machine, detection, overlay, brightness controller, notifier, status indicator. No watchdog, no CLI, no IPC.
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), the controller that runs them against the ports (`control/`), and every text the user reads (`presentation/`). Unit-tested against fakes.
-- **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), the rules that find a remote session (`detection/`), the controller that runs them against the ports (`control/`), and every text the user reads (`presentation/`). Unit-tested against fakes.
+- **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
 Dependencies point from `app` to `platform` to `core`, never back. The `layering` test fails when an include crosses that line.
@@ -77,22 +77,31 @@ The overlay has to render above Alt+Tab, Win+Tab and the Start Menu. The window 
 
 The technique is a known AV-heuristic trip - see [`threat-model.md`](threat-model.md).
 
-## Detectors
+## Detection
 
-Four detectors feed a `composite_detector`:
+In auto-detect mode, every 500 ms, `privacy_mode_controller` takes one `system_snapshot` of the user's session through the `system_probe` port and runs the rules in `core/detection` over it. No other mode acts on the verdict, so no other mode takes snapshots. The auto-detect delays are 1.5 s by default, so the interval adds little to how fast privacy mode reacts.
 
-| Detector | Signal |
+`win::system::system_probe_impl` builds the snapshot from three sources:
+
+- the processes of the session, from `WTSEnumerateProcessesExW`, which filters by session itself, so another user's remote tool on a fast-user-switching or Remote Desktop machine cannot trigger the overlay;
+- the top-level windows of the desktop, hidden ones included, with their owner and class, from `EnumWindows`; `GetClassNameW` sends no message, so a hung window cannot stall the walk;
+- `SM_REMOTESESSION`, which tells whether the session itself is a Remote Desktop one.
+
+If either enumeration fails, the verdict is unknown rather than "no remote session", so a hiccup cannot end an auto-detected session.
+
+The rules run in this order, and the first that finds a session decides:
+
+| Rule | Signal |
 |-|-|
-| `anydesk_session_detector` | top-level window with class prefix `ad_watermark` owned by `anydesk.exe` in the caller's session |
-| `rustdesk_session_detector` | count of `rustdesk.exe` processes in the caller's session crosses an active-session threshold (idle=1, prompt=2, active=3+) |
-| `teamviewer_session_detector` | top-level window with class `TV_ControlWin` owned by `TeamViewer.exe` / `TeamViewer_Desktop.exe` in the caller's session |
-| `process_detector` | any `.exe` basename from the configured watchlist is running in the caller's session |
+| Remote Desktop | the session is remote |
+| AnyDesk | a window of `anydesk.exe` whose class starts with `ad_watermark`, without regard to case; the suffix changes with every session, and the `ad_win` windows of the accept prompt do not match |
+| RustDesk | three or more `rustdesk.exe` processes: one while idle, two while it asks to accept, three during a session |
+| TeamViewer | a window of `TeamViewer.exe` or `TeamViewer_Desktop.exe` whose class is exactly `TV_ControlWin`, the control panel shown only during a session |
+| Watchlist | a process whose name is on the watchlist in the settings, without regard to case |
 
-All four filter by Windows session (`ProcessIdToSessionId`) so another logged-in user's remote tool cannot trigger the overlay on a fast-user-switching or RDP machine. Transient enumeration failures (Toolhelp32, EnumWindows) return `state::unknown` rather than `state::no_remote`, so a one-tick OS hiccup cannot tear down an active overlay.
+The order makes a tool with its own rule show up under its name even when its executable is also on the watchlist. The verdict names the tool for the presenter, which shows "AnyDesk session" or the watched executable, and carries the evidence for the log: the window class, the process count or the executable.
 
-The composite polls inner detectors in order; the first `remote_active` wins and short-circuits the rest, so the dedicated detectors' descriptive evidence (`"AnyDesk session"`, `"RustDesk session active (3 rustdesk.exe)"`, `"TeamViewer session active (TV_ControlWin)"`) wins over the generic process-watchlist string.
-
-Each detector caches its result for 1 second so the 100 ms session tick does not walk the process table ten times a second.
+The rules are pure functions over the snapshot and are tested on snapshots built by hand.
 
 ## State machine
 
@@ -126,16 +135,16 @@ Each detector caches its result for 1 second so the 100 ms session tick does not
 
 The local display is blanked exactly while the state is `active`. The machine only reports which timer to start; the display follows from the state.
 
-`session_controller` owns the machine, the policy and the timers and calls no ports. `privacy_mode_controller` feeds it the detector and the user's requests, then brings the display, the tray, the badge and the notifications in line with the resulting state.
+`session_controller` owns the machine, the policy and the timers and calls no ports. `privacy_mode_controller` feeds it the detection verdict and the user's requests, then brings the display, the tray, the badge and the notifications in line with the resulting state.
 
 The tray and the notifier take views built in `core::presentation`. There privacy mode is off, turning on, on, not blanked or turning off: unlike the session state, this tells a blanked display from one that failed to blank, so no notification claims the screen is blank while it is not. The tray is rendered again only when its view changes, and the menu label says which way the toggle goes.
 
 ## Policy
 
-`blackout_policy` sits between the detector and the state machine. Three modes:
+`blackout_policy` sits between detection and the state machine. Three modes:
 
 - **`manual`** - policy emits nothing; everything comes from hotkey or tray menu.
-- **`auto_remote`** (default) - debounced detector transitions produce events. Activate fires when the detector reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (1500 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
+- **`auto_remote`** (default) - debounced detection transitions produce events. Activate fires when detection reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (1500 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
 - **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the mode changes, so a manual deactivate is respected.
 
 Only a mode switch resets the policy; new delays or an unrelated option apply without touching its state. After a switch the session ends an activation the policy had raised, unless the new mode is `always_on`, which wants privacy mode on anyway. An activation the user started is left alone. Switching to `always_on` while privacy mode is already on counts as its one activation.
@@ -157,7 +166,7 @@ Supported settings: mode, auto_detect (activate / deactivate delays + the watchl
 
 | Thread | Responsibility |
 |-|-|
-| Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, detector poll, config I/O |
+| Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, system snapshot, config I/O |
 
 Requests from the hotkey and the tray are applied as soon as they arrive. Setting the brightness is a COM call that pumps messages, so a tick, a request or a panic can run while `privacy_mode_controller` is updating the display. A tick or a request then only updates the session and marks the update as stale, and the outer call goes round again until the display matches the session. A panic restores the display at once. The brightness call it interrupted can still finish afterwards, so after a nested call the screen controller treats the backlight as unknown and the next round sets it again.
 
