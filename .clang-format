@@ -14,6 +14,12 @@ DerivePointerAlignment: false
 BreakBeforeBraces: Attach
 AccessModifierOffset: -4
 NamespaceIndentation: None
+IndentCaseLabels: true
+
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+BreakBeforeBinaryOperators: NonAssignment
+PackConstructorInitializers: Never
 
 AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: Never
@@ -25,12 +31,21 @@ Cpp11BracedListStyle: true
 
 SortIncludes: CaseSensitive
 IncludeBlocks: Regroup
+IncludeIsMainRegex: '(_test)?$'
 IncludeCategories:
-    - Regex:           '^<windows\.h>'
+    # Project headers, including the generated product_info.h.
+    - Regex:           '^"'
       Priority:        1
-    - Regex:           '^<[A-Za-z0-9_\.]+>'
+    # Windows SDK. windows.h leads the block because the other SDK headers depend on it.
+    - Regex:           '^<windows\.h>'
       Priority:        2
-    - Regex:           '^<.*>'
-      Priority:        3
-    - Regex:           '.*'
+      SortPriority:    2
+    - Regex:           '^<[a-z0-9_]+\.h>'
+      Priority:        2
+      SortPriority:    3
+    # Third-party libraries such as WIL and GoogleTest. WIL must follow the SDK headers it wraps.
+    - Regex:           '^<[a-z]+/'
       Priority:        4
+    # C++ standard library.
+    - Regex:           '^<[a-z_]+>'
+      Priority:        5
