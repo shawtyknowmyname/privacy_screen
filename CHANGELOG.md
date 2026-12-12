@@ -47,6 +47,24 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 - The exe is built with Control Flow Guard and CET shadow stack compatibility, and loads the system DLLs it imports from System32 only, so a DLL planted next to it cannot run with its elevated rights.
 
+## [1.0.4] - 2026-12-12
+
+Patch release.
+
+### Fixed
+
+- With **Start with Windows** on, Task Scheduler ended the app after three days of running, ended it when a laptop switched to battery power, did not start it at sign-in on battery power, and ran it at below-normal priority. `schtasks` registered the task with the scheduler's defaults, which suit maintenance jobs. The task now sets none of those limits, and the next start of the app re-registers a task created by an earlier version; Task Scheduler applies the new settings to a copy it has already started.
+- The autostart task fired at any user's sign-in rather than only at the sign-in of the user who turned the option on. It is now limited to that user.
+- A moved exe kept autostart pointing at the old path until the option was toggled off and on. Every start now points an existing task at the running exe.
+
+### Changed
+
+- The task is registered through the Task Scheduler API rather than `schtasks.exe`, with the definition passed in memory, so no file that a non-elevated process could swap is involved in creating a task that runs with highest privileges.
+
+### Added
+
+- Tests for the task definition, and a test that registers, replaces and deletes a task, then reads back what Task Scheduler stored. It needs an elevated process and is skipped otherwise.
+
 ## [1.0.3] - 2026-12-12
 
 Patch release.
