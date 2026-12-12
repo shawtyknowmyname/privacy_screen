@@ -4,6 +4,7 @@
 #include "platform/win/tray/tray_ui_impl.hpp"
 
 #include "core/logging/log.hpp"
+#include "platform/win/common/unicode.hpp"
 
 #include <cstring>
 #include <string>
@@ -17,24 +18,6 @@ void write_tip(NOTIFYICONDATAW& nid, std::wstring_view text) noexcept {
     const std::size_t n   = (text.size() < max) ? text.size() : max;
     std::memcpy(nid.szTip, text.data(), n * sizeof(wchar_t));
     nid.szTip[n] = L'\0';
-}
-
-std::wstring to_wide(std::string_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int size_needed =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
-    if (size_needed <= 0) {
-        return {};
-    }
-    std::wstring out(static_cast<std::size_t>(size_needed), L'\0');
-    const int    written = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                                               out.data(), size_needed);
-    if (written <= 0) {
-        return {};
-    }
-    return out;
 }
 
 std::wstring tooltip_for(core::session_state state, std::string_view reason) {
@@ -55,7 +38,7 @@ std::wstring tooltip_for(core::session_state state, std::string_view reason) {
     }
     if (!reason.empty()) {
         tip += L" (";
-        tip += to_wide(reason);
+        tip += utf8_to_wide(reason);
         tip += L")";
     }
     return tip;
@@ -128,8 +111,8 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
         return;
     }
 
-    const auto wtitle = to_wide(title);
-    const auto wbody  = to_wide(body);
+    const auto wtitle = utf8_to_wide(title);
+    const auto wbody  = utf8_to_wide(body);
 
     constexpr std::size_t title_max = (sizeof(nid_.szInfoTitle) / sizeof(nid_.szInfoTitle[0])) - 1;
     constexpr std::size_t body_max  = (sizeof(nid_.szInfo) / sizeof(nid_.szInfo[0])) - 1;

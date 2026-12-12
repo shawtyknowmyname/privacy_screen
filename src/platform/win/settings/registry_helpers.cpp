@@ -3,50 +3,12 @@
 
 #include "platform/win/settings/registry_helpers.hpp"
 
+#include "platform/win/common/unicode.hpp"
+
 #include <algorithm>
 #include <utility>
 
 namespace privacy_screen::win::settings {
-
-namespace {
-
-std::wstring utf8_to_wide(std::string_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
-    if (need <= 0) {
-        return {};
-    }
-    std::wstring out(static_cast<std::size_t>(need), L'\0');
-    const int    written =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), out.data(), need);
-    if (written <= 0) {
-        return {};
-    }
-    return out;
-}
-
-std::string wide_to_utf8(std::wstring_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr,
-                                         0, nullptr, nullptr);
-    if (need <= 0) {
-        return {};
-    }
-    std::string out(static_cast<std::size_t>(need), '\0');
-    const int   written = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                                              out.data(), need, nullptr, nullptr);
-    if (written <= 0) {
-        return {};
-    }
-    return out;
-}
-
-} // namespace
 
 registry_key::~registry_key() {
     if (handle_ != nullptr) {
