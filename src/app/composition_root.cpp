@@ -154,7 +154,7 @@ bool composition_root::bootstrap() {
     const auto& settings = config_.current();
     tray_.set_auto_detect_checked(settings.mode == infra::config::operation_mode::auto_remote);
     tray_.set_status_indicator_checked(indicator_.is_enabled());
-    tray_.set_start_with_windows_checked(win::startup::autostart::is_enabled());
+    tray_.set_start_with_windows_checked(win::startup::autostart::refresh());
 
     // Default toggle hotkey: Ctrl + Alt + B.
     const auto toggle_result = hotkeys_.register_hotkey(
