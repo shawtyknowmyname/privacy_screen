@@ -10,6 +10,15 @@
 
 namespace privacy_screen::core {
 
+namespace {
+
+// The remote side sees the overlay as a black screen.
+bool exposed_to_capture(const display_report& report) noexcept {
+    return report.covered && !report.capture_excluded;
+}
+
+} // namespace
+
 privacy_mode_controller::privacy_mode_controller(dependencies deps, settings initial)
     : deps_(deps),
       session_(std::move(initial)) {}
@@ -42,14 +51,11 @@ void privacy_mode_controller::update_settings(const settings& updated) noexcept 
 
 void privacy_mode_controller::panic() noexcept {
     session_.reset();
-    blank_pending_ = false;
-    if (deps_.screen != nullptr && !deps_.screen->restore_local()) {
-        logging::error("Restoring the display failed");
+    if (deps_.screen != nullptr) {
+        display_ = deps_.screen->reconcile({});
     }
-    // A blank this panic interrupted can still finish after the restore above, so an outer `sync`
-    // has to treat the display as possibly blanked and restore it once more.
-    blank_applied_ = syncing_;
-    sync_stale_    = true;
+    // An interrupted sync further up the stack must not finish with the state it read before.
+    sync_stale_ = true;
 }
 
 void privacy_mode_controller::sync() noexcept {
@@ -70,56 +76,50 @@ void privacy_mode_controller::sync_display() noexcept {
     if (deps_.screen == nullptr) {
         return;
     }
-    const bool wanted = session_.wants_blank();
-    if (wanted != blank_applied_) {
-        // Updated before the call, so that a `sync` entered from inside it does not repeat it.
-        blank_applied_ = wanted;
-        if (wanted) {
-            blank_pending_ = !deps_.screen->blank_local();
-            if (blank_pending_) {
-                logging::error("Blanking the display failed; retrying on every tick");
-            }
-        } else {
-            blank_pending_ = false;
-            if (!deps_.screen->restore_local()) {
-                logging::error("Restoring the display failed");
-            }
-        }
-        return;
+    const bool blank  = session_.wants_blank();
+    const auto report = deps_.screen->reconcile({.covered = blank, .dimmed = blank});
+    if (exposed_to_capture(report) && !exposed_to_capture(display_)) {
+        logging::warning("The overlay could not be excluded from capture, so the remote side sees "
+                         "a black screen");
     }
-
-    if (blank_pending_ && deps_.screen->is_blanked()) {
-        blank_pending_ = false;
-        logging::info("Display blanked after retrying");
-    }
+    display_ = report;
 }
 
 void privacy_mode_controller::sync_presentation() noexcept {
     const auto& snapshot = session_.snapshot();
-    const auto  status   = presentation::status_of(snapshot.state, !blank_pending_);
+    const auto& current  = session_.current_settings();
+    const auto  status   = presentation::status_of(snapshot.state, display_.covered);
 
     if (status != presented_status_) {
-        const auto before = std::exchange(presented_status_, status);
-        if (deps_.notifier != nullptr) {
-            if (const auto message =
-                    presentation::notification_for_change(before, status, snapshot)) {
-                deps_.notifier->show(*message);
-            }
-        }
-        if (deps_.indicator != nullptr) {
-            if (snapshot.state == session_state::active) {
-                deps_.indicator->show(snapshot.state);
-            } else {
-                deps_.indicator->hide();
-            }
-        }
+        on_status_changed(std::exchange(presented_status_, status), status);
     }
-
+    if (deps_.indicator != nullptr) {
+        deps_.indicator->reconcile(presentation::badge(status, current));
+    }
     if (deps_.tray != nullptr) {
-        auto view = presentation::tray(status, snapshot, session_.current_settings());
+        auto view = presentation::tray(status, snapshot, current);
         if (view != rendered_tray_) {
             deps_.tray->render(view);
             rendered_tray_ = std::move(view);
+        }
+    }
+}
+
+void privacy_mode_controller::on_status_changed(presentation::privacy_status before,
+                                                presentation::privacy_status after) noexcept {
+    using presentation::privacy_status;
+    // Logged once per change rather than per retry, since the log is read after the fact to
+    // explain why the screen stayed visible.
+    if (after == privacy_status::not_blanked) {
+        logging::error("Blanking the display failed; retrying on every tick");
+    } else if (before == privacy_status::not_blanked && after == privacy_status::on) {
+        logging::info("Display blanked after retrying");
+    }
+
+    if (deps_.notifier != nullptr) {
+        if (const auto message =
+                presentation::notification_for_change(before, after, session_.snapshot())) {
+            deps_.notifier->show(*message);
         }
     }
 }

@@ -50,4 +50,12 @@ struct tray_view {
     bool operator==(const tray_view&) const = default;
 };
 
+/// The badge the remote side sees on the shared screen.
+struct badge_view {
+    bool        visible = false;
+    std::string text;
+
+    bool operator==(const badge_view&) const = default;
+};
+
 } // namespace privacy_screen::core

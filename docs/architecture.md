@@ -41,15 +41,19 @@ Every event is logged. On `session_ending` the composition root also runs its sh
 
 ## Display stack
 
-Three collaborators behind `screen_controller`:
+`screen_controller::reconcile` takes a target (covered, dimmed) and reports what is in place (covered, excluded from capture). The controller calls it on every tick, so a failed overlay creation is retried and whatever Windows resets is applied again. Three collaborators sit behind it:
 
 - **`overlay_blackout_controller`** - the main mechanism. A `WS_POPUP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE` window spanning the entire virtual screen, filled with `BLACK_BRUSH`, flagged `WDA_EXCLUDEFROMCAPTURE`. Click-through: mouse and keyboard pass straight through to whatever is underneath.
 - **`brightness_controller`** - optional. Uses WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`) to drop the backlight to zero on laptops with a Windows-controlled integrated panel. No-op on desktops and external monitors.
-- **`composite_blackout_controller`** - dims brightness first, raises the overlay second; reversed on restore.
+- **`composite_blackout_controller`** - dims brightness first, raises the overlay second; reversed on restore. It sets the backlight only when the target changes, since every WMI call is a COM round trip.
 
 ### DWM restart handling
 
-`WDA_EXCLUDEFROMCAPTURE` is lost when `dwm.exe` restarts. The composition root ticks `screen_.refresh()` every 100 ms; once a second the overlay looks up the `dwm.exe` PID of our session and re-arms the capture affinity on change. The lookup goes through `WTSEnumerateProcessesExW`, because `ProcessIdToSessionId` on `dwm.exe` is denied even to an elevated caller. Cheap when idle - the overlay short-circuits internally.
+`WDA_EXCLUDEFROMCAPTURE` is lost when `dwm.exe` restarts. While the display is covered, once a second the overlay looks up the `dwm.exe` PID of our session and re-arms the capture affinity on change. The lookup goes through `WTSEnumerateProcessesExW`, because `ProcessIdToSessionId` on `dwm.exe` is denied even to an elevated caller. If the affinity cannot be set, the report says so and the log records it once: the remote side then sees the overlay as a black screen.
+
+### Status badge
+
+`status_badge_overlay` is a small layered window at the top centre of the primary monitor reading "PRIVACY MODE ON". It is neither excluded from capture nor in the UIAccess band, so the overlay hides it locally while remote capture shows it. The presenter makes it visible only while the display really is covered and the user has not turned it off. The controller reconciles it on every tick, which retries a failed creation and moves the badge after a resolution change.
 
 ## UIAccess bootstrap
 
@@ -139,7 +143,7 @@ Supported settings: mode, auto_detect (activate / deactivate delays + the watchl
 |-|-|
 | Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, detector poll, config I/O |
 
-Requests from the hotkey and the tray are applied as soon as they arrive. Restoring the brightness is a COM call that pumps messages, so a tick, a request or a panic can run while `privacy_mode_controller` is updating the display. Such a call only updates the session and marks the update as stale; the outer call goes round again until the display matches the session. A panic in that window restores the display at once and makes the outer call restore it again, in case the interrupted blank finishes afterwards.
+Requests from the hotkey and the tray are applied as soon as they arrive. Setting the brightness is a COM call that pumps messages, so a tick, a request or a panic can run while `privacy_mode_controller` is updating the display. A tick or a request then only updates the session and marks the update as stale, and the outer call goes round again until the display matches the session. A panic restores the display at once. The brightness call it interrupted can still finish afterwards, so after a nested call the screen controller treats the backlight as unknown and the next round sets it again.
 
 ## Singleton
 

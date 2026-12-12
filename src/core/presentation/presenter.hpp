@@ -31,6 +31,10 @@ enum class privacy_status : std::uint8_t {
 [[nodiscard]] tray_view tray(privacy_status status, const session_snapshot& snapshot,
                              const settings& current);
 
+/// The badge tells the remote side that the room cannot see the screen, so it shows only while the
+/// display really is blank, and only if the user wants it.
+[[nodiscard]] badge_view badge(privacy_status status, const settings& current);
+
 /// The notification to show when the status changes from `before` to `after`, if any. Passing
 /// through the short turning-on and turning-off states is not announced.
 [[nodiscard]] std::optional<notification> notification_for_change(privacy_status          before,

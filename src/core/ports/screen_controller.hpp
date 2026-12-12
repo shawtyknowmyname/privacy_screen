@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include "core/domain/display.hpp"
+
 namespace privacy_screen::core::ports {
 
-/// Blanks the local display while leaving what remote capture sees
-/// untouched. Every method is idempotent.
+/// Blanks the local display while leaving what remote capture sees untouched.
 class screen_controller {
 public:
     screen_controller()                                    = default;
@@ -16,10 +17,12 @@ public:
     screen_controller& operator=(screen_controller&&)      = delete;
     virtual ~screen_controller()                           = default;
 
-    virtual bool blank_local() noexcept   = 0;
-    virtual bool restore_local() noexcept = 0;
-
-    [[nodiscard]] virtual bool is_blanked() const noexcept = 0;
+    /// Brings the display to `target` and reports what is in place. Meant to be called on every
+    /// tick: it retries what failed and re-applies what Windows can undo, such as the overlay's
+    /// bounds and its capture exclusion. A call made from inside another, while a COM call pumps
+    /// messages, leaves the display at its own target; the outer call may then overshoot, and the
+    /// next call corrects it.
+    virtual display_report reconcile(const display_target& target) noexcept = 0;
 };
 
 } // namespace privacy_screen::core::ports

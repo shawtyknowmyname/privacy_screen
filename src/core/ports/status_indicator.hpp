@@ -3,13 +3,12 @@
 
 #pragma once
 
-#include "core/domain/session_state.hpp"
+#include "core/presentation/views.hpp"
 
 namespace privacy_screen::core::ports {
 
-/// Badge that tells the remote operator privacy mode is on. Remote capture
-/// sees it; the local user does not, because the blackout covers it.
-/// Optional: `show()` does nothing while the badge is disabled.
+/// Badge that tells the remote operator privacy mode is on. Remote capture sees it; the local user
+/// does not, because the overlay covers it.
 class status_indicator {
 public:
     status_indicator()                                   = default;
@@ -19,11 +18,9 @@ public:
     status_indicator& operator=(status_indicator&&)      = delete;
     virtual ~status_indicator()                          = default;
 
-    virtual void               set_enabled(bool enabled) noexcept = 0;
-    [[nodiscard]] virtual bool is_enabled() const noexcept        = 0;
-
-    virtual void show(session_state s) noexcept = 0;
-    virtual void hide() noexcept                = 0;
+    /// Shows, moves or hides the badge to match `view`. Meant to be called on every tick, so that
+    /// a badge that could not be created is retried and one on a resized display is moved.
+    virtual void reconcile(const badge_view& view) noexcept = 0;
 };
 
 } // namespace privacy_screen::core::ports

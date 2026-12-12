@@ -9,35 +9,32 @@
 
 namespace privacy_screen::tests::fakes {
 
-/// Scripted `screen_controller`: `blank_local()` succeeds or fails per
-/// `blank_succeeds`; tests set `blanked` directly to simulate the controller
-/// recovering on its own. `while_blanking` runs inside `blank_local()`, the way
-/// a message pumped during a COM call would.
+/// Scripted `screen_controller` that keeps the display state itself. Covering succeeds per
+/// `cover_succeeds` and is retried by every reconcile, like the real overlay. `while_covering` runs
+/// inside the attempt, the way a message pumped during a COM call would.
 class fake_screen final : public core::ports::screen_controller {
 public:
-    bool                  blank_succeeds = true;
-    bool                  blanked        = false;
-    int                   blank_calls    = 0;
-    int                   restore_calls  = 0;
-    std::function<void()> while_blanking;
+    bool                  cover_succeeds   = true;
+    bool                  capture_excluded = true;
+    bool                  covered          = false;
+    bool                  dimmed           = false;
+    int                   cover_attempts   = 0;
+    int                   uncover_calls    = 0;
+    std::function<void()> while_covering;
 
-    bool blank_local() noexcept override {
-        ++blank_calls;
-        if (while_blanking) {
-            while_blanking();
+    core::display_report reconcile(const core::display_target& target) noexcept override {
+        dimmed = target.dimmed;
+        if (target.covered && !covered) {
+            ++cover_attempts;
+            if (while_covering) {
+                while_covering();
+            }
+            covered = cover_succeeds;
+        } else if (!target.covered && covered) {
+            ++uncover_calls;
+            covered = false;
         }
-        blanked = blank_succeeds;
-        return blanked;
-    }
-
-    bool restore_local() noexcept override {
-        ++restore_calls;
-        blanked = false;
-        return true;
-    }
-
-    [[nodiscard]] bool is_blanked() const noexcept override {
-        return blanked;
+        return {.covered = covered, .capture_excluded = covered && capture_excluded};
     }
 };
 

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "core/domain/display.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/settings.hpp"
 #include "core/domain/trigger.hpp"
@@ -20,7 +21,9 @@
 namespace privacy_screen::core {
 
 /// Runs privacy mode end to end: feeds the detector and the user's requests to the session, then
-/// brings the display, the tray, the badge and the notifications in line with it.
+/// brings the display, the tray, the badge and the notifications in line with it. Every tick
+/// reconciles the display and the badge again, which retries what failed and repairs what Windows
+/// changed.
 ///
 /// Every method must be called on the main thread, because the display and the tray use window
 /// APIs bound to it.
@@ -71,16 +74,15 @@ private:
     void sync() noexcept;
     void sync_display() noexcept;
     void sync_presentation() noexcept;
+    void on_status_changed(presentation::privacy_status before,
+                           presentation::privacy_status after) noexcept;
 
     dependencies       deps_;
     session_controller session_;
 
-    // The display was asked to blank and has not been asked to restore since.
-    bool blank_applied_ = false;
-
-    // The last blank failed. The screen controller retries on its own; until the display really is
-    // blank, the user is told that it is not.
-    bool blank_pending_ = false;
+    // What the screen controller reported last; the user is told privacy mode is on only once it
+    // says the display is covered.
+    display_report display_;
 
     presentation::privacy_status presented_status_ = presentation::privacy_status::off;
     std::optional<tray_view>     rendered_tray_;

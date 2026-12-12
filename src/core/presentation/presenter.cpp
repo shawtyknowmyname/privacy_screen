@@ -112,6 +112,11 @@ tray_view tray(privacy_status status, const session_snapshot& snapshot, const se
     };
 }
 
+badge_view badge(privacy_status status, const settings& current) {
+    return {.visible = status == privacy_status::on && current.indicator.enabled,
+            .text    = "PRIVACY MODE ON"};
+}
+
 std::optional<notification> notification_for_change(privacy_status before, privacy_status after,
                                                     const session_snapshot& snapshot) {
     if (before == after) {

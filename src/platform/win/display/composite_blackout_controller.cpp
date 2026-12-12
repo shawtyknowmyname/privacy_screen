@@ -3,6 +3,8 @@
 
 #include "platform/win/display/composite_blackout_controller.hpp"
 
+#include <utility>
+
 namespace privacy_screen::win::display {
 
 composite_blackout_controller::composite_blackout_controller(brightness_controller* brightness,
@@ -10,36 +12,48 @@ composite_blackout_controller::composite_blackout_controller(brightness_controll
     : brightness_(brightness),
       overlay_(overlay) {}
 
-bool composite_blackout_controller::blank_local() noexcept {
-    // Dim first so the overlay comes up on an already-dark backlight.
-    if (brightness_ != nullptr) {
+core::display_report
+composite_blackout_controller::reconcile(const core::display_target& target) noexcept {
+    const bool nested = std::exchange(reconciling_, true);
+
+    // Dimming comes first so the overlay appears on a dark backlight, and restoring comes last so
+    // the backlight never lights the overlay.
+    if (target.dimmed) {
+        set_backlight(true);
+    }
+    core::display_report report;
+    if (overlay_ != nullptr) {
+        if (target.covered) {
+            report = overlay_->cover();
+        } else {
+            overlay_->uncover();
+        }
+    }
+    if (!target.dimmed) {
+        set_backlight(false);
+    }
+
+    if (nested) {
+        // The outer call is still inside a brightness call, which can finish after this one and
+        // undo what it set.
+        backlight_dimmed_.reset();
+    } else {
+        reconciling_ = false;
+    }
+    return report;
+}
+
+void composite_blackout_controller::set_backlight(bool dimmed) noexcept {
+    if (brightness_ == nullptr || backlight_dimmed_ == dimmed) {
+        return;
+    }
+    // Recorded before the call, which pumps messages, so that a reconcile from inside it does not
+    // repeat it.
+    backlight_dimmed_ = dimmed;
+    if (dimmed) {
         (void)brightness_->dim_to_black();
-    }
-    if (overlay_ != nullptr) {
-        return overlay_->blank_local();
-    }
-    return false;
-}
-
-bool composite_blackout_controller::restore_local() noexcept {
-    bool ok = true;
-    // Overlay first so the restored backlight does not briefly illuminate it.
-    if (overlay_ != nullptr) {
-        ok = overlay_->restore_local() && ok;
-    }
-    if (brightness_ != nullptr) {
+    } else {
         (void)brightness_->restore();
-    }
-    return ok;
-}
-
-bool composite_blackout_controller::is_blanked() const noexcept {
-    return overlay_ != nullptr && overlay_->is_blanked();
-}
-
-void composite_blackout_controller::refresh() noexcept {
-    if (overlay_ != nullptr) {
-        overlay_->refresh();
     }
 }
 

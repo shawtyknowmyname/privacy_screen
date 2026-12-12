@@ -125,6 +125,21 @@ TEST(presenter, check_marks_follow_the_settings) {
     EXPECT_TRUE(item_for(view, ps::tray_command::toggle_start_with_windows)->checked);
 }
 
+TEST(presenter, the_badge_shows_only_while_the_display_is_blank) {
+    const ps::settings current;
+    EXPECT_TRUE(presentation::badge(privacy_status::on, current).visible);
+    EXPECT_FALSE(presentation::badge(privacy_status::not_blanked, current).visible);
+    EXPECT_FALSE(presentation::badge(privacy_status::turning_on, current).visible);
+    EXPECT_FALSE(presentation::badge(privacy_status::turning_off, current).visible);
+    EXPECT_FALSE(presentation::badge(privacy_status::off, current).visible);
+}
+
+TEST(presenter, the_badge_stays_hidden_when_the_user_turned_it_off) {
+    ps::settings current;
+    current.indicator.enabled = false;
+    EXPECT_FALSE(presentation::badge(privacy_status::on, current).visible);
+}
+
 TEST(presenter, turning_on_and_off_are_not_announced) {
     const auto cause = snapshot(ps::trigger::hotkey);
     EXPECT_FALSE(presentation::notification_for_change(privacy_status::off,
