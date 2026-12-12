@@ -12,7 +12,6 @@ namespace privacy_screen::core {
 
 namespace {
 
-// Short human-readable reason for the tray tooltip and toast subtitle.
 std::string reason_for(trigger source, win::remote::remote_session_detector* detector) {
     switch (source) {
         case trigger::hotkey:
@@ -64,9 +63,8 @@ void blackout_session::request_deactivate(trigger t) noexcept {
 }
 
 void blackout_session::panic() noexcept {
-    // Main-thread only. Restore and reset synchronously so `current_state()`
-    // reports `idle` on return. The queued panic event then neutralises any
-    // activate/deactivate intents still on the bus.
+    // The reset is synchronous so that `current_state()` reports `idle` on return. The queued
+    // panic event then cancels any activate or deactivate request still waiting on the bus.
     if (deps_.screen != nullptr && !deps_.screen->restore_local()) {
         logging::error("Restoring the display failed");
     }
@@ -84,9 +82,6 @@ void blackout_session::panic() noexcept {
 
 void blackout_session::tick(time_point now) noexcept {
     const auto state = machine_.current();
-
-    // Discard timers whose owning state we have left; otherwise a stale
-    // arm would fire on a fresh cycle and skip the transition delay.
     if (arming_expiry_.has_value() && state != session_state::arming) {
         arming_expiry_.reset();
     }
@@ -109,7 +104,7 @@ void blackout_session::tick(time_point now) noexcept {
         }
     }
 
-    // Policy debounces, so at most one synthetic event per stable period.
+    // The policy debounces, so polling every tick yields at most one event per stable state.
     if (deps_.detector != nullptr) {
         const auto ds = deps_.detector->poll();
         if (auto ev = policy_.evaluate(machine_.current(), ds, now); ev.has_value()) {
@@ -135,8 +130,7 @@ void blackout_session::tick(time_point now) noexcept {
             logging::info("State {} -> {} ({})", to_string(before), to_string(after), last_reason_);
         }
 
-        // Arm timers against the `now` sampled at tick entry so the
-        // whole tick sees a consistent timeline.
+        // Timers start from the `now` passed in, so the whole tick sees one consistent timeline.
         if (effects.start_arming_timer) {
             arming_expiry_ = now + std::chrono::milliseconds(settings_.transitions.arming_ms);
         }
@@ -192,8 +186,8 @@ void blackout_session::dispatch_effects(transition_effects fx) noexcept {
 }
 
 void blackout_session::confirm_pending_blank() noexcept {
-    // The screen controller retries a failed blank on its own; the `active`
-    // toast is held back until the display is actually blank.
+    // The screen controller retries a failed blank on its own; the `active` toast waits until the
+    // display really is blank.
     if (!blank_pending_ || deps_.screen == nullptr || !deps_.screen->is_blanked()) {
         return;
     }

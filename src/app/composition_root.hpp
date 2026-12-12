@@ -28,8 +28,8 @@
 
 namespace privacy_screen::app {
 
-/// Owns every concrete collaborator, wires them into `blackout_session`,
-/// and dispatches Win32 messages back into the right subsystem.
+/// Owns every concrete collaborator, wires them into `blackout_session` and routes Win32 messages
+/// to the subsystem that handles them.
 class composition_root {
 public:
     explicit composition_root(HWND owner);
@@ -40,8 +40,8 @@ public:
     composition_root& operator=(composition_root&&)      = delete;
     ~composition_root()                                  = default;
 
-    /// Installs the tray icon and registers the default toggle hotkey;
-    /// call after the owning window's WNDPROC is attached.
+    /// Adds the tray icon and registers the toggle hotkey. Call once the owner window's procedure
+    /// is in place. Returns false if the tray icon could not be added.
     bool bootstrap();
 
     void on_tick() noexcept;
@@ -52,12 +52,12 @@ public:
     /// Re-adds the tray icon after an Explorer `TaskbarCreated` broadcast.
     void on_taskbar_created() noexcept;
 
-    /// Idempotent shutdown; releases hooks, closes tray.
+    /// Restores the display, unregisters the hotkey and removes the tray icon. Safe to call more
+    /// than once.
     void shutdown() noexcept;
 
 private:
-    /// If the just-applied mode change would strand a policy-raised
-    /// overlay (new mode cannot auto-deactivate it), tear it down.
+    /// Turns privacy mode off if the policy raised it and, after the switch, no longer owns it.
     void tear_down_if_orphaned_after_mode_switch(infra::config::operation_mode before,
                                                  infra::config::operation_mode after) noexcept;
 
@@ -66,14 +66,10 @@ private:
     core::event_bus                      events_;
     infra::config::registry_config_store config_;
 
-    // Overlay-based blackout (WDA_EXCLUDEFROMCAPTURE, click-through) plus
-    // optional backlight drop on laptops.
     win::display::brightness_controller         brightness_;
     win::display::overlay_blackout_controller   overlay_;
     win::display::composite_blackout_controller screen_;
 
-    // Dedicated detectors plus a generic process watchlist, combined
-    // through `composite_detector`; the session sees only the composite.
     win::remote::process_detector            process_detector_;
     win::remote::anydesk_session_detector    anydesk_detector_;
     win::remote::rustdesk_session_detector   rustdesk_detector_;

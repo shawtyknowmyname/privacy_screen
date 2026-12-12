@@ -57,7 +57,7 @@ hotkey_service::register_result global_hotkey_service::register_hotkey(hotkey_id
         return register_result::invalid_argument;
     }
 
-    // Idempotent: drop any prior binding on the same id.
+    // Registering an id again replaces its previous binding.
     if (table_.contains(id)) {
         UnregisterHotKey(owner_, id);
         table_.erase(id);

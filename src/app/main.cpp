@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 shawtyknowmyname
 
-// Entry point. Hidden message-only window, wndproc, pump, shutdown.
-
 #include "app/composition_root.hpp"
 #include "app/resource_ids.h"
 #include "app/uiaccess_bootstrap.hpp"
@@ -37,8 +35,8 @@ constexpr UINT     tick_interval_ms = 100;
 
 privacy_screen::app::composition_root* g_root = nullptr;
 
-// Explorer broadcasts this after a restart or log-on; without re-issuing
-// Shell_NotifyIcon(NIM_ADD) the tray icon stays missing for the session.
+// Explorer broadcasts this message after it restarts. Without a new `NIM_ADD` the tray icon stays
+// missing for the rest of the session.
 UINT g_taskbar_created_msg = 0;
 
 LRESULT CALLBACK window_procedure(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
@@ -152,15 +150,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         privacy_screen::win::diagnostics::install_crash_handler(*log_directory);
     }
 
-    // UIAccess puts the overlay in ZBID_UIACCESS so Alt+Tab, Win+Tab and
-    // the Start Menu stay below it. `failed` is non-fatal.
+    // UIAccess places the overlay in the `ZBID_UIACCESS` band, above Alt+Tab, Task View and the
+    // Start menu. Without it the app still works, only with that system UI drawn on top.
     const auto bootstrap = uiaccess::prepare();
     if (bootstrap.result == uiaccess::bootstrap_result::restarted_with_uiaccess) {
         return 0;
     }
 
-    // Per-session single-instance guard; `Local\` is session-scoped, so
-    // RDP and fast-user-switching peers each get their own instance.
+    // `Local\` names are per session, so every Remote Desktop or fast-user-switching session runs
+    // its own instance.
     wil::unique_mutex_nothrow instance_mutex;
     bool                      already_running = false;
     if (!instance_mutex.try_create(L"Local\\privacy_screen_singleton", 0, MUTEX_ALL_ACCESS, nullptr,
@@ -187,10 +185,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
-    // Top-level hidden window (never shown): message-only windows
-    // (HWND_MESSAGE) do not receive the `TaskbarCreated` broadcast
-    // that Explorer sends after a shell restart. WS_EX_TOOLWINDOW
-    // keeps the hidden window out of Alt+Tab.
+    // A hidden top-level window rather than a message-only one: `HWND_MESSAGE` windows never
+    // receive the `TaskbarCreated` broadcast. `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
     HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, window_class_name, window_title, WS_POPUP, 0, 0,
                                 0, 0, nullptr, nullptr, instance, nullptr);
     if (hwnd == nullptr) {

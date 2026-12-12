@@ -151,9 +151,8 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
         core::logging::warning("Notification \"{}\" could not be shown", title);
     }
 
-    // Drop NIF_INFO so later tooltip / icon NIM_MODIFY calls do not re-show
-    // this balloon. The info buffers stay populated; they are ignored without
-    // NIF_INFO.
+    // Later tooltip updates reuse `nid_`; without `NIF_INFO` they ignore the stale info buffers
+    // instead of showing this balloon again.
     nid_.uFlags = NIF_TIP;
 }
 
@@ -230,7 +229,6 @@ void tray_ui_impl::show_context_menu() noexcept {
     if (menu == nullptr) {
         return;
     }
-    // Items without a binding render disabled.
     const auto flag_for = [](bool wired, bool checked) -> UINT {
         UINT f = MF_STRING;
         if (checked) {
