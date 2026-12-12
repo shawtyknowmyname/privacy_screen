@@ -22,6 +22,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # resolves to functions and source lines.
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase)
 
+# A newer compiler may add warnings; `cmake --compile-no-warning-as-error` builds anyway.
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
+
 find_package(wil CONFIG REQUIRED)
 
 include(cmake/compiler_options.cmake)
