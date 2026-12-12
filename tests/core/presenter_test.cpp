@@ -219,6 +219,12 @@ TEST(presenter, privacy_mode_off_is_announced) {
     EXPECT_EQ(message->title, "Privacy mode off");
 }
 
+TEST(presenter, stopping_before_privacy_mode_was_on_is_not_announced) {
+    EXPECT_FALSE(presentation::notification_for_change(
+                     privacy_status::turning_on, privacy_status::off, snapshot(ps::trigger::hotkey))
+                     .has_value());
+}
+
 TEST(presenter, every_notice_has_a_title_and_a_full_sentence) {
     for (std::uint8_t i = 0; i <= std::to_underlying(presentation::notice::settings_not_saved);
          ++i) {
