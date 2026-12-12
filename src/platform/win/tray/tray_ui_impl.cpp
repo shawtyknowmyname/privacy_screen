@@ -19,6 +19,10 @@ namespace privacy_screen::win::tray {
 
 namespace {
 
+// Version 4 hides the standard tooltip unless an update asks for it, and every update replaces the
+// flags of the one before.
+constexpr UINT tooltip_flags = NIF_TIP | NIF_SHOWTIP;
+
 template <std::size_t N>
 void copy_truncated(wchar_t (&destination)[N], std::wstring_view text) noexcept {
     const std::size_t n = (text.size() < N - 1) ? text.size() : N - 1;
@@ -56,7 +60,7 @@ bool tray_ui_impl::install(command_handler on_command) {
 bool tray_ui_impl::add_icon() noexcept {
     // `render` and `show_balloon` narrow `uFlags` for their updates, so the full set is restored
     // here.
-    nid_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    nid_.uFlags = NIF_MESSAGE | NIF_ICON | tooltip_flags;
     if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE) {
         return false;
     }
@@ -86,7 +90,7 @@ void tray_ui_impl::render(const core::tray_view& view) noexcept {
     if (!installed_) {
         return;
     }
-    nid_.uFlags = NIF_TIP;
+    nid_.uFlags = tooltip_flags;
     Shell_NotifyIconW(NIM_MODIFY, &nid_);
 }
 
@@ -96,7 +100,7 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
     }
     copy_truncated(nid_.szInfoTitle, utf8_to_wide(title));
     copy_truncated(nid_.szInfo, utf8_to_wide(body));
-    nid_.uFlags      = NIF_INFO;
+    nid_.uFlags      = NIF_INFO | tooltip_flags;
     nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
 
     if (Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
@@ -105,7 +109,7 @@ void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) n
 
     // Later tooltip updates reuse `nid_`; without `NIF_INFO` they ignore the stale info buffers
     // instead of showing this balloon again.
-    nid_.uFlags = NIF_TIP;
+    nid_.uFlags = tooltip_flags;
 }
 
 void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
