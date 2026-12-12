@@ -19,11 +19,26 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - The app shows up as "Privacy Screen" in Task Manager, notification headers and file properties instead of a full one-line description. Dialog and message box titles use the same name.
 - The status badge reads "PRIVACY MODE ON".
 - The exe links the C++ runtime statically and no longer needs the Visual C++ Redistributable on the host.
+- The tray menu's "Activate now" became "Turn privacy mode on" or "Turn privacy mode off", whichever applies. The tooltip and the notifications speak of privacy mode being on or off and name the detected tool, as in "Privacy mode on (AnyDesk session)".
+- The hotkey and the tray menu take effect at once instead of on the next tick.
+- The status badge shows only while the display really is blank, and follows a change of resolution.
+- With privacy mode on, the laptop backlight is restored before sleep and dimmed again after resume and after unlocking, while the overlay stays up.
 
 ### Fixed
 
 - The tray icon did not come back after Explorer restarted. The app runs elevated, so Windows dropped Explorer's `TaskbarCreated` broadcast before it reached the app. Had it arrived, the icon would have been added back without its image and menu, because the re-add reused the flags of the last tooltip update.
 - Signing out or shutting down with privacy mode on left the laptop backlight at zero after the session ended. Windows ends the process right after `WM_ENDSESSION` without the usual window teardown, so the brightness was never restored. The app now restores the display and removes its tray icon when the session ends, and exits on its own when Restart Manager closes it for an update.
+- Holding `Ctrl + Alt + B` turned privacy mode on and off repeatedly until the keys were released.
+- A right-click on the tray icon could open the menu twice, and a menu opened again could close as soon as it appeared.
+- The tooltip said privacy mode was active while blanking the display had failed.
+- The "Show status indicator" option was ignored at startup, and turning it off or on from the tray was not saved.
+- Changing any setting during an auto-detected remote session, such as the status indicator, left privacy mode on after the session ended. Doing so after turning always-on privacy mode off turned it back on.
+- Switching auto-detect off also turned off privacy mode the user had turned on with the hotkey or the tray menu.
+- Switching to always-on while privacy mode was on, then turning it off, turned it straight back on.
+- When the tray icon could not be added at startup, for example because the taskbar was not up yet at sign-in, the app exited without a word. It now runs on and adds the icon as soon as it can.
+- When another app owned `Ctrl + Alt + B`, a message box held up startup, so auto-detect did not run until it was dismissed, and the hotkey never started working without a restart. A notification replaces the message box, and the app takes the hotkey once it is free.
+- A status badge that could not be created never appeared, and one that was shown stayed put after a change of resolution.
+- A failure to exclude the overlay from screen capture went unnoticed. It is now logged.
 
 ### Security
 
