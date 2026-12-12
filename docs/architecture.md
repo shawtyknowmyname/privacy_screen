@@ -168,7 +168,7 @@ Start with Windows is not saved with the other settings. It mirrors the `autosta
 
 `registry_settings_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and reports a failure to the service.
 
-Enum values are read with a range check against the maximum enumerator so a malformed `regedit` write cannot land settings in an unknown branch. `REG_MULTI_SZ` is used for the process watchlist.
+Enum values are read with a range check against the maximum enumerator so a malformed `regedit` write cannot land settings in an unknown branch. A delay longer than `core::max_delay_ms`, the most the dialog accepts, falls back to its default the same way. `REG_MULTI_SZ` is used for the process watchlist.
 
 Supported settings: mode, auto_detect (activate / deactivate delays + the watchlist), transitions (arming / disarming, not in the dialog), indicator.enabled. Direct `regedit` edits take effect on next launch; there is no hot-reload.
 

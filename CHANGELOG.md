@@ -54,6 +54,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - Hovering over the tray icon showed no tooltip, so the state and the detected tool could not be read there. Version 4 notification icons hide the standard tooltip unless every update asks for it.
 - The Settings window was clipped at 150% scaling and above. It is now built from a dialog template, which Windows scales to the DPI of each monitor.
 - A program added to the list of extra programs without `.exe`, or with its folder or in quotes, never matched a running program. Such a name is now reduced to the exe name as it is added, and one that cannot be a file name is refused.
+- A delay of more than 300 seconds edited into the registry was used as it was, so a mistyped arming or disarming time could leave privacy mode turning on or off for days. Such a value now falls back to its default.
 
 ### Security
 

@@ -91,6 +91,26 @@ TEST_F(registry_store, mode_out_of_range_falls_back_to_default) {
     EXPECT_EQ(store.load().mode, operation_mode::auto_remote);
 }
 
+TEST_F(registry_store, delays_past_the_limit_fall_back_to_their_defaults) {
+    using privacy_screen::core::max_delay_ms;
+    const privacy_screen::core::settings defaults{};
+
+    cfg::registry_settings_store store(test_root);
+    auto                         s    = store.load();
+    s.transitions.arming_ms           = 0xFFFF'FFFF;
+    s.transitions.disarming_ms        = max_delay_ms + 1;
+    s.auto_detect.activate_delay_ms   = 400'000;
+    s.auto_detect.deactivate_delay_ms = max_delay_ms;
+    ASSERT_TRUE(store.save(s));
+
+    cfg::registry_settings_store reloaded(test_root);
+    const auto                   loaded = reloaded.load();
+    EXPECT_EQ(loaded.transitions.arming_ms, defaults.transitions.arming_ms);
+    EXPECT_EQ(loaded.transitions.disarming_ms, defaults.transitions.disarming_ms);
+    EXPECT_EQ(loaded.auto_detect.activate_delay_ms, defaults.auto_detect.activate_delay_ms);
+    EXPECT_EQ(loaded.auto_detect.deactivate_delay_ms, max_delay_ms);
+}
+
 TEST_F(registry_store, empty_processes_round_trips_cleanly) {
     cfg::registry_settings_store store(test_root);
     auto                         s = store.load();
