@@ -10,7 +10,7 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Module boundaries
 
-- **`core/`** - pure C++20, no WinAPI. State machine, event bus, policy, orchestrator. Unit-tested against fakes.
+- **`core/`** - pure C++23, no WinAPI. State machine, event bus, policy, orchestrator. Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI behind interfaces. Subfolders: `display/`, `remote/`, `hotkey/`, `tray/`, `notifier/`, `indicator/`, `settings/`, `startup/`.
 - **`infra/`** - registry-backed config store. Platform-agnostic surface.
 - **`app/`** - composition root wires every concrete collaborator, hosts the Win32 message pump and the UIAccess bootstrap.

@@ -11,13 +11,13 @@
 <p align="center">
   <a href="LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Platform Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4">
-  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
+  <img alt="C++23" src="https://img.shields.io/badge/C%2B%2B-23-00599C">
   <a href="https://github.com/shawtyknowmyname/privacy_screen/releases/tag/v1.0.3"><img alt="Release 1.0.3" src="https://img.shields.io/badge/release-1.0.3-brightgreen"></a>
   <img alt="Tests 71/71" src="https://img.shields.io/badge/tests-71%2F71-brightgreen">
 </p>
 
 <p align="center">
-  <code>windows</code> <code>C++20</code> <code>overlay</code> <code>privacy</code> <code>remote-desktop</code> <code>apache-2.0</code>
+  <code>windows</code> <code>C++23</code> <code>overlay</code> <code>privacy</code> <code>remote-desktop</code> <code>apache-2.0</code>
 </p>
 
 <p align="center"><a href="README.ru.md">Russian version</a></p>
