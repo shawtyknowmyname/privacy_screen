@@ -79,10 +79,7 @@ bool global_hotkey_service::dispatch(hotkey_id id) noexcept {
     if (it == handlers_.end()) {
         return false;
     }
-    try {
-        it->second();
-    } catch (...) {
-    }
+    it->second();
     return true;
 }
 

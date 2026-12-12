@@ -11,9 +11,9 @@
 
 namespace privacy_screen::win::hotkey {
 
-/// Global hotkey service backed by RegisterHotKey / UnregisterHotKey.
+/// Global hotkeys through `RegisterHotKey`.
 ///
-/// The owning window passes its WM_HOTKEY messages to `dispatch`. Every hotkey is registered with
+/// The owning window passes its `WM_HOTKEY` messages to `dispatch`. Every hotkey is registered with
 /// `MOD_NOREPEAT`: the bindings are toggles, and keyboard auto-repeat on a held chord would flip
 /// them on and off until the keys are released.
 class global_hotkey_service final : public hotkey_service {
@@ -30,8 +30,7 @@ public:
 
     [[nodiscard]] bool is_registered(hotkey_id id) const noexcept override;
 
-    /// Called from the window procedure on WM_HOTKEY. Returns true if
-    /// a handler was invoked.
+    /// Runs the handler of `id`. Returns false if no hotkey has that id.
     bool dispatch(hotkey_id id) noexcept;
 
 private:
