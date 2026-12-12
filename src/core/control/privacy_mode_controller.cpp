@@ -44,8 +44,8 @@ void privacy_mode_controller::request_deactivate(trigger source, time_point now)
     sync();
 }
 
-void privacy_mode_controller::update_settings(const settings& updated) noexcept {
-    session_.update_settings(updated);
+void privacy_mode_controller::update_settings(const settings& updated, time_point now) noexcept {
+    session_.update_settings(updated, now);
     sync();
 }
 

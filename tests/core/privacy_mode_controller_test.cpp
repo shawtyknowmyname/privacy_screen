@@ -219,11 +219,11 @@ TEST(privacy_mode_controller, the_badge_follows_the_indicator_setting) {
     ps::settings updated;
     updated.indicator.enabled = false;
 
-    h.controller.update_settings(updated);
+    h.controller.update_settings(updated, h.now);
     EXPECT_FALSE(h.badge.shown.visible);
 
     updated.indicator.enabled = true;
-    h.controller.update_settings(updated);
+    h.controller.update_settings(updated, h.now);
     EXPECT_TRUE(h.badge.shown.visible);
 }
 
@@ -244,11 +244,11 @@ TEST(privacy_mode_controller, the_tray_menu_follows_updated_settings) {
     harness      h;
     ps::settings updated;
     updated.mode = ps::operation_mode::manual;
-    h.controller.update_settings(updated);
+    h.controller.update_settings(updated, h.now);
     ASSERT_FALSE(h.tray.rendered.empty());
     EXPECT_FALSE(checked(h.tray.rendered.back(), ps::tray_command::toggle_auto_detect));
 
     updated.mode = ps::operation_mode::auto_remote;
-    h.controller.update_settings(updated);
+    h.controller.update_settings(updated, h.now);
     EXPECT_TRUE(checked(h.tray.rendered.back(), ps::tray_command::toggle_auto_detect));
 }

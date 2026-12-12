@@ -60,7 +60,7 @@ public:
     void panic() noexcept;
 
     /// Replaces the live configuration. The policy sees it on the next tick, the tray menu at once.
-    void update_settings(const settings& updated) noexcept;
+    void update_settings(const settings& updated, time_point now) noexcept;
 
     [[nodiscard]] session_state current_state() const noexcept {
         return session_.snapshot().state;

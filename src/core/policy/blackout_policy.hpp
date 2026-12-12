@@ -23,7 +23,9 @@ public:
 
     explicit blackout_policy(settings initial);
 
-    void update_settings(const settings& updated) noexcept;
+    /// Only a change of mode resets the debounce, the ownership of the current activation and the
+    /// always-on latch. Anything else, such as new delays, applies to the running debounce.
+    void update_settings(const settings& updated, time_point now) noexcept;
 
     /// Called once per tick on the main thread; returns an event to post,
     /// or nullopt.
@@ -47,8 +49,8 @@ private:
     // `evaluate` distinguish a completed auto session from an arming-cancel.
     bool saw_active_since_emit_ = false;
 
-    // One-shot for `always_on` per settings period; a user deactivate is
-    // respected until the next settings change.
+    // One-shot for `always_on`; a user deactivate is respected until the mode
+    // changes.
     bool always_on_emitted_ = false;
 };
 
