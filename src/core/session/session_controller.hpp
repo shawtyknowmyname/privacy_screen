@@ -45,7 +45,7 @@ public:
     void reset() noexcept;
 
     /// Replaces the live configuration; the policy sees it on the next tick.
-    void update_settings(const settings& updated) noexcept;
+    void update_settings(const settings& updated, time_point now) noexcept;
 
     [[nodiscard]] const session_snapshot& snapshot() const noexcept {
         return snapshot_;

@@ -10,13 +10,18 @@ namespace privacy_screen::core {
 blackout_policy::blackout_policy(settings initial)
     : settings_(std::move(initial)) {}
 
-void blackout_policy::update_settings(const settings& updated) noexcept {
-    settings_ = updated;
+void blackout_policy::update_settings(const settings& updated, time_point now) noexcept {
+    const bool mode_changed = updated.mode != settings_.mode;
+    settings_               = updated;
+    // Toggling an unrelated option must neither strand an activation the policy raised nor bring
+    // back one the user ended.
+    if (!mode_changed) {
+        return;
+    }
 
-    // Restart the debounce window; `last_detector_state_` intentionally
-    // persists because it reflects the detector, not our configuration.
+    // `last_detector_state_` persists because it reflects the detector, not our configuration.
     emitted_for_current_change_ = false;
-    last_detector_change_       = clock::now();
+    last_detector_change_       = now;
     we_activated_               = false;
     saw_active_since_emit_      = false;
     always_on_emitted_          = false;

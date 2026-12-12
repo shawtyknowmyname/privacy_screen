@@ -35,9 +35,9 @@ session_controller::session_controller(settings initial)
     : settings_(std::move(initial)),
       policy_(settings_) {}
 
-void session_controller::update_settings(const settings& updated) noexcept {
+void session_controller::update_settings(const settings& updated, time_point now) noexcept {
     settings_ = updated;
-    policy_.update_settings(settings_);
+    policy_.update_settings(settings_, now);
 }
 
 void session_controller::request_activate(trigger source, time_point now) noexcept {

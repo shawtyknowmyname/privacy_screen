@@ -122,7 +122,7 @@ The tray and the notifier take views built in `core::presentation`. There privac
 
 - **`manual`** - policy emits nothing; everything comes from hotkey or tray menu.
 - **`auto_remote`** (default) - debounced detector transitions produce events. Activate fires when the detector reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (1500 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
-- **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the next `update_settings` so a manual deactivate is respected.
+- **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the mode changes, so a manual deactivate is respected.
 
 Ownership tracking:
 

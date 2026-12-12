@@ -302,8 +302,8 @@ TEST(blackout_policy, update_settings_releases_ownership) {
 
     ps::settings manual = make_auto_remote_settings();
     manual.mode         = ps::operation_mode::manual;
-    p.update_settings(manual);
-    p.update_settings(make_auto_remote_settings(1500, 5000));
+    p.update_settings(manual, at_ms(1700));
+    p.update_settings(make_auto_remote_settings(1500, 5000), at_ms(1800));
 
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
@@ -311,8 +311,7 @@ TEST(blackout_policy, update_settings_releases_ownership) {
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
 }
 
-TEST(blackout_policy, update_settings_resets_always_on_latch) {
-    // Regression: update_settings must re-arm the always_on one-shot.
+TEST(blackout_policy, switching_back_to_always_on_rearms_it) {
     ps::settings s;
     s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
@@ -323,10 +322,49 @@ TEST(blackout_policy, update_settings_resets_always_on_latch) {
 
     EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(2)).has_value());
 
-    p.update_settings(s);
-    auto second = p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(3));
+    ps::settings manual = s;
+    manual.mode         = ps::operation_mode::manual;
+    p.update_settings(manual, at_ms(3));
+    p.update_settings(s, at_ms(3));
+    auto second = p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(4));
     ASSERT_TRUE(second.has_value());
     EXPECT_EQ(second->source, ps::trigger::config);
+}
+
+// Turning the badge on or off from the tray must not strand an activation the policy raised.
+TEST(blackout_policy, a_change_that_keeps_the_mode_keeps_ownership) {
+    ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    ASSERT_TRUE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(1600)).has_value());
+
+    auto other_option              = make_auto_remote_settings(1500, 5000);
+    other_option.indicator.enabled = false;
+    p.update_settings(other_option, at_ms(1700));
+
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
+    const auto deactivated =
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(7000));
+    ASSERT_TRUE(deactivated.has_value());
+    EXPECT_EQ(deactivated->kind, ps::session_event_kind::deactivate_requested);
+}
+
+// The user turned always-on privacy mode off; toggling another option must not bring it back.
+TEST(blackout_policy, a_change_that_keeps_the_mode_keeps_the_always_on_latch) {
+    ps::settings s;
+    s.mode = ps::operation_mode::always_on;
+    ps::blackout_policy p(s);
+    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0)).has_value());
+    ASSERT_TRUE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(1)).has_value());
+
+    s.indicator.enabled = false;
+    p.update_settings(s, at_ms(2));
+
+    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(3)).has_value());
 }
 
 TEST(blackout_policy, update_settings_takes_effect_on_next_evaluation) {
@@ -334,7 +372,7 @@ TEST(blackout_policy, update_settings_takes_effect_on_next_evaluation) {
 
     ps::settings s;
     s.mode = ps::operation_mode::manual;
-    p.update_settings(s);
+    p.update_settings(s, at_ms(0));
 
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());

@@ -42,7 +42,7 @@ bool composition_root::bootstrap() {
     // The scheduled task decides whether the app starts with Windows; the registry holds a copy
     // that a failed save can leave stale.
     initial.startup.start_with_windows = win::startup::autostart::is_enabled();
-    privacy_.update_settings(initial);
+    privacy_.update_settings(initial, core::privacy_mode_controller::clock::now());
 
     if (!tray_.install([this](core::tray_command command) { on_tray_command(command); })) {
         return false;
@@ -217,7 +217,7 @@ bool composition_root::apply_settings(const core::settings& updated) noexcept {
     }
 
     process_detector_.set_watched(updated.auto_detect.processes);
-    privacy_.update_settings(updated);
+    privacy_.update_settings(updated, core::privacy_mode_controller::clock::now());
     tear_down_if_orphaned_after_mode_switch(before, updated.mode);
     return saved;
 }
