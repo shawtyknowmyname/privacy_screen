@@ -24,9 +24,11 @@ namespace privacy_screen::win::display {
 /// and the Start menu. SetWindowBand is deliberately not used: outside the
 /// shell it fails with ERROR_ACCESS_DENIED and leaks one USER object per call.
 ///
-/// `refresh()` must run periodically (~1 Hz) while blanked: it re-applies
-/// topology after display changes, and re-arms the capture-exclusion flag after
-/// a DWM restart (win32k still reports the old flag as set but it has no effect).
+/// `refresh()` must run periodically while blanking is requested: it creates
+/// the window if an earlier attempt failed, re-applies topology after display
+/// changes, and re-arms the capture-exclusion flag after a DWM restart (win32k
+/// still reports the old flag as set but it has no effect). `is_blanked()`
+/// reports whether the window exists, not whether blanking was requested.
 class overlay_blackout_controller final : public screen_controller {
 public:
     overlay_blackout_controller();
@@ -41,8 +43,8 @@ public:
     bool restore_local() noexcept override;
     [[nodiscard]] bool is_blanked() const noexcept override;
 
-    /// Re-applies topology + capture affinity. Main-thread only (the
-    /// thread that created the window).
+    /// Creates the window if it is missing, then re-applies topology and
+    /// capture affinity. Main-thread only (the thread that created the window).
     void refresh() noexcept;
 
 private:
@@ -64,7 +66,7 @@ private:
     HWND              overlay_      = nullptr;
     DWORD             last_dwm_pid_ = 0;
     clock::time_point last_dwm_pid_probe_{};
-    bool              blanked_          = false;
+    bool              blank_requested_  = false;
     bool              class_registered_ = false;
 };
 
