@@ -3,6 +3,8 @@
 
 #include "platform/win/display/overlay_blackout_controller.hpp"
 
+#include "support/gui_resources.hpp"
+
 #include <windows.h>
 
 #include <gtest/gtest.h>
@@ -10,12 +12,9 @@
 #include <vector>
 
 namespace ps_display = privacy_screen::win::display;
+using privacy_screen::tests::support::user_object_count;
 
 namespace {
-
-DWORD user_objects() {
-    return GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS);
-}
 
 // Allocates menus until USER object creation fails, reproducing the state in
 // which the overlay window cannot be created. Releases them on destruction so
@@ -65,11 +64,11 @@ TEST(overlay_blackout_controller, refresh_keeps_user_object_count_flat) {
     ps_display::overlay_blackout_controller overlay;
     ASSERT_TRUE(overlay.blank_local());
 
-    const DWORD before = user_objects();
+    const DWORD before = user_object_count();
     for (int i = 0; i < 200; ++i) {
         overlay.refresh();
     }
-    const DWORD after = user_objects();
+    const DWORD after = user_object_count();
 
     overlay.restore_local();
     EXPECT_EQ(after, before);
@@ -83,19 +82,19 @@ TEST(overlay_blackout_controller, blank_restore_cycles_keep_user_object_count_fl
     ASSERT_TRUE(overlay.blank_local());
     overlay.restore_local();
 
-    const DWORD before = user_objects();
+    const DWORD before = user_object_count();
     for (int i = 0; i < 5; ++i) {
         ASSERT_TRUE(overlay.blank_local());
         overlay.restore_local();
     }
-    EXPECT_EQ(user_objects(), before);
+    EXPECT_EQ(user_object_count(), before);
 }
 
 TEST(overlay_blackout_controller, refresh_blanks_once_creation_succeeds) {
     ps_display::overlay_blackout_controller overlay;
     ASSERT_TRUE(overlay.blank_local());
     overlay.restore_local();
-    const DWORD baseline = user_objects();
+    const DWORD baseline = user_object_count();
 
     {
         const user_object_hog hog;
@@ -113,7 +112,7 @@ TEST(overlay_blackout_controller, refresh_blanks_once_creation_succeeds) {
     EXPECT_TRUE(overlay.is_blanked());
 
     overlay.restore_local();
-    EXPECT_EQ(user_objects(), baseline);
+    EXPECT_EQ(user_object_count(), baseline);
 }
 
 TEST(overlay_blackout_controller, refresh_after_restore_does_not_blank) {
