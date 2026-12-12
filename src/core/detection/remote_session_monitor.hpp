@@ -14,7 +14,8 @@ namespace privacy_screen::core {
 
 /// Decides when to look at the system and keeps the verdict in between. It looks only in
 /// auto-detect mode, the one mode that acts on the verdict, and at most every `interval`, since the
-/// auto-detect delays are much longer than that.
+/// auto-detect delays are much longer than that. A look that fails leaves the verdict as it was;
+/// before the first good look it is unknown.
 class remote_session_monitor {
 public:
     using clock      = std::chrono::steady_clock;
