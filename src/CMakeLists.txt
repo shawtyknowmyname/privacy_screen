@@ -75,3 +75,17 @@ target_link_libraries(privacy_screen PRIVATE
 # resource.rc embeds the generated app.manifest itself; a linker-generated
 # manifest would add a second RT_MANIFEST resource.
 target_link_options(privacy_screen PRIVATE /MANIFEST:NO)
+
+# Ninja learns the headers an .rc file includes from cmcldeps, which finds none
+# when the compiler prints its include notes in another language, as a Russian
+# MSVC does. The icon and the manifest are not tracked at all. Without this list
+# an incremental build keeps the old version, manifest or dialog in the exe.
+set(app_resource_inputs
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/privacy_screen.ico
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/resource_ids.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform/win/settings/settings_dialog.rc
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform/win/settings/settings_dialog_ids.h
+    ${PRIVACY_SCREEN_GENERATED_DIR}/app.manifest
+    ${PRIVACY_SCREEN_GENERATED_DIR}/product_info.h
+)
+set_source_files_properties(app/resource.rc PROPERTIES OBJECT_DEPENDS "${app_resource_inputs}")
