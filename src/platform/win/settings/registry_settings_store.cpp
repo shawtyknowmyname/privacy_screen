@@ -26,6 +26,15 @@ constexpr wchar_t auto_processes[]           = L"Processes";
 constexpr wchar_t indicator_enabled[]        = L"Enabled";
 } // namespace vn
 
+// A delay longer than the dialog accepts is a damaged or mistyped value. The arming and disarming
+// times are not in the dialog at all, so a bad one would leave privacy mode turning on or off for
+// days with no way to correct it from the app.
+std::uint32_t read_delay(const registry_key& key, const wchar_t* name,
+                         std::uint32_t default_value) noexcept {
+    const auto value = read_dword(key, name, default_value);
+    return value <= core::max_delay_ms ? value : default_value;
+}
+
 } // namespace
 
 registry_settings_store::registry_settings_store(std::wstring key)
@@ -43,17 +52,17 @@ core::settings registry_settings_store::load() {
     {
         auto sub = root.open_subkey(sub_transitions);
         next.transitions.arming_ms =
-            read_dword(sub, vn::transitions_arming_ms, next.transitions.arming_ms);
+            read_delay(sub, vn::transitions_arming_ms, next.transitions.arming_ms);
         next.transitions.disarming_ms =
-            read_dword(sub, vn::transitions_disarming_ms, next.transitions.disarming_ms);
+            read_delay(sub, vn::transitions_disarming_ms, next.transitions.disarming_ms);
     }
 
     {
         auto sub = root.open_subkey(sub_auto_detect);
         next.auto_detect.activate_delay_ms =
-            read_dword(sub, vn::auto_activate_delay_ms, next.auto_detect.activate_delay_ms);
+            read_delay(sub, vn::auto_activate_delay_ms, next.auto_detect.activate_delay_ms);
         next.auto_detect.deactivate_delay_ms =
-            read_dword(sub, vn::auto_deactivate_delay_ms, next.auto_detect.deactivate_delay_ms);
+            read_delay(sub, vn::auto_deactivate_delay_ms, next.auto_detect.deactivate_delay_ms);
         next.auto_detect.processes =
             read_multi_sz(sub, vn::auto_processes, next.auto_detect.processes);
     }
