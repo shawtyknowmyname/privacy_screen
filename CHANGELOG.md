@@ -23,6 +23,8 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - The hotkey and the tray menu take effect at once instead of on the next tick.
 - The status badge shows only while the display really is blank, and follows a change of resolution.
 - With privacy mode on, the laptop backlight is restored before sleep and dimmed again after resume and after unlocking, while the overlay stays up.
+- Auto-detect looks at the system every half second and only in auto-detect mode. Manual and always-on modes no longer spend CPU on it, and a remote session turns privacy mode on up to half a second sooner.
+- The tooltip and the notifications name the detected tool without technical detail, as in "RustDesk session" instead of "RustDesk session active (3 rustdesk.exe)". The log keeps the process count or window class.
 
 ### Fixed
 
