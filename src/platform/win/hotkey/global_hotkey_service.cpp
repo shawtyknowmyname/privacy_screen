@@ -3,6 +3,9 @@
 
 #include "platform/win/hotkey/global_hotkey_service.hpp"
 
+#include "core/logging/log.hpp"
+#include "platform/win/common/hresult.hpp"
+
 #include <utility>
 
 namespace privacy_screen::win::hotkey {
@@ -53,7 +56,11 @@ global_hotkey_service::register_hotkey(hotkey_id      id,
     }
 
     if (RegisterHotKey(owner_, id, modifiers, virtual_key) == 0) {
-        switch (GetLastError()) {
+        const DWORD error = GetLastError();
+        core::logging::warning("Hotkey {} could not be registered ({})",
+                               describe_combo(modifiers, virtual_key),
+                               hresult_text{HRESULT_FROM_WIN32(error)});
+        switch (error) {
             case ERROR_HOTKEY_ALREADY_REGISTERED:
                 return register_result::already_registered;
             case ERROR_INVALID_PARAMETER:

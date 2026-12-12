@@ -3,6 +3,8 @@
 
 #include "core/session/blackout_session.hpp"
 
+#include "core/logging/log.hpp"
+
 #include <chrono>
 #include <utility>
 
@@ -61,8 +63,11 @@ void blackout_session::panic() noexcept {
     // Main-thread only. Restore and reset synchronously so `current_state()`
     // reports `idle` on return. The queued panic event then neutralises any
     // activate/deactivate intents still on the bus.
-    if (deps_.screen != nullptr) {
-        (void)deps_.screen->restore_local();
+    if (deps_.screen != nullptr && !deps_.screen->restore_local()) {
+        logging::error("Restoring the display failed");
+    }
+    if (machine_.current() != session_state::idle) {
+        logging::info("State {} -> idle (panic)", to_string(machine_.current()));
     }
     machine_.reset_to_idle();
     arming_expiry_.reset();
@@ -114,8 +119,17 @@ void blackout_session::tick(time_point now) noexcept {
         return;
     }
     while (auto next = deps_.events->try_pop()) {
-        const auto source  = next->source;
+        const auto before  = machine_.current();
         const auto effects = machine_.apply(*next);
+
+        // `timeout` is an internal timer event; keeping the user-facing reason stops the tooltip
+        // from changing in the middle of a transition.
+        if (effects.notify && next->source != trigger::timeout) {
+            last_reason_ = reason_for(next->source, deps_.detector);
+        }
+        if (const auto after = machine_.current(); after != before) {
+            logging::info("State {} -> {} ({})", to_string(before), to_string(after), last_reason_);
+        }
 
         // Arm timers against the `now` sampled at tick entry so the
         // whole tick sees a consistent timeline.
@@ -127,30 +141,25 @@ void blackout_session::tick(time_point now) noexcept {
                 = now + std::chrono::milliseconds(settings_.transitions.disarming_ms);
         }
 
-        dispatch_effects(effects, source);
+        dispatch_effects(effects);
     }
 }
 
-void blackout_session::dispatch_effects(transition_effects fx, trigger source) noexcept {
-    if (fx.notify) {
-        // `timeout` is an internal timer event; preserve the user-facing
-        // reason so the tooltip does not flip mid-animation.
-        if (source != trigger::timeout) {
-            last_reason_ = reason_for(source, deps_.detector);
-        }
-    }
-
+void blackout_session::dispatch_effects(transition_effects fx) noexcept {
     bool blank_failed = false;
     if (fx.enter_blank) {
         if (deps_.screen != nullptr) {
             blank_failed   = !deps_.screen->blank_local();
             blank_pending_ = blank_failed;
+            if (blank_failed) {
+                logging::error("Blanking the display failed; retrying on every tick");
+            }
         }
     }
     if (fx.enter_restore) {
         blank_pending_ = false;
-        if (deps_.screen != nullptr) {
-            (void)deps_.screen->restore_local();
+        if (deps_.screen != nullptr && !deps_.screen->restore_local()) {
+            logging::error("Restoring the display failed");
         }
     }
 
@@ -186,6 +195,7 @@ void blackout_session::confirm_pending_blank() noexcept {
         return;
     }
     blank_pending_ = false;
+    logging::info("Display blanked after retrying");
     if (deps_.notifier != nullptr) {
         deps_.notifier->announce_state(session_state::active, last_reason_);
     }
