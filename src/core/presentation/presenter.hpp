@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 /// Every text the local user or the remote viewer reads comes from here, so wording stays
 /// consistent and can be tested without a desktop.
@@ -54,5 +55,11 @@ enum class notice : std::uint8_t {
 };
 
 [[nodiscard]] notification notification_for(notice what);
+
+/// The toggle hotkey `chord` could not be registered, usually because another app owns it.
+[[nodiscard]] notification hotkey_unavailable(std::string_view chord);
+
+/// A hotkey that was unavailable has been registered after all.
+[[nodiscard]] notification hotkey_available(std::string_view chord);
 
 } // namespace privacy_screen::core::presentation

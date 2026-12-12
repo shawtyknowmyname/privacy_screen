@@ -195,3 +195,10 @@ TEST(presenter, every_notice_has_a_title_and_a_full_sentence) {
         EXPECT_TRUE(message.body.ends_with('.')) << "notice " << int{i};
     }
 }
+
+TEST(presenter, hotkey_notifications_name_the_chord) {
+    EXPECT_TRUE(presentation::hotkey_unavailable("Ctrl + Alt + B").body.contains("Ctrl + Alt + B"));
+    EXPECT_TRUE(presentation::hotkey_available("Ctrl + Alt + B").body.contains("Ctrl + Alt + B"));
+    EXPECT_TRUE(presentation::hotkey_unavailable("Ctrl + Alt + B").body.ends_with('.'));
+    EXPECT_TRUE(presentation::hotkey_available("Ctrl + Alt + B").body.ends_with('.'));
+}

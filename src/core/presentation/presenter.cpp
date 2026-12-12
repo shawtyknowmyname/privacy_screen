@@ -3,6 +3,7 @@
 
 #include "core/presentation/presenter.hpp"
 
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -168,6 +169,18 @@ notification notification_for(notice what) {
                              "They revert on the next start."};
     }
     return {};
+}
+
+notification hotkey_unavailable(std::string_view chord) {
+    return {.title = "Hotkey unavailable",
+            .body  = std::format("{} could not be registered, most likely because another app uses "
+                                  "it. Use the tray menu until the hotkey starts working.",
+                                 chord)};
+}
+
+notification hotkey_available(std::string_view chord) {
+    return {.title = "Hotkey available",
+            .body  = std::format("{} now turns privacy mode on and off.", chord)};
 }
 
 } // namespace privacy_screen::core::presentation

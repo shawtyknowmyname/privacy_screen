@@ -22,9 +22,9 @@ The UIAccess bootstrap borrows `SE_TCB_NAME` from `winlogon.exe` and sets `Token
 
 ## The overlay is on and I cannot see the tray
 
-Press `Ctrl + Alt + B`. If the hotkey is taken by another process (`ERROR_HOTKEY_ALREADY_REGISTERED` on startup), you'll have seen a MessageBox on launch. Killing `privacy_screen.exe` and relaunching does not help - the chord is held by a *different* process, and the second instance hits the same conflict.
+Press `Ctrl + Alt + B`. If another process holds that hotkey, a "Hotkey unavailable" notification appeared at startup and the log has a `could not be registered (0x80070581)` line. Restarting `privacy_screen.exe` does not help - the chord is held by a *different* process.
 
-Workaround: identify and quit the squatter. Common offenders: clipboard managers, screen-recording tools, global-shortcut utilities (AutoHotkey scripts, X-Mouse Button Control, PowerToys Keyboard Manager). Quit them, then relaunch `privacy_screen.exe`. The tray menu still works in the meantime: right-click the tray icon → **Turn privacy mode off** / **Exit**.
+Workaround: identify and quit the squatter. Common offenders: clipboard managers, screen-recording tools, global-shortcut utilities (AutoHotkey scripts, X-Mouse Button Control, PowerToys Keyboard Manager). Privacy Screen tries again every 30 seconds and says "Hotkey available" once it has the chord, so there is no need to restart it. The tray menu works in the meantime: right-click the tray icon → **Turn privacy mode off** / **Exit**.
 
 A configurable hotkey chord is on the 1.x roadmap.
 

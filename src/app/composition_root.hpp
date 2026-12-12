@@ -27,6 +27,8 @@
 
 #include <windows.h>
 
+#include <expected>
+
 namespace privacy_screen::app {
 
 /// Owns every concrete collaborator, wires them into `privacy_mode_controller` and routes the host
@@ -38,7 +40,7 @@ public:
     composition_root(HWND owner, HICON app_icon);
 
     /// Adds the tray icon and registers the toggle hotkey. Call once the host window passes its
-    /// messages here. A tray icon that cannot be added yet is retried on the tick.
+    /// messages here. Either can fail; the tick retries them.
     void bootstrap();
 
     void on_tick() noexcept override;
@@ -61,7 +63,9 @@ private:
     using clock  = core::privacy_mode_controller::clock;
     using notice = core::presentation::notice;
 
-    void retry_tray(clock::time_point now) noexcept;
+    void                         retry_tray(clock::time_point now) noexcept;
+    void                         retry_hotkey(clock::time_point now) noexcept;
+    std::expected<void, HRESULT> register_toggle_hotkey();
 
     void on_tray_command(core::tray_command command) noexcept;
     void toggle_auto_detect() noexcept;
@@ -100,6 +104,7 @@ private:
     core::privacy_mode_controller privacy_;
 
     clock::time_point next_tray_attempt_{};
+    clock::time_point next_hotkey_attempt_{};
     bool              booted_ = false;
 };
 

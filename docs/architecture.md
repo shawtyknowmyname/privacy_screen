@@ -28,6 +28,10 @@ Explorer broadcasts `TaskbarCreated` after it starts again, and every tray icon 
 
 The app does not need the icon to start. When it cannot be added, for example because the app starts at sign-in before the taskbar is up or Explorer answers with a timeout, the app runs on and tries again every 5 seconds as well as on `TaskbarCreated`.
 
+### Hotkey
+
+The toggle hotkey is registered with `MOD_NOREPEAT`, so a held chord toggles once. If another process owns the chord, the app says so in a notification rather than a blocking message box and tries again every 30 seconds, since Windows sends no message when a hotkey is released. A notification follows once the chord is registered.
+
 ### OS events
 
 The host window subscribes to session notifications with `WTSRegisterSessionNotification` and passes these messages through `platform/win/system/os_events`, which turns them into `core::system_event` values:
