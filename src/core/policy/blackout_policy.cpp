@@ -27,6 +27,10 @@ void blackout_policy::update_settings(const settings& updated, time_point now) n
     always_on_emitted_          = false;
 }
 
+void blackout_policy::adopt_activation() noexcept {
+    we_activated_ = true;
+}
+
 std::optional<session_event> blackout_policy::evaluate(session_state current, detection_state ds,
                                                        time_point now) noexcept {
     // Detector flip restarts debounce; ownership (`we_activated_`) outlives

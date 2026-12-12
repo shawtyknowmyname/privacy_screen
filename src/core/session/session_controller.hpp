@@ -44,8 +44,9 @@ public:
     /// Back to idle at once from any state, with both timers stopped, because the app is closing.
     void stop(time_point now) noexcept;
 
-    /// Replaces the live configuration; the policy sees it on the next tick. A mode switch also
-    /// turns privacy mode off if the policy turned it on and the new mode is not always-on.
+    /// Replaces the live configuration; the policy sees it on the next tick. A switch to manual
+    /// mode also turns privacy mode off if the policy turned it on, and a switch to auto-detect
+    /// hands it to the auto-detect policy.
     void update_settings(const settings& updated, time_point now) noexcept;
 
     [[nodiscard]] const session_snapshot& snapshot() const noexcept {
@@ -66,8 +67,9 @@ private:
                const std::optional<detected_session>& detected = std::nullopt) noexcept;
 
     // A mode switch makes the policy forget the activation it raised, so nothing else would end
-    // it. Always-on keeps it, since that mode wants privacy mode on anyway, and an activation the
-    // user started stays theirs to end.
+    // it. Always-on keeps it, since that mode wants privacy mode on anyway, auto-detect takes it
+    // over and ends it once no remote session is seen, and an activation the user started stays
+    // theirs to end.
     void end_orphaned_activation(time_point now) noexcept;
 
     settings              settings_;

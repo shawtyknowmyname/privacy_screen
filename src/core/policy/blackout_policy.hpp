@@ -27,6 +27,10 @@ public:
     /// always-on latch. Anything else, such as new delays, applies to the running debounce.
     void update_settings(const settings& updated, time_point now) noexcept;
 
+    /// Takes over privacy mode that is already on, so that the policy ends it like one it raised
+    /// once the detector sees no remote session. Call after `update_settings`.
+    void adopt_activation() noexcept;
+
     /// Called once per tick on the main thread; returns an event to post,
     /// or nullopt.
     [[nodiscard]] std::optional<session_event>
