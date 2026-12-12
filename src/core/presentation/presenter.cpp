@@ -32,9 +32,10 @@ std::string session_name(const detected_session& detected) {
 // Why privacy mode is on, in the user's terms. Empty when the user turned it on themselves.
 std::string reason_of(const session_snapshot& snapshot) {
     switch (snapshot.cause) {
+        // Without a detected session, privacy mode came over from always-on and auto-detect has
+        // not named a session yet; there may be none.
         case trigger::auto_remote:
-            return snapshot.detected.has_value() ? session_name(*snapshot.detected)
-                                                 : std::string{"remote session detected"};
+            return snapshot.detected.has_value() ? session_name(*snapshot.detected) : std::string{};
         case trigger::config:
             return "always on";
         case trigger::hotkey:

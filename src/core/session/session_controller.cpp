@@ -58,8 +58,23 @@ void session_controller::end_orphaned_activation(time_point now) noexcept {
     }
     const bool raised_by_policy =
         snapshot_.cause == trigger::auto_remote || snapshot_.cause == trigger::config;
-    if (raised_by_policy && settings_.mode != operation_mode::always_on) {
-        request_deactivate(trigger::settings, now);
+    if (!raised_by_policy) {
+        return;
+    }
+    switch (settings_.mode) {
+        case operation_mode::always_on:
+            return;
+        case operation_mode::auto_remote:
+            // Auto-detect has not looked yet, so ending the activation now would uncover the
+            // display during a remote session until the policy raised it again.
+            policy_.adopt_activation();
+            snapshot_.cause = trigger::auto_remote;
+            snapshot_.detected.reset();
+            logging::info("Auto-detect took over privacy mode");
+            return;
+        case operation_mode::manual:
+            request_deactivate(trigger::settings, now);
+            return;
     }
 }
 
@@ -92,6 +107,13 @@ void session_controller::tick(time_point now, const detection& detected) noexcep
     if (disarming_expiry_.has_value() && now >= *disarming_expiry_) {
         disarming_expiry_.reset();
         apply({session_event_kind::disarming_elapsed, trigger::timeout}, now);
+    }
+
+    // An activation taken over from always-on learns which session it covers once detection names
+    // one, so the tooltip can name it too.
+    if (snapshot_.state != session_state::idle && snapshot_.cause == trigger::auto_remote
+        && !snapshot_.detected.has_value() && detected.session.has_value()) {
+        snapshot_.detected = detected.session;
     }
 
     // The policy debounces, so evaluating it every tick yields at most one event per stable state.

@@ -87,10 +87,11 @@ TEST(presenter, a_watched_process_is_named_by_its_executable) {
     EXPECT_EQ(view.tooltip, "Privacy mode on (remoting_desktop.exe)");
 }
 
-TEST(presenter, the_tooltip_falls_back_to_a_generic_reason_without_a_detected_session) {
+// Taken over from always-on, privacy mode may cover no session at all until auto-detect ends it.
+TEST(presenter, the_tooltip_names_no_reason_before_auto_detect_names_a_session) {
     const auto view =
         presentation::tray(privacy_status::on, snapshot(ps::trigger::auto_remote), ps::settings{});
-    EXPECT_EQ(view.tooltip, "Privacy mode on (remote session detected)");
+    EXPECT_EQ(view.tooltip, "Privacy mode on");
 }
 
 TEST(presenter, the_tooltip_explains_always_on) {

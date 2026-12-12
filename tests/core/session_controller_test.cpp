@@ -47,6 +47,14 @@ ps::settings with_mode(ps::settings s, ps::operation_mode mode) {
     return s;
 }
 
+// Always-on asks for privacy mode once the policy has seen the detector state, on the second tick,
+// and the last tick outlasts arming.
+void activate_always_on(ps::session_controller& session) {
+    for (const int ms : {0, 1, 1000}) {
+        tick_without_remote(session, t0 + milliseconds(ms));
+    }
+}
+
 } // namespace
 
 TEST(session_controller, applies_a_request_before_returning) {
@@ -194,14 +202,45 @@ TEST(session_controller, switching_to_always_on_keeps_the_activation) {
 TEST(session_controller, leaving_always_on_ends_its_activation) {
     const auto             always_on = with_mode(ps::settings{}, ps::operation_mode::always_on);
     ps::session_controller session{always_on};
-    tick_without_remote(session, t0);
-    tick_without_remote(session, t0 + milliseconds(1));
-    tick_without_remote(session, t0 + milliseconds(1000));
+    activate_always_on(session);
     ASSERT_EQ(session.snapshot().state, ps::session_state::active);
 
     session.update_settings(with_mode(always_on, ps::operation_mode::manual),
                             t0 + milliseconds(1000));
 
+    EXPECT_EQ(session.snapshot().state, ps::session_state::disarming);
+}
+
+// Ending the activation first would uncover the display during the session until auto-detect
+// turned privacy mode on again.
+TEST(session_controller, switching_from_always_on_to_auto_detect_keeps_a_session_covered) {
+    ps::session_controller session{
+        with_mode(auto_remote_settings(), ps::operation_mode::always_on)};
+    activate_always_on(session);
+    ASSERT_EQ(session.snapshot().state, ps::session_state::active);
+
+    session.update_settings(auto_remote_settings(), t0 + milliseconds(1000));
+    for (int ms = 1000; ms <= 5000; ms += 100) {
+        session.tick(t0 + milliseconds(ms), anydesk_session);
+        ASSERT_EQ(session.snapshot().state, ps::session_state::active) << ms << " ms";
+    }
+
+    EXPECT_EQ(session.snapshot().cause, ps::trigger::auto_remote);
+    EXPECT_EQ(session.snapshot().detected, anydesk_session.session);
+}
+
+TEST(session_controller, auto_detect_ends_privacy_mode_from_always_on_without_a_session) {
+    ps::session_controller session{
+        with_mode(auto_remote_settings(), ps::operation_mode::always_on)};
+    activate_always_on(session);
+    ASSERT_EQ(session.snapshot().state, ps::session_state::active);
+
+    session.update_settings(auto_remote_settings(), t0 + milliseconds(1000));
+    tick_without_remote(session, t0 + milliseconds(1100));
+    tick_without_remote(session, t0 + milliseconds(1500));
+    EXPECT_EQ(session.snapshot().state, ps::session_state::active);
+
+    tick_without_remote(session, t0 + milliseconds(2100));
     EXPECT_EQ(session.snapshot().state, ps::session_state::disarming);
 }
 

@@ -46,6 +46,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - Changing any setting during an auto-detected remote session, such as the status indicator, left privacy mode on after the session ended. Doing so after turning always-on privacy mode off turned it back on.
 - Switching auto-detect off also turned off privacy mode the user had turned on with the hotkey or the tray menu.
 - Switching to always-on while privacy mode was on, then turning it off, turned it straight back on.
+- Switching from always-on to automatic mode during a remote session uncovered the local display for about two seconds, until auto-detect turned privacy mode on again. Automatic mode now keeps privacy mode on and turns it off once it sees no remote session.
 - When the tray icon could not be added at startup, for example because the taskbar was not up yet at sign-in, the app exited without a word. It now runs on and adds the icon as soon as it can.
 - When another app owned `Ctrl + Alt + B`, a message box held up startup, so auto-detect did not run until it was dismissed, and the hotkey never started working without a restart. A notification replaces the message box, and the app takes the hotkey once it is free.
 - A status badge that could not be created never appeared, and one that was shown stayed put after a change of resolution.
