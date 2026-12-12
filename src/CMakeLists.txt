@@ -1,6 +1,5 @@
-# Core layer. Pure C++, no WinAPI. Consumers (main exe, tests) link
-# against this and inherit the src/ include root and third-party
-# deps.
+# Domain and session logic. Must stay free of Windows headers so it can be
+# tested without a desktop session.
 add_library(privacy_screen_core STATIC
     core/events/event_bus.cpp
     core/policy/blackout_policy.cpp
@@ -8,12 +7,10 @@ add_library(privacy_screen_core STATIC
     core/session/session_state_machine.cpp
 )
 target_include_directories(privacy_screen_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(privacy_screen_core PRIVATE privacy_screen_build_options)
 
-add_executable(privacy_screen WIN32
-    app/main.cpp
-    app/composition_root.cpp
-    app/uiaccess_bootstrap.cpp
-    app/resource.rc
+# Win32 implementations of the interfaces the core and the app depend on.
+add_library(privacy_screen_platform STATIC
     infra/config/registry_config_store.cpp
     infra/config/registry_helpers.cpp
     platform/win/display/brightness_controller.cpp
@@ -33,19 +30,33 @@ add_executable(privacy_screen WIN32
     platform/win/startup/autostart.cpp
     platform/win/tray/tray_ui_impl.cpp
 )
+target_link_libraries(privacy_screen_platform
+    PUBLIC
+        privacy_screen_core
+    PRIVATE
+        privacy_screen_build_options
+        advapi32
+        comctl32
+        gdi32
+        ole32
+        oleaut32
+        shell32
+        user32
+        wbemuuid
+        wtsapi32
+)
 
+add_executable(privacy_screen WIN32
+    app/main.cpp
+    app/composition_root.cpp
+    app/uiaccess_bootstrap.cpp
+    app/resource.rc
+)
 target_link_libraries(privacy_screen PRIVATE
-    privacy_screen_core
-    wbemuuid    # WMI (brightness via COM)
+    privacy_screen_platform
+    privacy_screen_build_options
 )
 
-# The manifest is embedded explicitly via app/resource.rc (CREATEPROCESS_MANIFEST_RESOURCE_ID).
-# Disable the linker's auto-generated manifest to avoid a duplicate RT_MANIFEST resource.
-if(MSVC)
-    target_link_options(privacy_screen PRIVATE "/MANIFEST:NO")
-endif()
-
-set_target_properties(privacy_screen PROPERTIES
-    OUTPUT_NAME "privacy_screen"
-    VS_DPI_AWARE "PerMonitor"
-)
+# resource.rc embeds app.manifest itself; a linker-generated manifest would
+# add a second RT_MANIFEST resource.
+target_link_options(privacy_screen PRIVATE /MANIFEST:NO)

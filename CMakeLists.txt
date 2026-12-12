@@ -6,24 +6,15 @@ project(privacy_screen
     DESCRIPTION "One-way screen privacy for Windows remote-desktop hosts"
 )
 
-if(NOT WIN32)
-    message(FATAL_ERROR "privacy_screen is Windows-only")
+if(NOT WIN32 OR NOT MSVC)
+    message(FATAL_ERROR "privacy_screen builds only on Windows with MSVC")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(MSVC)
-    add_compile_options(/W4 /permissive- /utf-8 /Zc:__cplusplus /EHsc)
-    add_compile_definitions(
-        _CRT_SECURE_NO_WARNINGS
-        NOMINMAX
-        WIN32_LEAN_AND_MEAN
-        UNICODE
-        _UNICODE
-    )
-endif()
+include(cmake/compiler_options.cmake)
 
 add_subdirectory(src)
 

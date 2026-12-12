@@ -12,8 +12,6 @@
 #include <string>
 #include <vector>
 
-#pragma comment(lib, "comctl32.lib")
-
 namespace privacy_screen::win::settings {
 
 namespace {
