@@ -19,8 +19,7 @@ namespace privacy_screen::win::hotkey {
 class hotkey_service {
 public:
     using hotkey_id = std::uint16_t;
-    /// Handlers must not throw; the dispatcher wraps the invocation
-    /// in a try/catch.
+    /// Runs from a window message, so it must not throw.
     using hotkey_handler = std::function<void()>;
 
     static constexpr hotkey_id toggle_id = 1;
@@ -32,10 +31,10 @@ public:
     hotkey_service& operator=(hotkey_service&&)      = delete;
     virtual ~hotkey_service()                        = default;
 
-    /// Registers a key combination with modifiers (MOD_CONTROL | MOD_ALT | ...) and a virtual key
-    /// (VK_* or an ASCII code). Fails with `HRESULT_FROM_WIN32(ERROR_HOTKEY_ALREADY_REGISTERED)`
-    /// while another window owns the combination. Logs nothing, so that a caller can retry
-    /// without flooding the log.
+    /// Registers a key combination with modifiers (`MOD_CONTROL`, `MOD_ALT` and so on) and a
+    /// virtual key (`VK_*` or an ASCII code). Fails with
+    /// `HRESULT_FROM_WIN32(ERROR_HOTKEY_ALREADY_REGISTERED)` while another window owns the
+    /// combination. Logs nothing, so that a caller can retry without flooding the log.
     virtual std::expected<void, HRESULT> register_hotkey(hotkey_id id, std::uint32_t modifiers,
                                                          std::uint32_t  virtual_key,
                                                          hotkey_handler handler) = 0;
