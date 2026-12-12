@@ -7,7 +7,12 @@ add_library(privacy_screen_core STATIC
     core/session/session_state_machine.cpp
 )
 target_include_directories(privacy_screen_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(privacy_screen_core PRIVATE privacy_screen_build_options)
+target_link_libraries(privacy_screen_core
+    PUBLIC
+        privacy_screen_product_info
+    PRIVATE
+        privacy_screen_build_options
+)
 
 # Win32 implementations of the interfaces the core and the app depend on.
 add_library(privacy_screen_platform STATIC
@@ -57,6 +62,6 @@ target_link_libraries(privacy_screen PRIVATE
     privacy_screen_build_options
 )
 
-# resource.rc embeds app.manifest itself; a linker-generated manifest would
-# add a second RT_MANIFEST resource.
+# resource.rc embeds the generated app.manifest itself; a linker-generated
+# manifest would add a second RT_MANIFEST resource.
 target_link_options(privacy_screen PRIVATE /MANIFEST:NO)
