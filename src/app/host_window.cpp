@@ -3,6 +3,8 @@
 
 #include "app/host_window.hpp"
 
+#include "core/logging/log.hpp"
+#include "platform/win/common/hresult.hpp"
 #include "platform/win/tray/tray_ui_impl.hpp"
 
 namespace privacy_screen::app {
@@ -11,6 +13,19 @@ namespace {
 
 constexpr UINT_PTR tick_timer_id    = 1;
 constexpr UINT     tick_interval_ms = 100;
+
+// Explorer broadcasts this message after it restarts. Without a new `NIM_ADD` the tray icon stays
+// missing for the rest of the session. The process runs elevated and Explorer does not, so UIPI
+// drops the broadcast unless the window lets it through.
+UINT listen_for_taskbar_created(HWND window) noexcept {
+    const UINT message = RegisterWindowMessageW(L"TaskbarCreated");
+    if (message == 0
+        || ChangeWindowMessageFilterEx(window, message, MSGFLT_ALLOW, nullptr) == FALSE) {
+        core::logging::warning("The tray icon will not come back after Explorer restarts ({})",
+                               win::hresult_text{win::last_error_hresult()});
+    }
+    return message;
+}
 
 } // namespace
 
@@ -28,9 +43,7 @@ std::expected<std::unique_ptr<host_window>, HRESULT> host_window::create(HICON i
         return std::unexpected(created.error());
     }
 
-    // Explorer broadcasts this message after it restarts. Without a new `NIM_ADD` the tray icon
-    // stays missing for the rest of the session.
-    window->taskbar_created_message_ = RegisterWindowMessageW(L"TaskbarCreated");
+    window->taskbar_created_message_ = listen_for_taskbar_created(window->handle());
     return window;
 }
 

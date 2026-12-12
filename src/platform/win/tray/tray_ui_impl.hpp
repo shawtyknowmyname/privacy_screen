@@ -51,6 +51,8 @@ private:
         cmd_quit                      = 1007,
     };
 
+    [[nodiscard]] bool add_icon() noexcept;
+
     void show_context_menu() noexcept;
 
     HWND            owner_;
