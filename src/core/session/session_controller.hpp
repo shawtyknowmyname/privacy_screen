@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "core/domain/detection_state.hpp"
+#include "core/domain/detection.hpp"
 #include "core/domain/session_event.hpp"
 #include "core/domain/session_snapshot.hpp"
 #include "core/domain/session_state.hpp"
@@ -14,11 +14,11 @@
 
 #include <optional>
 #include <string>
-#include <string_view>
 
 namespace privacy_screen::core {
 
-/// Short English description of the cause for the log, such as "hotkey" or "auto: AnyDesk session".
+/// Short English description of the cause for the log, such as "hotkey" or
+/// "auto: TeamViewer (window class TV_ControlWin)".
 [[nodiscard]] std::string describe_cause(const session_snapshot& snapshot);
 
 /// Decides when privacy mode is on: owns the state machine, the auto-detect policy and the arming
@@ -32,8 +32,8 @@ public:
 
     explicit session_controller(settings initial);
 
-    /// Advances the timers and lets the policy react to what the detector reports.
-    void tick(time_point now, detection_state detection, std::string_view evidence) noexcept;
+    /// Advances the timers and lets the policy react to what detection reports.
+    void tick(time_point now, const detection& detected) noexcept;
 
     void request_activate(trigger source, time_point now) noexcept;
     void request_deactivate(trigger source, time_point now) noexcept;
@@ -62,7 +62,8 @@ public:
     }
 
 private:
-    void apply(session_event event, time_point now, std::string_view evidence = {}) noexcept;
+    void apply(session_event event, time_point now,
+               const std::optional<detected_session>& detected = std::nullopt) noexcept;
 
     // A mode switch makes the policy forget the activation it raised, so nothing else would end
     // it. Always-on keeps it, since that mode wants privacy mode on anyway, and an activation the

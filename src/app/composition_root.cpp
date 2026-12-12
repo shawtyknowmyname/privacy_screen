@@ -35,24 +35,15 @@ composition_root::composition_root(HWND owner, HICON app_icon)
     : owner_(owner),
       app_icon_(app_icon),
       screen_(&brightness_, &overlay_),
-      process_detector_(settings_store_.current().auto_detect.processes),
       tray_(owner, app_icon),
       notifier_(&tray_),
       hotkeys_(owner),
       privacy_({.screen    = &screen_,
-                .detector  = &detector_,
+                .probe     = &probe_,
                 .notifier  = &notifier_,
                 .tray      = &tray_,
                 .indicator = &indicator_},
-               settings_store_.current()) {
-    // Specific detectors go first so that `last_evidence` names the tool rather than a generic
-    // watchlist match.
-    detector_.add(&rdp_detector_);
-    detector_.add(&anydesk_detector_);
-    detector_.add(&rustdesk_detector_);
-    detector_.add(&teamviewer_detector_);
-    detector_.add(&process_detector_);
-}
+               settings_store_.current()) {}
 
 void composition_root::bootstrap() {
     auto initial = privacy_.current_settings();
@@ -258,7 +249,6 @@ bool composition_root::apply_settings(const core::settings& updated) noexcept {
         core::logging::warning("Settings could not be saved to the registry");
     }
 
-    process_detector_.set_watched(updated.auto_detect.processes);
     privacy_.update_settings(updated, clock::now());
     return saved;
 }

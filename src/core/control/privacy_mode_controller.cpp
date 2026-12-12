@@ -5,7 +5,6 @@
 
 #include "core/logging/log.hpp"
 
-#include <string_view>
 #include <utility>
 
 namespace privacy_screen::core {
@@ -21,16 +20,11 @@ bool exposed_to_capture(const display_report& report) noexcept {
 
 privacy_mode_controller::privacy_mode_controller(dependencies deps, settings initial)
     : deps_(deps),
-      session_(std::move(initial)) {}
+      session_(std::move(initial)),
+      monitor_(deps.probe) {}
 
 void privacy_mode_controller::tick(time_point now) noexcept {
-    auto             detection = detection_state::unknown;
-    std::string_view evidence;
-    if (deps_.detector != nullptr) {
-        detection = deps_.detector->poll();
-        evidence  = deps_.detector->last_evidence();
-    }
-    session_.tick(now, detection, evidence);
+    session_.tick(now, monitor_.poll(now, session_.current_settings()));
     sync();
 }
 

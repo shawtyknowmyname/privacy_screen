@@ -3,15 +3,16 @@
 
 #pragma once
 
+#include "core/detection/remote_session_monitor.hpp"
 #include "core/domain/display.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/settings.hpp"
 #include "core/domain/system_event.hpp"
 #include "core/domain/trigger.hpp"
 #include "core/ports/notifier.hpp"
-#include "core/ports/remote_session_detector.hpp"
 #include "core/ports/screen_controller.hpp"
 #include "core/ports/status_indicator.hpp"
+#include "core/ports/system_probe.hpp"
 #include "core/ports/tray_ui.hpp"
 #include "core/presentation/presenter.hpp"
 #include "core/presentation/views.hpp"
@@ -21,7 +22,7 @@
 
 namespace privacy_screen::core {
 
-/// Runs privacy mode end to end: feeds the detector and the user's requests to the session, then
+/// Runs privacy mode end to end: feeds detection and the user's requests to the session, then
 /// brings the display, the tray, the badge and the notifications in line with it. Every tick
 /// reconciles the display and the badge again, which retries what failed and repairs what Windows
 /// changed.
@@ -31,11 +32,11 @@ namespace privacy_screen::core {
 class privacy_mode_controller {
 public:
     struct dependencies {
-        ports::screen_controller*       screen    = nullptr;
-        ports::remote_session_detector* detector  = nullptr;
-        ports::notifier*                notifier  = nullptr;
-        ports::tray_ui*                 tray      = nullptr;
-        ports::status_indicator*        indicator = nullptr;
+        ports::screen_controller* screen    = nullptr;
+        ports::system_probe*      probe     = nullptr;
+        ports::notifier*          notifier  = nullptr;
+        ports::tray_ui*           tray      = nullptr;
+        ports::status_indicator*  indicator = nullptr;
     };
 
     using clock      = session_controller::clock;
@@ -80,8 +81,9 @@ private:
     void on_status_changed(presentation::privacy_status before,
                            presentation::privacy_status after) noexcept;
 
-    dependencies       deps_;
-    session_controller session_;
+    dependencies           deps_;
+    session_controller     session_;
+    remote_session_monitor monitor_;
 
     // What the screen controller reported last; the user is told privacy mode is on only once it
     // says the display is covered.

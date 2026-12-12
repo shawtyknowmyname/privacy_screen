@@ -26,14 +26,19 @@ ps::settings auto_remote_settings() {
     return s;
 }
 
+const ps::detection anydesk_session{
+    .state   = ps::detection_state::remote_active,
+    .session = ps::detected_session{.tool     = ps::remote_tool::anydesk,
+                                    .evidence = "window class ad_watermark#48"}};
+
 void tick_without_remote(ps::session_controller& session, ps::session_controller::time_point at) {
-    session.tick(at, ps::detection_state::no_remote, {});
+    session.tick(at, {.state = ps::detection_state::no_remote});
 }
 
-// Lets the detector turn privacy mode on and waits until it is fully on.
+// Lets detection turn privacy mode on and waits until it is fully on.
 void activate_by_detection(ps::session_controller& session) {
     for (const int ms : {0, 1000, 2000}) {
-        session.tick(t0 + milliseconds(ms), ps::detection_state::remote_active, "AnyDesk session");
+        session.tick(t0 + milliseconds(ms), anydesk_session);
     }
 }
 
@@ -99,15 +104,31 @@ TEST(session_controller, timer_events_keep_the_cause_of_the_request) {
     EXPECT_EQ(session.snapshot().cause, ps::trigger::tray_menu);
 }
 
-TEST(session_controller, auto_detect_records_what_the_detector_saw) {
+TEST(session_controller, auto_detect_records_what_detection_found) {
     ps::session_controller session{auto_remote_settings()};
-    session.tick(t0, ps::detection_state::remote_active, "AnyDesk session");
-    session.tick(t0 + milliseconds(1000), ps::detection_state::remote_active, "AnyDesk session");
+    session.tick(t0, anydesk_session);
+    session.tick(t0 + milliseconds(1000), anydesk_session);
 
     EXPECT_EQ(session.snapshot().state, ps::session_state::arming);
     EXPECT_EQ(session.snapshot().cause, ps::trigger::auto_remote);
-    EXPECT_EQ(session.snapshot().evidence, "AnyDesk session");
-    EXPECT_EQ(ps::describe_cause(session.snapshot()), "auto: AnyDesk session");
+    EXPECT_EQ(session.snapshot().detected, anydesk_session.session);
+    EXPECT_EQ(ps::describe_cause(session.snapshot()),
+              "auto: AnyDesk (window class ad_watermark#48)");
+}
+
+TEST(session_controller, the_log_names_a_tool_that_needs_no_evidence) {
+    ps::session_snapshot snapshot{
+        .cause    = ps::trigger::auto_remote,
+        .detected = ps::detected_session{.tool = ps::remote_tool::remote_desktop}};
+
+    EXPECT_EQ(ps::describe_cause(snapshot), "auto: Remote Desktop");
+}
+
+// Stopping when the session ends is detection's doing, but there is nothing left to name.
+TEST(session_controller, the_log_reads_plain_auto_without_a_detected_session) {
+    const ps::session_snapshot snapshot{.cause = ps::trigger::auto_remote};
+
+    EXPECT_EQ(ps::describe_cause(snapshot), "auto");
 }
 
 TEST(session_controller, logs_each_state_change_with_its_cause) {

@@ -2,6 +2,7 @@
 # tested without a desktop session; the `layering` test enforces it.
 add_library(privacy_screen_core STATIC
     core/control/privacy_mode_controller.cpp
+    core/detection/remote_session_monitor.cpp
     core/detection/remote_session_rules.cpp
     core/logging/log.cpp
     core/policy/blackout_policy.cpp
@@ -26,12 +27,6 @@ add_library(privacy_screen_platform STATIC
     platform/win/indicator/status_badge_overlay.cpp
     platform/win/logging/file_log_sink.cpp
     platform/win/notifier/tray_notifier.cpp
-    platform/win/remote/anydesk_session_detector.cpp
-    platform/win/remote/composite_detector.cpp
-    platform/win/remote/process_detector.cpp
-    platform/win/remote/rdp_session_detector.cpp
-    platform/win/remote/rustdesk_session_detector.cpp
-    platform/win/remote/teamviewer_session_detector.cpp
     platform/win/settings/registry_helpers.cpp
     platform/win/settings/registry_settings_store.cpp
     platform/win/settings/settings_dialog.cpp

@@ -39,7 +39,7 @@ Usually a `WDA_EXCLUDEFROMCAPTURE` glitch after a DWM restart. The overlay check
 
 Diagnostics:
 
-1. Hover the tray icon on the host with a live remote session. The tooltip should show the detector evidence, for example `Privacy mode on (AnyDesk session)`.
+1. Hover the tray icon on the host with a live remote session. The tooltip should name the detected tool, for example `Privacy mode on (AnyDesk session)`.
 2. If the tooltip says `Privacy mode off`, the detector did not match. Open an issue with the tool name, version, Windows edition, and a `Get-Process` filtered to the tool's exe name taken during a live session.
 
 ### Service-mode installs
@@ -53,19 +53,19 @@ AnyDesk, RustDesk and TeamViewer can be installed as a Windows service. The dedi
 
 If someone on the host side launches a supported remote tool and connects out to a third party, the detectors may still raise the overlay on the host. Switch Mode to **Manual** or dismiss with the hotkey.
 
-## I want a remote-access tool added to the detector
+## I want a remote-access tool added to detection
 
 Two paths:
 
 ### 1. Quick path - add the exe name to the watchlist
 
-Open **Settings** from the tray menu on the host, add the exe basename (for example `yourtool.exe`) to **Remote-tool process watchlist**, click **Add**, click **OK**. The `process_detector` matches case-insensitively and reports a match as soon as the exe is seen running in the host's Windows session.
+Open **Settings** from the tray menu on the host, add the exe basename (for example `yourtool.exe`) to **Remote-tool process watchlist**, click **Add**, click **OK**. The watchlist matches case-insensitively and reports a match as soon as the exe is seen running in the host's Windows session.
 
 Caveat: matches **any** running copy, so a tool that stays alive in the background all the time will keep the overlay up. Prefer this path for tools whose exe is session-scoped (lives only during an active session).
 
-### 2. Dedicated detector - file an issue or PR
+### 2. Dedicated rule - file an issue or PR
 
-For a tool whose exe lives always-on but whose active state shows up as a specific window class, process topology or child process, a dedicated detector in `src/platform/win/remote/` is the right fix. See the existing `anydesk_session_detector`, `rustdesk_session_detector` and `teamviewer_session_detector` for templates.
+For a tool whose exe lives always-on but whose active state shows up as a specific window class or process count, a dedicated rule in `src/core/detection/remote_session_rules.cpp` is the right fix. The AnyDesk, RustDesk and TeamViewer rules there are templates, and `tests/core/remote_session_rules_test.cpp` shows how to test one on a snapshot built by hand.
 
 ## The tray icon disappears and never comes back
 
