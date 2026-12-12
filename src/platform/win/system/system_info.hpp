@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace privacy_screen::win::system {
 
@@ -21,5 +22,8 @@ struct os_version {
 
 /// Session the process runs in, as shown in Task Manager; 0 if it cannot be read.
 [[nodiscard]] std::uint32_t current_session_id() noexcept;
+
+/// Full path of the process's exe; empty if it cannot be read.
+[[nodiscard]] std::wstring executable_path() noexcept;
 
 } // namespace privacy_screen::win::system
