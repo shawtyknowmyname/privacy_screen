@@ -10,7 +10,7 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine, policy, orchestrator. Unit-tested against fakes.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), and the controller that runs them against the ports (`control/`). Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
@@ -101,10 +101,14 @@ Each detector caches its result for 1 second so the 100 ms session tick does not
                              +-------------------------+
 
                   A panic event drops the machine straight to `idle`
-                  with `enter_restore` from any state.
+                  from any state.
 ```
 
 `arming` and `disarming` are short-lived transition states (default 300 ms each) so observers can show animations and the session can cancel an activation before `active` is reached.
+
+The local display is blanked exactly while the state is `active`. The machine only reports which timer to start; the display follows from the state.
+
+`session_controller` owns the machine, the policy and the timers and calls no ports. `privacy_mode_controller` feeds it the detector and the user's requests, then brings the display, the tray, the badge and the notifications in line with the resulting state.
 
 ## Policy
 
@@ -133,7 +137,7 @@ Supported settings: mode, auto_detect (activate / deactivate delays + the watchl
 |-|-|
 | Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, detector poll, config I/O |
 
-Requests from the hotkey and the tray are applied as soon as they arrive. The session keeps a small queue for the one case where an event arrives while another is being applied: restoring the brightness is a COM call that pumps messages, so a tick or a request can run inside it. That event waits in the queue and runs once the current one is done.
+Requests from the hotkey and the tray are applied as soon as they arrive. Restoring the brightness is a COM call that pumps messages, so a tick, a request or a panic can run while `privacy_mode_controller` is updating the display. Such a call only updates the session and marks the update as stale; the outer call goes round again until the display matches the session. A panic in that window restores the display at once and makes the outer call restore it again, in case the interrupted blank finishes afterwards.
 
 ## Singleton
 

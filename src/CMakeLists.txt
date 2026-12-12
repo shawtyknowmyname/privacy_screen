@@ -1,9 +1,10 @@
 # Domain and session logic. Must stay free of Windows headers so it can be
 # tested without a desktop session; the `layering` test enforces it.
 add_library(privacy_screen_core STATIC
+    core/control/privacy_mode_controller.cpp
     core/logging/log.cpp
     core/policy/blackout_policy.cpp
-    core/session/blackout_session.cpp
+    core/session/session_controller.cpp
     core/session/session_state_machine.cpp
 )
 target_include_directories(privacy_screen_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

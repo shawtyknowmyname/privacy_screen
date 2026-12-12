@@ -21,7 +21,8 @@ Dependencies point one way only: `app` uses `platform`, which uses `core`.
 - `src/core/` holds the logic that does not depend on Windows, so every part of it can be tested without a desktop session.
   - `domain/`: plain value types such as the session state, settings and detection state.
   - `ports/`: the interfaces the core drives, such as the screen controller, detector, tray and settings store.
-  - `session/`, `policy/`, `events/`: the state machine and the rules that move it.
+  - `session/`, `policy/`: the state machine and the rules that move it.
+  - `control/`: `privacy_mode_controller`, which runs the session and brings the ports in line with it.
   - `logging/`: the logging interface.
 - `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, tray, hotkey, detectors, registry, file log, crash dumps.
 - `src/app/` is the entry point and the composition root, the only place that wires concrete classes together. Resources such as the icon belong here and are passed down.

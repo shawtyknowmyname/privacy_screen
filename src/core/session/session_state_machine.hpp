@@ -8,14 +8,11 @@
 
 namespace privacy_screen::core {
 
-/// Side effects the surrounding session must enact after an event. Flags
-/// are additive; a single transition can set several.
+/// Timers the owner of the state machine starts after a transition. What the display shows follows
+/// from the state alone, so it is not part of the effects.
 struct transition_effects {
-    bool enter_blank           = false;
-    bool enter_restore         = false;
     bool start_arming_timer    = false;
     bool start_disarming_timer = false;
-    bool notify                = false;
 };
 
 /// Pure state machine. No Windows, no I/O, fully deterministic.
@@ -27,8 +24,7 @@ public:
         return current_;
     }
 
-    /// Applies an event and returns the side effects to enact. State is
-    /// already updated on return.
+    /// Applies an event and returns the timers to start. The state is already updated on return.
     transition_effects apply(session_event ev) noexcept;
 
     /// Hard reset used by the panic path.

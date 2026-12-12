@@ -1,8 +1,9 @@
 add_executable(privacy_screen_tests
-    core/session_state_machine_test.cpp
     core/blackout_policy_test.cpp
-    core/blackout_session_test.cpp
     core/logging_test.cpp
+    core/privacy_mode_controller_test.cpp
+    core/session_controller_test.cpp
+    core/session_state_machine_test.cpp
     platform/common/message_window_test.cpp
     platform/common/unicode_test.cpp
     platform/diagnostics/crash_dump_test.cpp

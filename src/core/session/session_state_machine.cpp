@@ -8,11 +8,9 @@ namespace privacy_screen::core {
 transition_effects session_state_machine::apply(session_event ev) noexcept {
     transition_effects fx{};
 
-    // Panic bypasses the transition graph from any state: restore and idle.
+    // Panic bypasses the transition graph from any state.
     if (ev.kind == session_event_kind::panic) {
-        current_         = session_state::idle;
-        fx.enter_restore = true;
-        fx.notify        = true;
+        current_ = session_state::idle;
         return fx;
     }
 
@@ -21,41 +19,32 @@ transition_effects session_state_machine::apply(session_event ev) noexcept {
             if (ev.kind == session_event_kind::activate_requested) {
                 current_              = session_state::arming;
                 fx.start_arming_timer = true;
-                fx.notify             = true;
             }
             break;
 
         case session_state::arming:
             if (ev.kind == session_event_kind::arming_elapsed) {
-                current_       = session_state::active;
-                fx.enter_blank = true;
-                fx.notify      = true;
+                current_ = session_state::active;
             } else if (ev.kind == session_event_kind::deactivate_requested) {
-                // Cancel before the display blanked; no restore needed.
-                current_  = session_state::idle;
-                fx.notify = true;
+                // Cancelled before the display was blanked.
+                current_ = session_state::idle;
             }
             break;
 
         case session_state::active:
             if (ev.kind == session_event_kind::deactivate_requested) {
                 current_                 = session_state::disarming;
-                fx.enter_restore         = true;
                 fx.start_disarming_timer = true;
-                fx.notify                = true;
             }
             break;
 
         case session_state::disarming:
             if (ev.kind == session_event_kind::disarming_elapsed) {
-                current_  = session_state::idle;
-                fx.notify = true;
+                current_ = session_state::idle;
             } else if (ev.kind == session_event_kind::activate_requested) {
-                // Re-activate inside the disarm window: overlay was torn
-                // down, so re-blank immediately and skip arming.
-                current_       = session_state::active;
-                fx.enter_blank = true;
-                fx.notify      = true;
+                // The user changed their mind inside the disarm window; the display is restored
+                // already, so going back skips arming.
+                current_ = session_state::active;
             }
             break;
     }
