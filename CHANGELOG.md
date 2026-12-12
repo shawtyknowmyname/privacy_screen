@@ -41,6 +41,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 - When another app owned `Ctrl + Alt + B`, a message box held up startup, so auto-detect did not run until it was dismissed, and the hotkey never started working without a restart. A notification replaces the message box, and the app takes the hotkey once it is free.
 - A status badge that could not be created never appeared, and one that was shown stayed put after a change of resolution.
 - A failure to exclude the overlay from screen capture went unnoticed. It is now logged.
+- Hovering over the tray icon showed no tooltip, so the state and the detected tool could not be read there. Version 4 notification icons hide the standard tooltip unless every update asks for it.
 
 ### Security
 
