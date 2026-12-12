@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 shawtyknowmyname
 
-#include "infra/config/registry_config_store.hpp"
+#include "platform/win/settings/registry_settings_store.hpp"
 
-#include "infra/config/registry_helpers.hpp"
+#include "platform/win/settings/registry_helpers.hpp"
 
 #include <utility>
 
-namespace privacy_screen::infra::config {
+namespace privacy_screen::win::settings {
 
 namespace {
 
@@ -30,17 +30,17 @@ constexpr wchar_t startup_start_with_windows[] = L"StartWithWindows";
 
 } // namespace
 
-registry_config_store::registry_config_store()
+registry_settings_store::registry_settings_store()
     : root_subpath_(default_root_subpath) {
     (void)load();
 }
 
-registry_config_store::registry_config_store(std::wstring hkcu_subpath)
+registry_settings_store::registry_settings_store(std::wstring hkcu_subpath)
     : root_subpath_(std::move(hkcu_subpath)) {
     (void)load();
 }
 
-bool registry_config_store::load() {
+bool registry_settings_store::load() {
     // Read-only: on first launch nothing is created and the struct
     // defaults flow through.
     auto root = registry_key::open_hkcu(root_subpath_.c_str());
@@ -82,7 +82,7 @@ bool registry_config_store::load() {
     return true;
 }
 
-bool registry_config_store::save() {
+bool registry_settings_store::save() {
     auto root = registry_key::create_hkcu(root_subpath_.c_str());
     if (!root.valid()) {
         return false;
@@ -141,9 +141,9 @@ bool registry_config_store::save() {
     return status == ERROR_SUCCESS;
 }
 
-bool registry_config_store::update(const core::settings& new_settings) {
+bool registry_settings_store::update(const core::settings& new_settings) {
     settings_ = new_settings;
     return save();
 }
 
-} // namespace privacy_screen::infra::config
+} // namespace privacy_screen::win::settings

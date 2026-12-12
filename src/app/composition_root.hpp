@@ -5,7 +5,6 @@
 
 #include "core/events/event_bus.hpp"
 #include "core/session/blackout_session.hpp"
-#include "infra/config/registry_config_store.hpp"
 #include "platform/win/display/brightness_controller.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
@@ -18,6 +17,7 @@
 #include "platform/win/remote/rdp_session_detector.hpp"
 #include "platform/win/remote/rustdesk_session_detector.hpp"
 #include "platform/win/remote/teamviewer_session_detector.hpp"
+#include "platform/win/settings/registry_settings_store.hpp"
 #include "platform/win/settings/settings_dialog.hpp"
 #include "platform/win/startup/autostart.hpp"
 #include "platform/win/tray/tray_ui_impl.hpp"
@@ -63,8 +63,8 @@ private:
 
     HWND owner_;
 
-    core::event_bus                      events_;
-    infra::config::registry_config_store config_;
+    core::event_bus                        events_;
+    win::settings::registry_settings_store settings_store_;
 
     win::display::brightness_controller         brightness_;
     win::display::overlay_blackout_controller   overlay_;

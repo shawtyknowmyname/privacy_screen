@@ -17,8 +17,6 @@ target_link_libraries(privacy_screen_core
 
 # Win32 implementations of the interfaces the core and the app depend on.
 add_library(privacy_screen_platform STATIC
-    infra/config/registry_config_store.cpp
-    infra/config/registry_helpers.cpp
     platform/win/diagnostics/crash_dump.cpp
     platform/win/display/brightness_controller.cpp
     platform/win/display/composite_blackout_controller.cpp
@@ -34,6 +32,8 @@ add_library(privacy_screen_platform STATIC
     platform/win/remote/rdp_session_detector.cpp
     platform/win/remote/rustdesk_session_detector.cpp
     platform/win/remote/teamviewer_session_detector.cpp
+    platform/win/settings/registry_helpers.cpp
+    platform/win/settings/registry_settings_store.cpp
     platform/win/settings/settings_dialog.cpp
     platform/win/startup/autostart.cpp
     platform/win/system/system_info.cpp

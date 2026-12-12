@@ -16,7 +16,7 @@ namespace privacy_screen::app {
 composition_root::composition_root(HWND owner)
     : owner_(owner),
       screen_(&brightness_, &overlay_),
-      process_detector_(config_.current().auto_detect.processes),
+      process_detector_(settings_store_.current().auto_detect.processes),
       tray_(owner),
       notifier_(&tray_),
       hotkeys_(owner) {
@@ -35,7 +35,7 @@ composition_root::composition_root(HWND owner)
     deps.indicator = &indicator_;
     deps.events    = &events_;
 
-    session_ = std::make_unique<core::blackout_session>(deps, config_.current());
+    session_ = std::make_unique<core::blackout_session>(deps, settings_store_.current());
 }
 
 bool composition_root::bootstrap() {
@@ -49,11 +49,11 @@ bool composition_root::bootstrap() {
         }
     };
     b.toggle_auto_detect = [this]() {
-        auto       settings    = config_.current();
+        auto       settings    = settings_store_.current();
         const auto before_mode = settings.mode;
         const bool was_auto    = before_mode == core::operation_mode::auto_remote;
         settings.mode = was_auto ? core::operation_mode::manual : core::operation_mode::auto_remote;
-        const bool persisted = config_.update(settings);
+        const bool persisted = settings_store_.update(settings);
         session_->update_settings(settings);
         tray_.set_auto_detect_checked(!was_auto);
         tear_down_if_orphaned_after_mode_switch(before_mode, settings.mode);
@@ -85,9 +85,9 @@ bool composition_root::bootstrap() {
             tray_.set_start_with_windows_checked(!was_enabled);
             // The scheduled task is the source of truth; the copy in our registry key only makes
             // a `reg export` backup complete.
-            auto s                       = config_.current();
+            auto s                       = settings_store_.current();
             s.startup.start_with_windows = !was_enabled;
-            (void)config_.update(s);
+            (void)settings_store_.update(s);
             notifier_.announce("Privacy Screen", was_enabled ? "Start with Windows disabled"
                                                              : "Start with Windows enabled");
         } else {
@@ -98,12 +98,12 @@ bool composition_root::bootstrap() {
         }
     };
     b.open_settings = [this]() {
-        const auto before = config_.current();
+        const auto before = settings_store_.current();
         auto       result = win::settings::settings_dialog::show(owner_, before);
         if (!result.has_value()) {
             return;
         }
-        const bool persisted = config_.update(*result);
+        const bool persisted = settings_store_.update(*result);
         session_->update_settings(*result);
         process_detector_.set_watched(result->auto_detect.processes);
         indicator_.set_enabled(result->indicator.enabled);
@@ -148,7 +148,7 @@ bool composition_root::bootstrap() {
         return false;
     }
 
-    const auto& settings = config_.current();
+    const auto& settings = settings_store_.current();
     tray_.set_auto_detect_checked(settings.mode == core::operation_mode::auto_remote);
     tray_.set_status_indicator_checked(indicator_.is_enabled());
     tray_.set_start_with_windows_checked(win::startup::autostart::is_enabled());
