@@ -23,6 +23,7 @@ std::string reason_of(const session_snapshot& snapshot) {
         case trigger::tray_menu:
         case trigger::panic:
         case trigger::timeout:
+        case trigger::settings:
             return {};
     }
     return {};

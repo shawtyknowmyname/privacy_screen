@@ -55,7 +55,13 @@ std::optional<session_event> blackout_policy::evaluate(session_state current, de
             return std::nullopt;
 
         case operation_mode::always_on:
-            if (current == session_state::idle && !always_on_emitted_) {
+            // Privacy mode that was already on when the mode switched counts as the one
+            // activation, so turning it off afterwards is respected.
+            if (current != session_state::idle) {
+                always_on_emitted_ = true;
+                return std::nullopt;
+            }
+            if (!always_on_emitted_) {
                 always_on_emitted_ = true;
                 return session_event{session_event_kind::activate_requested, trigger::config};
             }

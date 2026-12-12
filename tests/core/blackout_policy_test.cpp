@@ -379,3 +379,15 @@ TEST(blackout_policy, update_settings_takes_effect_on_next_evaluation) {
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(10000)).has_value());
 }
+
+// Switching to always-on while privacy mode is on must not turn it straight back on once the user
+// turns it off.
+TEST(blackout_policy, always_on_adopts_privacy_mode_that_is_already_on) {
+    ps::settings s;
+    s.mode = ps::operation_mode::always_on;
+    ps::blackout_policy p(s);
+
+    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(0)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(1)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(2)).has_value());
+}

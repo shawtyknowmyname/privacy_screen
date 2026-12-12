@@ -124,6 +124,8 @@ The tray and the notifier take views built in `core::presentation`. There privac
 - **`auto_remote`** (default) - debounced detector transitions produce events. Activate fires when the detector reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (1500 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
 - **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the mode changes, so a manual deactivate is respected.
 
+Only a mode switch resets the policy; new delays or an unrelated option apply without touching its state. After a switch the session ends an activation the policy had raised, unless the new mode is `always_on`, which wants privacy mode on anyway. An activation the user started is left alone. Switching to `always_on` while privacy mode is already on counts as its one activation.
+
 Ownership tracking:
 
 - `we_activated_` - true while policy owns the current active state.

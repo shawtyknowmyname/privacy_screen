@@ -53,8 +53,6 @@ public:
     /// Turns privacy mode off while it is on or turning on, and on otherwise.
     void toggle(trigger source, time_point now) noexcept;
 
-    void request_deactivate(trigger source, time_point now) noexcept;
-
     /// Restores the display before returning and goes back to idle. Safe to call while another
     /// call on this object is still running further up the stack.
     void panic() noexcept;

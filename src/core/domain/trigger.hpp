@@ -8,7 +8,8 @@
 
 namespace privacy_screen::core {
 
-/// Source of a state-change request; tagged onto every activate/deactivate event.
+/// Source of a state-change request; tagged onto every activate/deactivate event. `config` is the
+/// always-on mode; `settings` is a mode switch that ended what the policy had turned on.
 enum class trigger : std::uint8_t {
     hotkey      = 0,
     auto_remote = 1,
@@ -16,6 +17,7 @@ enum class trigger : std::uint8_t {
     panic       = 3,
     timeout     = 4,
     config      = 5,
+    settings    = 6,
 };
 
 [[nodiscard]] constexpr std::string_view to_string(trigger t) noexcept {
@@ -32,6 +34,8 @@ enum class trigger : std::uint8_t {
             return "timeout";
         case trigger::config:
             return "config";
+        case trigger::settings:
+            return "settings";
     }
     return "unknown";
 }

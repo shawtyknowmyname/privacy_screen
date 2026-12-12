@@ -210,42 +210,18 @@ void composition_root::show_about() const noexcept {
 }
 
 bool composition_root::apply_settings(const core::settings& updated) noexcept {
-    const auto before = privacy_.current_settings().mode;
-    const bool saved  = settings_store_.update(updated);
+    const bool saved = settings_store_.update(updated);
     if (!saved) {
         core::logging::warning("Settings could not be saved to the registry");
     }
 
     process_detector_.set_watched(updated.auto_detect.processes);
     privacy_.update_settings(updated, core::privacy_mode_controller::clock::now());
-    tear_down_if_orphaned_after_mode_switch(before, updated.mode);
     return saved;
 }
 
 void composition_root::notify(notice what) noexcept {
     notifier_.show(core::presentation::notification_for(what));
-}
-
-void composition_root::tear_down_if_orphaned_after_mode_switch(
-    core::operation_mode before, core::operation_mode after) noexcept {
-    if (before == after) {
-        return;
-    }
-    const auto state = privacy_.current_state();
-    if (state != core::session_state::arming && state != core::session_state::active) {
-        return;
-    }
-
-    // `update_settings` clears the policy's record of an overlay it raised, so after a switch away
-    // from `auto_remote` or `always_on` nothing would ever take that overlay down. A switch to
-    // `always_on` keeps it, since that mode wants it up anyway.
-    using mode                 = core::operation_mode;
-    const bool was_policy      = (before == mode::auto_remote) || (before == mode::always_on);
-    const bool new_can_restore = (after == mode::always_on);
-    if (was_policy && !new_can_restore) {
-        privacy_.request_deactivate(core::trigger::tray_menu,
-                                    core::privacy_mode_controller::clock::now());
-    }
 }
 
 } // namespace privacy_screen::app
