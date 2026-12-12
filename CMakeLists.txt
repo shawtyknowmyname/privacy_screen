@@ -10,7 +10,7 @@ if(NOT WIN32 OR NOT MSVC)
     message(FATAL_ERROR "privacy_screen builds only on Windows with MSVC")
 endif()
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
