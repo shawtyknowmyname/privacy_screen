@@ -3,11 +3,17 @@
 
 #pragma once
 
+#include <windows.h>
+
 #include <cstdint>
+#include <expected>
 #include <functional>
-#include <string_view>
+#include <string>
 
 namespace privacy_screen::win::hotkey {
+
+/// The chord as the user reads it, such as "Ctrl + Alt + B".
+[[nodiscard]] std::string describe_chord(std::uint32_t modifiers, std::uint32_t virtual_key);
 
 /// Registers global hotkeys with Windows and dispatches them to callbacks.
 class hotkey_service {
@@ -19,13 +25,6 @@ public:
 
     static constexpr hotkey_id toggle_id = 1;
 
-    enum class register_result : std::uint8_t {
-        ok                 = 0,
-        already_registered = 1, ///< another process owns the combination
-        invalid_argument   = 2, ///< bad modifiers / virtual key / id
-        failed             = 3, ///< other OS error
-    };
-
     hotkey_service()                                 = default;
     hotkey_service(const hotkey_service&)            = delete;
     hotkey_service(hotkey_service&&)                 = delete;
@@ -33,18 +32,17 @@ public:
     hotkey_service& operator=(hotkey_service&&)      = delete;
     virtual ~hotkey_service()                        = default;
 
-    /// Register a key combination with modifiers (MOD_CONTROL | MOD_ALT | ...)
-    /// and a virtual key (VK_* or an ASCII code). On `already_registered`
-    /// the chord is owned by another process; the caller can surface a
-    /// specific error to the user.
-    virtual register_result register_hotkey(hotkey_id id, std::uint32_t modifiers,
-                                            std::uint32_t virtual_key, hotkey_handler handler) = 0;
+    /// Registers a key combination with modifiers (MOD_CONTROL | MOD_ALT | ...) and a virtual key
+    /// (VK_* or an ASCII code). Fails with `HRESULT_FROM_WIN32(ERROR_HOTKEY_ALREADY_REGISTERED)`
+    /// while another window owns the combination. Logs nothing, so that a caller can retry
+    /// without flooding the log.
+    virtual std::expected<void, HRESULT> register_hotkey(hotkey_id id, std::uint32_t modifiers,
+                                                         std::uint32_t  virtual_key,
+                                                         hotkey_handler handler) = 0;
 
     virtual bool unregister_hotkey(hotkey_id id) noexcept = 0;
 
-    /// Human-readable representation of a currently registered hotkey
-    /// (e.g. "Ctrl + Alt + B"), used in the tray menu and the About box.
-    [[nodiscard]] virtual std::string_view describe(hotkey_id id) const noexcept = 0;
+    [[nodiscard]] virtual bool is_registered(hotkey_id id) const noexcept = 0;
 };
 
 } // namespace privacy_screen::win::hotkey

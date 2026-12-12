@@ -6,6 +6,7 @@
 #include "core/domain/system_event.hpp"
 #include "core/domain/trigger.hpp"
 #include "core/logging/log.hpp"
+#include "platform/win/common/hresult.hpp"
 #include "product_info.h"
 
 #include <chrono>
@@ -14,6 +15,21 @@
 #include <string_view>
 
 namespace privacy_screen::app {
+
+namespace {
+
+constexpr std::uint32_t toggle_modifiers = MOD_CONTROL | MOD_ALT;
+constexpr std::uint32_t toggle_key       = 'B';
+
+// Windows sends no message when another app releases a hotkey, so a taken one is tried again at
+// this pace.
+constexpr auto hotkey_retry_interval = std::chrono::seconds(30);
+
+std::string toggle_chord() {
+    return win::hotkey::describe_chord(toggle_modifiers, toggle_key);
+}
+
+} // namespace
 
 composition_root::composition_root(HWND owner, HICON app_icon)
     : owner_(owner),
@@ -49,24 +65,13 @@ void composition_root::bootstrap() {
     // taskbar is up.
     tray_.install([this](core::tray_command command) { on_tray_command(command); });
 
-    const auto toggle_result = hotkeys_.register_hotkey(
-        win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B',
-        [this]() { privacy_.toggle(core::trigger::hotkey, clock::now()); });
-
-    if (toggle_result != win::hotkey::hotkey_service::register_result::ok) {
-        const wchar_t* body = nullptr;
-        switch (toggle_result) {
-            case win::hotkey::hotkey_service::register_result::already_registered:
-                body = L"The hotkey Ctrl + Alt + B is already owned by another "
-                       L"application. Use the tray icon to activate privacy "
-                       L"mode until that application is closed or rebound.";
-                break;
-            default:
-                body = L"The hotkey Ctrl + Alt + B could not be registered. "
-                       L"Use the tray icon to activate privacy mode.";
-                break;
-        }
-        MessageBoxW(owner_, body, PRIVACY_SCREEN_DISPLAY_NAME_W, MB_OK | MB_ICONWARNING);
+    // A notification rather than a message box, which would hold up startup until dismissed.
+    if (const auto registered = register_toggle_hotkey(); !registered) {
+        core::logging::warning("Hotkey {} could not be registered ({}); retrying every {}",
+                               toggle_chord(), win::hresult_text{registered.error()},
+                               hotkey_retry_interval);
+        notifier_.show(core::presentation::hotkey_unavailable(toggle_chord()));
+        next_hotkey_attempt_ = clock::now() + hotkey_retry_interval;
     }
 
     booted_ = true;
@@ -79,6 +84,7 @@ void composition_root::on_tick() noexcept {
     const auto now = clock::now();
     privacy_.tick(now);
     retry_tray(now);
+    retry_hotkey(now);
 }
 
 void composition_root::retry_tray(clock::time_point now) noexcept {
@@ -92,6 +98,24 @@ void composition_root::retry_tray(clock::time_point now) noexcept {
     if (tray_.reinstall()) {
         core::logging::info("Tray icon added after retrying");
     }
+}
+
+void composition_root::retry_hotkey(clock::time_point now) noexcept {
+    if (hotkeys_.is_registered(win::hotkey::hotkey_service::toggle_id)
+        || now < next_hotkey_attempt_) {
+        return;
+    }
+    next_hotkey_attempt_ = now + hotkey_retry_interval;
+    if (register_toggle_hotkey()) {
+        core::logging::info("Hotkey {} registered after retrying", toggle_chord());
+        notifier_.show(core::presentation::hotkey_available(toggle_chord()));
+    }
+}
+
+std::expected<void, HRESULT> composition_root::register_toggle_hotkey() {
+    return hotkeys_.register_hotkey(
+        win::hotkey::hotkey_service::toggle_id, toggle_modifiers, toggle_key,
+        [this] { privacy_.toggle(core::trigger::hotkey, clock::now()); });
 }
 
 void composition_root::on_hotkey(std::uint16_t id) noexcept {

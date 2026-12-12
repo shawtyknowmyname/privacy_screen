@@ -3,16 +3,14 @@
 
 #include "platform/win/hotkey/global_hotkey_service.hpp"
 
-#include "core/logging/log.hpp"
 #include "platform/win/common/hresult.hpp"
 
+#include <string>
 #include <utility>
 
 namespace privacy_screen::win::hotkey {
 
-namespace {
-
-std::string describe_combo(std::uint32_t modifiers, std::uint32_t virtual_key) {
+std::string describe_chord(std::uint32_t modifiers, std::uint32_t virtual_key) {
     std::string s;
     if ((modifiers & MOD_CONTROL) != 0U) {
         s += "Ctrl + ";
@@ -38,72 +36,51 @@ std::string describe_combo(std::uint32_t modifiers, std::uint32_t virtual_key) {
     return s;
 }
 
-} // namespace
-
 global_hotkey_service::global_hotkey_service(HWND owner)
     : owner_(owner) {}
 
 global_hotkey_service::~global_hotkey_service() {
-    for (const auto& [id, _] : table_) {
+    for (const auto& [id, _] : handlers_) {
         UnregisterHotKey(owner_, id);
     }
 }
 
-hotkey_service::register_result global_hotkey_service::register_hotkey(hotkey_id      id,
-                                                                       std::uint32_t  modifiers,
-                                                                       std::uint32_t  virtual_key,
-                                                                       hotkey_handler handler) {
+std::expected<void, HRESULT> global_hotkey_service::register_hotkey(hotkey_id      id,
+                                                                    std::uint32_t  modifiers,
+                                                                    std::uint32_t  virtual_key,
+                                                                    hotkey_handler handler) {
     if (owner_ == nullptr || virtual_key == 0) {
-        return register_result::invalid_argument;
+        return std::unexpected(E_INVALIDARG);
     }
 
     // Registering an id again replaces its previous binding.
-    if (table_.contains(id)) {
-        UnregisterHotKey(owner_, id);
-        table_.erase(id);
-    }
+    unregister_hotkey(id);
 
     if (RegisterHotKey(owner_, id, modifiers | MOD_NOREPEAT, virtual_key) == 0) {
-        const DWORD error = GetLastError();
-        core::logging::warning("Hotkey {} could not be registered ({})",
-                               describe_combo(modifiers, virtual_key),
-                               hresult_text{HRESULT_FROM_WIN32(error)});
-        switch (error) {
-            case ERROR_HOTKEY_ALREADY_REGISTERED:
-                return register_result::already_registered;
-            case ERROR_INVALID_PARAMETER:
-                return register_result::invalid_argument;
-            default:
-                return register_result::failed;
-        }
+        return std::unexpected(last_error_hresult());
     }
-    table_.emplace(id, registration{std::move(handler), describe_combo(modifiers, virtual_key)});
-    return register_result::ok;
-}
-
-bool global_hotkey_service::unregister_hotkey(hotkey_id id) noexcept {
-    if (!table_.contains(id)) {
-        return false;
-    }
-    const bool ok = UnregisterHotKey(owner_, id) != 0;
-    table_.erase(id);
-    return ok;
-}
-
-std::string_view global_hotkey_service::describe(hotkey_id id) const noexcept {
-    if (const auto it = table_.find(id); it != table_.end()) {
-        return it->second.description;
-    }
+    handlers_.emplace(id, std::move(handler));
     return {};
 }
 
+bool global_hotkey_service::unregister_hotkey(hotkey_id id) noexcept {
+    if (handlers_.erase(id) == 0) {
+        return false;
+    }
+    return UnregisterHotKey(owner_, id) != 0;
+}
+
+bool global_hotkey_service::is_registered(hotkey_id id) const noexcept {
+    return handlers_.contains(id);
+}
+
 bool global_hotkey_service::dispatch(hotkey_id id) noexcept {
-    const auto it = table_.find(id);
-    if (it == table_.end()) {
+    const auto it = handlers_.find(id);
+    if (it == handlers_.end()) {
         return false;
     }
     try {
-        it->second.handler();
+        it->second();
     } catch (...) {
     }
     return true;
