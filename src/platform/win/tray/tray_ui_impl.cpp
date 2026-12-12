@@ -74,11 +74,9 @@ void tray_ui_impl::remove() noexcept {
     installed_ = false;
 }
 
-void tray_ui_impl::on_taskbar_created() noexcept {
+bool tray_ui_impl::reinstall() noexcept {
     installed_ = add_icon();
-    if (!installed_) {
-        core::logging::error("Tray icon could not be added back after Explorer restarted");
-    }
+    return installed_;
 }
 
 void tray_ui_impl::render(const core::tray_view& view) noexcept {

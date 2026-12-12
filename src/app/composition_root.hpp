@@ -38,15 +38,15 @@ public:
     composition_root(HWND owner, HICON app_icon);
 
     /// Adds the tray icon and registers the toggle hotkey. Call once the host window passes its
-    /// messages here. Returns false if the tray icon could not be added.
-    bool bootstrap();
+    /// messages here. A tray icon that cannot be added yet is retried on the tick.
+    void bootstrap();
 
     void on_tick() noexcept override;
     void on_hotkey(std::uint16_t id) noexcept override;
     void on_tray_message(WPARAM wparam, LPARAM lparam) noexcept override;
     bool on_menu_command(UINT command_id) noexcept override;
 
-    /// Re-adds the tray icon after an Explorer `TaskbarCreated` broadcast.
+    /// Adds the tray icon again after an Explorer `TaskbarCreated` broadcast.
     void on_taskbar_created() noexcept override;
 
     /// Records the event in the log. When the session is ending, also restores the display,
@@ -58,7 +58,10 @@ public:
     void on_shutdown() noexcept override;
 
 private:
+    using clock  = core::privacy_mode_controller::clock;
     using notice = core::presentation::notice;
+
+    void retry_tray(clock::time_point now) noexcept;
 
     void on_tray_command(core::tray_command command) noexcept;
     void toggle_auto_detect() noexcept;
@@ -96,7 +99,8 @@ private:
 
     core::privacy_mode_controller privacy_;
 
-    bool booted_ = false;
+    clock::time_point next_tray_attempt_{};
+    bool              booted_ = false;
 };
 
 } // namespace privacy_screen::app
