@@ -33,8 +33,6 @@ composition_root::composition_root(HWND owner)
     deps.notifier  = &notifier_;
     deps.tray      = &tray_;
     deps.indicator = &indicator_;
-    deps.hotkeys   = &hotkeys_;
-    deps.config    = &config_;
     deps.events    = &events_;
 
     session_ = std::make_unique<core::blackout_session>(deps, config_.current());

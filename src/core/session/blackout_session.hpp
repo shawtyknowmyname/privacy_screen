@@ -10,7 +10,6 @@
 #include "core/session/session_state_machine.hpp"
 #include "infra/config/config_store.hpp"
 #include "platform/win/display/screen_controller.hpp"
-#include "platform/win/hotkey/hotkey_service.hpp"
 #include "platform/win/indicator/status_indicator.hpp"
 #include "platform/win/notifier/notifier.hpp"
 #include "platform/win/remote/remote_session_detector.hpp"
@@ -34,8 +33,6 @@ public:
         win::notifier::notifier*              notifier  = nullptr;
         win::tray::tray_ui*                   tray      = nullptr;
         win::indicator::status_indicator*     indicator = nullptr;
-        win::hotkey::hotkey_service*          hotkeys   = nullptr;
-        infra::config::config_store*          config    = nullptr;
         event_bus*                            events    = nullptr;
     };
 
