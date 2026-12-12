@@ -22,8 +22,18 @@ namespace {
 const badge_view shown{.visible = true, .text = "PRIVACY MODE ON"};
 const badge_view hidden{};
 
+// A running Privacy Screen has a badge with the same class, so only this process's one counts.
 HWND find_badge() noexcept {
-    return FindWindowW(L"privacy_screen_status_badge", nullptr);
+    HWND window = nullptr;
+    while ((window = FindWindowExW(nullptr, window, L"privacy_screen_status_badge", nullptr))
+           != nullptr) {
+        DWORD owner = 0;
+        GetWindowThreadProcessId(window, &owner);
+        if (owner == GetCurrentProcessId()) {
+            return window;
+        }
+    }
+    return nullptr;
 }
 
 std::wstring title_of(HWND window) {
