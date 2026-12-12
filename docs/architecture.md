@@ -1,6 +1,6 @@
 # Architecture
 
-Internal design of `privacy_screen` 1.0.3. The README covers what the app does and who it is for; this document covers how it is put together.
+Internal design of `privacy_screen` 1.0.4. The README covers what the app does and who it is for; this document covers how it is put together.
 
 The tool runs on the **host** machine (the one being operated remotely). All of the subsystems below live in that single host-side process.
 
