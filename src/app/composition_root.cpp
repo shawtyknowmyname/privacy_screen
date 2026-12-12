@@ -216,17 +216,28 @@ void composition_root::on_taskbar_created() noexcept {
 
 void composition_root::on_system_event(core::system_event event) noexcept {
     core::logging::info("System event: {}", core::to_string(event));
+    if (event != core::system_event::session_ending) {
+        return;
+    }
+    // Windows may terminate the process as soon as the message is answered, without a
+    // `WM_DESTROY`, and a dimmed backlight would outlive the session. Restart Manager sends the
+    // same message when it closes the app for an update and expects it to exit.
+    on_shutdown();
+    PostMessageW(owner_, WM_CLOSE, 0, 0);
 }
 
 void composition_root::on_shutdown() noexcept {
     if (!booted_) {
         return;
     }
+    // Cleared first because restoring the brightness is a COM call that pumps messages, and a tick
+    // handled during it must not drive the session again.
+    booted_ = false;
+
     // `panic()` restores the display synchronously, so the backlight is never left dimmed.
     session_->panic();
     hotkeys_.unregister_hotkey(win::hotkey::hotkey_service::toggle_id);
     tray_.remove();
-    booted_ = false;
 }
 
 void composition_root::tear_down_if_orphaned_after_mode_switch(
