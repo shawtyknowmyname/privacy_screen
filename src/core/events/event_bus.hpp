@@ -33,7 +33,7 @@ public:
     void clear() noexcept;
 
 private:
-    mutable std::mutex       mutex_;
+    mutable std::mutex        mutex_;
     std::queue<session_event> queue_;
 };
 

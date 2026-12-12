@@ -18,7 +18,7 @@ TEST(event_bus, starts_empty) {
 }
 
 TEST(event_bus, push_then_pop_returns_same_event) {
-    ps::event_bus bus;
+    ps::event_bus     bus;
     ps::session_event in{ps::session_event_kind::activate_requested, ps::trigger::hotkey};
     bus.push(in);
     EXPECT_EQ(bus.size(), 1U);
@@ -32,8 +32,8 @@ TEST(event_bus, push_then_pop_returns_same_event) {
 
 TEST(event_bus, preserves_fifo_order) {
     ps::event_bus bus;
-    bus.push({ps::session_event_kind::activate_requested,   ps::trigger::hotkey});
-    bus.push({ps::session_event_kind::arming_elapsed,       ps::trigger::timeout});
+    bus.push({ps::session_event_kind::activate_requested, ps::trigger::hotkey});
+    bus.push({ps::session_event_kind::arming_elapsed, ps::trigger::timeout});
     bus.push({ps::session_event_kind::deactivate_requested, ps::trigger::tray_menu});
 
     auto a = bus.try_pop();
@@ -60,14 +60,13 @@ TEST(event_bus, multiple_producers_do_not_lose_events) {
     constexpr int producers_per_group = 4;
     constexpr int events_per_producer = 500;
 
-    ps::event_bus bus;
+    ps::event_bus            bus;
     std::vector<std::thread> producers;
     producers.reserve(producers_per_group);
     for (int i = 0; i < producers_per_group; ++i) {
         producers.emplace_back([&bus, events_per_producer]() {
             for (int j = 0; j < events_per_producer; ++j) {
-                bus.push({ps::session_event_kind::activate_requested,
-                          ps::trigger::auto_remote});
+                bus.push({ps::session_event_kind::activate_requested, ps::trigger::auto_remote});
             }
         });
     }
@@ -76,7 +75,7 @@ TEST(event_bus, multiple_producers_do_not_lose_events) {
     }
 
     const std::size_t expected = static_cast<std::size_t>(producers_per_group)
-                                  * static_cast<std::size_t>(events_per_producer);
+                                 * static_cast<std::size_t>(events_per_producer);
     EXPECT_EQ(bus.size(), expected);
 
     std::size_t popped = 0;

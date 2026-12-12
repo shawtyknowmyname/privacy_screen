@@ -22,7 +22,7 @@ TEST(session_state_machine, starts_idle) {
 
 TEST(session_state_machine, idle_to_arming_on_activate) {
     ps::session_state_machine sm;
-    auto fx = sm.apply(make_event(ps::session_event_kind::activate_requested));
+    auto                      fx = sm.apply(make_event(ps::session_event_kind::activate_requested));
     EXPECT_EQ(sm.current(), ps::session_state::arming);
     EXPECT_TRUE(fx.start_arming_timer);
     EXPECT_TRUE(fx.notify);

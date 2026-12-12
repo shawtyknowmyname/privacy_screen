@@ -29,14 +29,14 @@ namespace privacy_screen::core {
 class blackout_session {
 public:
     struct dependencies {
-        win::display::screen_controller*         screen     = nullptr;
-        win::remote::remote_session_detector*    detector   = nullptr;
-        win::notifier::notifier*                 notifier   = nullptr;
-        win::tray::tray_ui*                      tray       = nullptr;
-        win::indicator::status_indicator*        indicator  = nullptr;
-        win::hotkey::hotkey_service*             hotkeys    = nullptr;
-        infra::config::config_store*             config     = nullptr;
-        event_bus*                               events     = nullptr;
+        win::display::screen_controller*      screen    = nullptr;
+        win::remote::remote_session_detector* detector  = nullptr;
+        win::notifier::notifier*              notifier  = nullptr;
+        win::tray::tray_ui*                   tray      = nullptr;
+        win::indicator::status_indicator*     indicator = nullptr;
+        win::hotkey::hotkey_service*          hotkeys   = nullptr;
+        infra::config::config_store*          config    = nullptr;
+        event_bus*                            events    = nullptr;
     };
 
     using clock      = blackout_policy::clock;
@@ -73,10 +73,10 @@ private:
     void dispatch_effects(transition_effects fx) noexcept;
     void confirm_pending_blank() noexcept;
 
-    dependencies          deps_;
+    dependencies            deps_;
     infra::config::settings settings_;
-    session_state_machine machine_;
-    blackout_policy       policy_;
+    session_state_machine   machine_;
+    blackout_policy         policy_;
 
     // Cleared in tick() as soon as the owning state is left, so a
     // cancelled arming does not leak into a later cycle.

@@ -17,8 +17,7 @@ constexpr wchar_t task_name[] = L"PrivacyScreen_Autostart";
 std::wstring current_exe_path() {
     std::wstring buf(MAX_PATH, L'\0');
     for (;;) {
-        const DWORD n = GetModuleFileNameW(nullptr, buf.data(),
-                                           static_cast<DWORD>(buf.size()));
+        const DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
         if (n == 0) {
             return {};
         }
@@ -34,7 +33,7 @@ std::wstring current_exe_path() {
 }
 
 std::wstring schtasks_path() {
-    wchar_t dir[MAX_PATH];
+    wchar_t    dir[MAX_PATH];
     const UINT n = GetSystemDirectoryW(dir, MAX_PATH);
     if (n == 0 || n >= MAX_PATH) {
         return {};
@@ -74,13 +73,11 @@ DWORD run_schtasks(std::wstring_view args_tail) noexcept {
     cmdline.push_back(L' ');
     cmdline.append(args_tail);
 
-    STARTUPINFOW       si{};
+    STARTUPINFOW si{};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
 
-    if (!CreateProcessW(exe.c_str(), cmdline.data(),
-                        nullptr, nullptr, FALSE,
-                        CREATE_NO_WINDOW,
+    if (!CreateProcessW(exe.c_str(), cmdline.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
                         nullptr, nullptr, &si, &pi)) {
         return 0xFFFFFFFFu;
     }

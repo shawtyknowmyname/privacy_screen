@@ -18,7 +18,7 @@ namespace privacy_screen::win::remote {
 /// Shadow Connect and any other Terminal Services client.
 class rdp_session_detector final : public remote_session_detector {
 public:
-    [[nodiscard]] state poll() noexcept override;
+    [[nodiscard]] state            poll() noexcept override;
     [[nodiscard]] std::string_view last_evidence() const noexcept override;
 
 private:

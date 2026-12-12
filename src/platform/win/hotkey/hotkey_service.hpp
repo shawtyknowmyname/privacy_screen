@@ -37,10 +37,8 @@ public:
     /// and a virtual key (VK_* or an ASCII code). On `already_registered`
     /// the chord is owned by another process; the caller can surface a
     /// specific error to the user.
-    virtual register_result register_hotkey(hotkey_id       id,
-                                            std::uint32_t   modifiers,
-                                            std::uint32_t   virtual_key,
-                                            hotkey_handler  handler) = 0;
+    virtual register_result register_hotkey(hotkey_id id, std::uint32_t modifiers,
+                                            std::uint32_t virtual_key, hotkey_handler handler) = 0;
 
     virtual bool unregister_hotkey(hotkey_id id) noexcept = 0;
 

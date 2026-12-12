@@ -19,9 +19,12 @@ enum class level : std::uint8_t {
 
 [[nodiscard]] constexpr std::string_view to_string(level severity) noexcept {
     switch (severity) {
-        case level::info:    return "info";
-        case level::warning: return "warning";
-        case level::error:   return "error";
+        case level::info:
+            return "info";
+        case level::warning:
+            return "warning";
+        case level::error:
+            return "error";
     }
     return "unknown";
 }

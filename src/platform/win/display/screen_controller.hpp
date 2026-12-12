@@ -16,7 +16,7 @@ public:
     screen_controller& operator=(screen_controller&&)      = delete;
     virtual ~screen_controller()                           = default;
 
-    virtual bool blank_local() noexcept = 0;
+    virtual bool blank_local() noexcept   = 0;
     virtual bool restore_local() noexcept = 0;
 
     [[nodiscard]] virtual bool is_blanked() const noexcept = 0;

@@ -26,9 +26,9 @@ TEST(rdp_session_detector, evidence_is_empty_when_idle) {
 
 TEST(rdp_session_detector, repeated_polls_are_stable) {
     rdp_session_detector det;
-    const auto first  = det.poll();
-    const auto second = det.poll();
-    const auto third  = det.poll();
-    EXPECT_EQ(first,  second);
+    const auto           first  = det.poll();
+    const auto           second = det.poll();
+    const auto           third  = det.poll();
+    EXPECT_EQ(first, second);
     EXPECT_EQ(second, third);
 }

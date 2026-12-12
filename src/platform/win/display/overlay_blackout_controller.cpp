@@ -18,8 +18,7 @@ constexpr DWORD k_wda_exclude_from_capture = WDA_EXCLUDEFROMCAPTURE;
 
 } // namespace
 
-LRESULT CALLBACK overlay_blackout_controller::wnd_proc(HWND hwnd, UINT msg,
-                                                       WPARAM wp, LPARAM lp) {
+LRESULT CALLBACK overlay_blackout_controller::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_ERASEBKGND: {
             // Solid black so there is no flash during resize.
@@ -70,7 +69,7 @@ RECT overlay_blackout_controller::virtual_screen_bounds() noexcept {
     r.left   = GetSystemMetrics(SM_XVIRTUALSCREEN);
     r.top    = GetSystemMetrics(SM_YVIRTUALSCREEN);
     r.right  = r.left + GetSystemMetrics(SM_CXVIRTUALSCREEN);
-    r.bottom = r.top  + GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    r.bottom = r.top + GetSystemMetrics(SM_CYVIRTUALSCREEN);
     return r;
 }
 
@@ -79,11 +78,8 @@ void overlay_blackout_controller::apply_bounds() noexcept {
         return;
     }
     const RECT bounds = virtual_screen_bounds();
-    SetWindowPos(overlay_,
-                 HWND_TOPMOST,
-                 bounds.left, bounds.top,
-                 bounds.right - bounds.left, bounds.bottom - bounds.top,
-                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetWindowPos(overlay_, HWND_TOPMOST, bounds.left, bounds.top, bounds.right - bounds.left,
+                 bounds.bottom - bounds.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 void overlay_blackout_controller::apply_window_flags() noexcept {
@@ -92,8 +88,7 @@ void overlay_blackout_controller::apply_window_flags() noexcept {
     }
     // Re-apply: system events like display changes can clobber the styles.
     LONG_PTR ex = GetWindowLongPtrW(overlay_, GWL_EXSTYLE);
-    ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
-        | WS_EX_NOACTIVATE;
+    ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
     SetWindowLongPtrW(overlay_, GWL_EXSTYLE, ex);
 
     // WS_EX_LAYERED windows with unset layered attributes are undefined.
@@ -108,17 +103,11 @@ bool overlay_blackout_controller::create_overlay() noexcept {
     }
     const RECT bounds = virtual_screen_bounds();
 
-    overlay_ = CreateWindowExW(
-        WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        class_name_,
-        L"privacy_screen_blackout",
-        WS_POPUP,
-        bounds.left, bounds.top,
-        bounds.right - bounds.left, bounds.bottom - bounds.top,
-        nullptr,
-        nullptr,
-        GetModuleHandleW(nullptr),
-        nullptr);
+    overlay_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
+                                   | WS_EX_NOACTIVATE,
+                               class_name_, L"privacy_screen_blackout", WS_POPUP, bounds.left,
+                               bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+                               nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
 
     if (overlay_ == nullptr) {
         return false;

@@ -14,9 +14,9 @@ namespace privacy_screen::tests::fakes {
 /// and counts calls so tests can assert poll volume.
 class fake_detector final : public win::remote::remote_session_detector {
 public:
-    state       next_state    = state::no_remote;
+    state       next_state = state::no_remote;
     std::string next_evidence;
-    int         poll_count    = 0;
+    int         poll_count = 0;
 
     state poll() noexcept override {
         ++poll_count;

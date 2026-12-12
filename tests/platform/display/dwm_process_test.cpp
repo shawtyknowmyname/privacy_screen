@@ -3,15 +3,13 @@
 
 #include "platform/win/display/dwm_process.hpp"
 
+#include <windows.h>
+#include <tlhelp32.h>
+#include <wchar.h>
+
 #include <gtest/gtest.h>
 
-#include <windows.h>
-
-#include <tlhelp32.h>
-
 #include <string>
-
-#include <wchar.h>
 
 namespace ps_display = privacy_screen::win::display;
 
@@ -26,8 +24,7 @@ std::wstring process_name(DWORD pid) {
     entry.dwSize = sizeof(entry);
 
     std::wstring name;
-    for (BOOL ok = Process32FirstW(snap, &entry); ok != 0;
-         ok = Process32NextW(snap, &entry)) {
+    for (BOOL ok = Process32FirstW(snap, &entry); ok != 0; ok = Process32NextW(snap, &entry)) {
         if (entry.th32ProcessID == pid) {
             name = entry.szExeFile;
             break;

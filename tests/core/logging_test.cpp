@@ -2,7 +2,6 @@
 // Copyright 2026 shawtyknowmyname
 
 #include "core/logging/log.hpp"
-
 #include "fakes/recording_log_sink.hpp"
 
 #include <gtest/gtest.h>

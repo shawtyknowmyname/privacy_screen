@@ -20,11 +20,11 @@ public:
     status_indicator& operator=(status_indicator&&)      = delete;
     virtual ~status_indicator()                          = default;
 
-    virtual void set_enabled(bool enabled) noexcept = 0;
-    [[nodiscard]] virtual bool is_enabled() const noexcept = 0;
+    virtual void               set_enabled(bool enabled) noexcept = 0;
+    [[nodiscard]] virtual bool is_enabled() const noexcept        = 0;
 
     virtual void show(core::session_state s) noexcept = 0;
-    virtual void hide() noexcept = 0;
+    virtual void hide() noexcept                      = 0;
 };
 
 } // namespace privacy_screen::win::indicator

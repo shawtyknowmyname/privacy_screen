@@ -24,11 +24,11 @@
 TEST(interfaces, translation_unit_compiles) {
     using namespace privacy_screen;
 
-    static_assert(core::to_string(core::session_state::idle)      == "idle");
-    static_assert(core::to_string(core::session_state::active)    == "active");
+    static_assert(core::to_string(core::session_state::idle) == "idle");
+    static_assert(core::to_string(core::session_state::active) == "active");
     static_assert(core::to_string(core::session_state::disarming) == "disarming");
-    static_assert(core::to_string(core::trigger::hotkey)          == "hotkey");
-    static_assert(core::to_string(core::trigger::panic)           == "panic");
+    static_assert(core::to_string(core::trigger::hotkey) == "hotkey");
+    static_assert(core::to_string(core::trigger::panic) == "panic");
 
     EXPECT_EQ(core::to_string(core::session_state::idle), "idle");
 }

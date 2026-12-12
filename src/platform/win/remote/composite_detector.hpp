@@ -25,7 +25,7 @@ public:
 
     void add(remote_session_detector* inner);
 
-    [[nodiscard]] state poll() noexcept override;
+    [[nodiscard]] state            poll() noexcept override;
     [[nodiscard]] std::string_view last_evidence() const noexcept override;
 
 private:

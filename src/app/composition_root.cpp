@@ -45,19 +45,19 @@ bool composition_root::bootstrap() {
     win::tray::tray_ui::bindings b{};
     b.activate_now = [this]() {
         if (session_->current_state() == core::session_state::idle
-         || session_->current_state() == core::session_state::disarming) {
+            || session_->current_state() == core::session_state::disarming) {
             session_->request_activate(core::trigger::tray_menu);
         } else {
             session_->request_deactivate(core::trigger::tray_menu);
         }
     };
     b.toggle_auto_detect = [this]() {
-        auto settings = config_.current();
+        auto       settings    = config_.current();
         const auto before_mode = settings.mode;
-        const bool was_auto = before_mode == infra::config::operation_mode::auto_remote;
-        settings.mode = was_auto ? infra::config::operation_mode::manual
-                                 : infra::config::operation_mode::auto_remote;
-        const bool persisted = config_.update(settings);
+        const bool was_auto    = before_mode == infra::config::operation_mode::auto_remote;
+        settings.mode          = was_auto ? infra::config::operation_mode::manual
+                                          : infra::config::operation_mode::auto_remote;
+        const bool persisted   = config_.update(settings);
         session_->update_settings(settings);
         tray_.set_auto_detect_checked(!was_auto);
 
@@ -68,14 +68,12 @@ bool composition_root::bootstrap() {
 
         if (!persisted) {
             core::logging::warning("Operation mode could not be saved to the registry");
-            notifier_.announce(
-                "Privacy Screen",
-                "Setting changed, but could not be saved to the registry. "
-                "It will revert on the next launch.");
+            notifier_.announce("Privacy Screen",
+                               "Setting changed, but could not be saved to the registry. "
+                               "It will revert on the next launch.");
         } else {
-            notifier_.announce(
-                "Privacy Screen",
-                was_auto ? "Auto-detect disabled" : "Auto-detect enabled");
+            notifier_.announce("Privacy Screen",
+                               was_auto ? "Auto-detect disabled" : "Auto-detect enabled");
         }
     };
     b.toggle_status_indicator = [this]() {
@@ -84,36 +82,32 @@ bool composition_root::bootstrap() {
         // an explicit show() to catch up.
         indicator_.set_enabled(!was_enabled);
         tray_.set_status_indicator_checked(!was_enabled);
-        if (!was_enabled
-         && session_->current_state() == core::session_state::active) {
+        if (!was_enabled && session_->current_state() == core::session_state::active) {
             indicator_.show(core::session_state::active);
         }
     };
     b.toggle_start_with_windows = [this]() {
         const bool was_enabled = win::startup::autostart::is_enabled();
-        const bool ok = win::startup::autostart::set_enabled(!was_enabled);
+        const bool ok          = win::startup::autostart::set_enabled(!was_enabled);
         if (ok) {
             tray_.set_start_with_windows_checked(!was_enabled);
             // Mirror into our own key so a `reg export` backup captures it;
             // the source of truth is the scheduled task.
-            auto s                        = config_.current();
-            s.startup.start_with_windows  = !was_enabled;
+            auto s                       = config_.current();
+            s.startup.start_with_windows = !was_enabled;
             (void)config_.update(s);
-            notifier_.announce(
-                "Privacy Screen",
-                was_enabled ? "Start with Windows disabled"
-                            : "Start with Windows enabled");
+            notifier_.announce("Privacy Screen", was_enabled ? "Start with Windows disabled"
+                                                             : "Start with Windows enabled");
         } else {
             core::logging::warning("Start with Windows could not be {}",
                                    was_enabled ? "disabled" : "enabled");
-            notifier_.announce(
-                "Privacy Screen",
-                "Could not change the Start with Windows setting.");
+            notifier_.announce("Privacy Screen",
+                               "Could not change the Start with Windows setting.");
         }
     };
     b.open_settings = [this]() {
         const auto before = config_.current();
-        auto result = win::settings::settings_dialog::show(owner_, before);
+        auto       result = win::settings::settings_dialog::show(owner_, before);
         if (!result.has_value()) {
             return;
         }
@@ -121,8 +115,7 @@ bool composition_root::bootstrap() {
         session_->update_settings(*result);
         process_detector_.set_watched(result->auto_detect.processes);
         indicator_.set_enabled(result->indicator.enabled);
-        tray_.set_auto_detect_checked(
-            result->mode == infra::config::operation_mode::auto_remote);
+        tray_.set_auto_detect_checked(result->mode == infra::config::operation_mode::auto_remote);
         tray_.set_status_indicator_checked(result->indicator.enabled);
 
         tear_down_if_orphaned_after_mode_switch(before.mode, result->mode);
@@ -138,11 +131,10 @@ bool composition_root::bootstrap() {
                 indicator_.hide();
             }
         }
-        notifier_.announce(
-            "Privacy Screen",
-            persisted ? "Settings updated"
-                      : "Settings applied in memory, but could not be "
-                        "saved to the registry.");
+        notifier_.announce("Privacy Screen", persisted
+                                                 ? "Settings updated"
+                                                 : "Settings applied in memory, but could not be "
+                                                   "saved to the registry.");
     };
     b.show_about = [this]() {
         constexpr std::wstring_view name = PRIVACY_SCREEN_DISPLAY_NAME_W;
@@ -172,13 +164,9 @@ bool composition_root::bootstrap() {
 
     // Default toggle hotkey: Ctrl + Alt + B.
     const auto toggle_result = hotkeys_.register_hotkey(
-        win::hotkey::hotkey_service::toggle_id,
-        MOD_CONTROL | MOD_ALT,
-        'B',
-        [this]() {
+        win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B', [this]() {
             const auto state = session_->current_state();
-            if (state == core::session_state::active
-             || state == core::session_state::arming) {
+            if (state == core::session_state::active || state == core::session_state::arming) {
                 session_->request_deactivate(core::trigger::hotkey);
             } else {
                 session_->request_activate(core::trigger::hotkey);
@@ -247,14 +235,12 @@ void composition_root::shutdown() noexcept {
 }
 
 void composition_root::tear_down_if_orphaned_after_mode_switch(
-    infra::config::operation_mode before,
-    infra::config::operation_mode after) noexcept {
+    infra::config::operation_mode before, infra::config::operation_mode after) noexcept {
     if (before == after) {
         return;
     }
     const auto state = session_->current_state();
-    if (state != core::session_state::arming
-     && state != core::session_state::active) {
+    if (state != core::session_state::arming && state != core::session_state::active) {
         return;
     }
 
@@ -264,9 +250,8 @@ void composition_root::tear_down_if_orphaned_after_mode_switch(
     // to `always_on` is safe because always_on will re-raise if torn
     // down. So: tear down whenever the previous mode was policy-driven
     // (auto_remote / always_on) and the new mode is not `always_on`.
-    using mode = infra::config::operation_mode;
-    const bool was_policy = (before == mode::auto_remote)
-                         || (before == mode::always_on);
+    using mode                 = infra::config::operation_mode;
+    const bool was_policy      = (before == mode::auto_remote) || (before == mode::always_on);
     const bool new_can_restore = (after == mode::always_on);
     if (was_policy && !new_can_restore) {
         session_->request_deactivate(core::trigger::tray_menu);

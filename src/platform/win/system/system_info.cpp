@@ -29,7 +29,8 @@ os_version query_os_version() noexcept {
     if (get_version(&info) != 0) {
         return {};
     }
-    return {.major = info.dwMajorVersion, .minor = info.dwMinorVersion, .build = info.dwBuildNumber};
+    return {
+        .major = info.dwMajorVersion, .minor = info.dwMinorVersion, .build = info.dwBuildNumber};
 }
 
 bool is_process_elevated() noexcept {
@@ -42,8 +43,8 @@ bool is_process_elevated() noexcept {
     DWORD           returned = 0;
     return GetTokenInformation(token.get(), TokenElevation, &elevation, sizeof(elevation),
                                &returned)
-            != 0
-        && elevation.TokenIsElevated != 0;
+               != 0
+           && elevation.TokenIsElevated != 0;
 }
 
 std::uint32_t current_session_id() noexcept {

@@ -28,15 +28,14 @@ public:
     /// Called once per tick on the main thread; returns an event to post,
     /// or nullopt.
     [[nodiscard]] std::optional<session_event>
-    evaluate(session_state                                  current,
-             win::remote::remote_session_detector::state    detector_state,
-             time_point                                     now) noexcept;
+    evaluate(session_state current, win::remote::remote_session_detector::state detector_state,
+             time_point now) noexcept;
 
 private:
     infra::config::settings settings_;
 
-    win::remote::remote_session_detector::state last_detector_state_
-        = win::remote::remote_session_detector::state::unknown;
+    win::remote::remote_session_detector::state last_detector_state_ =
+        win::remote::remote_session_detector::state::unknown;
     time_point last_detector_change_{};
 
     // Exactly one event per stable detector state; cleared on every flip.

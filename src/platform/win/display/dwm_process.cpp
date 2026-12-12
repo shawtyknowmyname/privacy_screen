@@ -3,9 +3,8 @@
 
 #include "platform/win/display/dwm_process.hpp"
 
-#include <wtsapi32.h>
-
 #include <wchar.h>
+#include <wtsapi32.h>
 
 namespace privacy_screen::win::display {
 
@@ -22,8 +21,8 @@ DWORD current_session_dwm_pid() noexcept {
     WTS_PROCESS_INFOW* processes = nullptr;
     DWORD              count     = 0;
     if (WTSEnumerateProcessesExW(WTS_CURRENT_SERVER_HANDLE, &level, session,
-                                 reinterpret_cast<LPWSTR*>(&processes),
-                                 &count) == 0) {
+                                 reinterpret_cast<LPWSTR*>(&processes), &count)
+        == 0) {
         return 0;
     }
 

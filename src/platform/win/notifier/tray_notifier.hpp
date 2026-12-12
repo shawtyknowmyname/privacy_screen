@@ -18,13 +18,11 @@ public:
     tray_notifier& operator=(const tray_notifier&) = delete;
     tray_notifier& operator=(tray_notifier&&)      = delete;
 
-    void announce_state(core::session_state new_state,
-                        std::string_view    reason) noexcept override;
+    void announce_state(core::session_state new_state, std::string_view reason) noexcept override;
 
     void announce_blank_failed() noexcept override;
 
-    void announce(std::string_view title,
-                  std::string_view body) noexcept override;
+    void announce(std::string_view title, std::string_view body) noexcept override;
 
 private:
     tray::tray_ui* tray_;

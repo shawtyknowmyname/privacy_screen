@@ -39,8 +39,8 @@ public:
     overlay_blackout_controller& operator=(const overlay_blackout_controller&) = delete;
     overlay_blackout_controller& operator=(overlay_blackout_controller&&)      = delete;
 
-    bool blank_local() noexcept override;
-    bool restore_local() noexcept override;
+    bool               blank_local() noexcept override;
+    bool               restore_local() noexcept override;
     [[nodiscard]] bool is_blanked() const noexcept override;
 
     /// Creates the window if it is missing, then re-applies topology and

@@ -18,9 +18,9 @@ namespace {
 ps_config::settings make_auto_remote_settings(std::uint32_t activate_ms   = 1500,
                                               std::uint32_t deactivate_ms = 5000) {
     ps_config::settings s;
-    s.mode                                = ps_config::operation_mode::auto_remote;
-    s.auto_detect.activate_delay_ms       = activate_ms;
-    s.auto_detect.deactivate_delay_ms     = deactivate_ms;
+    s.mode                            = ps_config::operation_mode::auto_remote;
+    s.auto_detect.activate_delay_ms   = activate_ms;
+    s.auto_detect.deactivate_delay_ms = deactivate_ms;
     return s;
 }
 
@@ -37,9 +37,12 @@ TEST(blackout_policy, manual_mode_never_emits) {
     s.mode = ps_config::operation_mode::manual;
     ps::blackout_policy p(s);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(10000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(20000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(20000)).has_value());
 }
 
 TEST(blackout_policy, always_on_activates_when_idle) {
@@ -60,10 +63,13 @@ TEST(blackout_policy, always_on_activates_when_idle) {
 TEST(blackout_policy, auto_remote_debounces_activation) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1499)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1499)).has_value());
 
     auto fire = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(fire.has_value());
@@ -71,39 +77,50 @@ TEST(blackout_policy, auto_remote_debounces_activation) {
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 
     // No re-emit while the detector stays remote_active.
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1600)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(3000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1600)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(3000)).has_value());
 }
 
 TEST(blackout_policy, auto_remote_debounces_deactivation) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto activated = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(activated.has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(5000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(6999)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(5000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(6999)).has_value());
 
     auto fire = p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(7000));
     ASSERT_TRUE(fire.has_value());
     EXPECT_EQ(fire->kind, ps::session_event_kind::deactivate_requested);
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(8000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(8000)).has_value());
 }
 
 TEST(blackout_policy, auto_remote_flip_before_delay_cancels_activation) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     // remote_active for 1000ms, then disappears before the delay elapses.
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1000)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(1100)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(2500)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(1100)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(2500)).has_value());
 }
 
 TEST(blackout_policy, retains_ownership_through_arming_before_deactivating) {
@@ -111,16 +128,21 @@ TEST(blackout_policy, retains_ownership_through_arming_before_deactivating) {
     // -> active transition that follows its own emit.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto activated = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(activated.has_value());
     EXPECT_EQ(activated->kind, ps::session_event_kind::activate_requested);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1600)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1800)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2100)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1600)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1800)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2100)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2200)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2200)).has_value());
 
     auto fire = p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(7300));
     ASSERT_TRUE(fire.has_value());
@@ -134,13 +156,18 @@ TEST(blackout_policy, manual_activate_is_not_auto_deactivated) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(5000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(5000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(10000)).has_value());
 
     // User manually activates; policy did not emit, so it must not tear down.
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10100)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(15000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(60000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10100)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(15000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(60000)).has_value());
 }
 
 TEST(blackout_policy, keeps_ownership_across_manual_toggle_during_remote) {
@@ -149,26 +176,34 @@ TEST(blackout_policy, keeps_ownership_across_manual_toggle_during_remote) {
     // dropped when the machine is idle AND the detector is no_remote.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto activated = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(activated.has_value());
     EXPECT_EQ(activated->source, ps::trigger::auto_remote);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2000)).has_value());
 
     // User toggles overlay off then on while the remote peer is connected.
-    EXPECT_FALSE(p.evaluate(ps::session_state::disarming, det_state::remote_active, at_ms(2100)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle,      det_state::remote_active, at_ms(2400)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle,      det_state::remote_active, at_ms(2500)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::disarming, det_state::remote_active, at_ms(2100))
+                     .has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(2400)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(2500)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(2600)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2900)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(2600)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2900)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(3000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(3000)).has_value());
 
     auto fire = p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(8000));
     ASSERT_TRUE(fire.has_value());
-    EXPECT_EQ(fire->kind,   ps::session_event_kind::deactivate_requested);
+    EXPECT_EQ(fire->kind, ps::session_event_kind::deactivate_requested);
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 }
 
@@ -178,22 +213,29 @@ TEST(blackout_policy, releases_ownership_when_idle_and_remote_gone) {
     // an unrelated detector flip.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto activated = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(activated.has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
     auto deact = p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(7000));
     ASSERT_TRUE(deact.has_value());
 
     // Ownership drops here.
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(7300)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(7300)).has_value());
 
     // Manual activate; later detector flips must not tear it down.
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote,   at_ms(8000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(9000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote,     at_ms(10000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote,     at_ms(20000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(8000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(9000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(20000)).has_value());
 }
 
 TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
@@ -201,20 +243,27 @@ TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
     // Cancelling during arming (arming -> idle) must not claim ownership.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto emitted = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(emitted.has_value());
 
     // User cancels during arming: state machine goes arming -> idle.
-    EXPECT_FALSE(p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1600)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle,   det_state::remote_active, at_ms(1700)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1600)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1700)).has_value());
 
     // Later manual activate; remote peer still connected, then disconnects.
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(3000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(5000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(3000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(5000)).has_value());
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(30000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(30000)).has_value());
 }
 
 TEST(blackout_policy, always_on_emits_once_per_settings_period) {
@@ -232,11 +281,13 @@ TEST(blackout_policy, always_on_emits_once_per_settings_period) {
     ASSERT_TRUE(emitted.has_value());
     EXPECT_EQ(emitted->source, ps::trigger::config);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::arming,    det_state::no_remote, at_ms(2)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active,    det_state::no_remote, at_ms(3)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::disarming, det_state::no_remote, at_ms(4)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle,      det_state::no_remote, at_ms(5)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle,      det_state::no_remote, at_ms(60000)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::arming, det_state::no_remote, at_ms(2)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(3)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::disarming, det_state::no_remote, at_ms(4)).has_value());
+    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(5)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(60000)).has_value());
 }
 
 TEST(blackout_policy, update_settings_releases_ownership) {
@@ -244,18 +295,22 @@ TEST(blackout_policy, update_settings_releases_ownership) {
     // cannot later tear down an unrelated manual activation.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     auto activated = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(activated.has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(1600)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(1600)).has_value());
 
     ps_config::settings manual = make_auto_remote_settings();
-    manual.mode = ps_config::operation_mode::manual;
+    manual.mode                = ps_config::operation_mode::manual;
     p.update_settings(manual);
     p.update_settings(make_auto_remote_settings(1500, 5000));
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(2000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10000)).has_value());
 }
 
 TEST(blackout_policy, update_settings_resets_always_on_latch) {
@@ -283,6 +338,8 @@ TEST(blackout_policy, update_settings_takes_effect_on_next_evaluation) {
     s.mode = ps_config::operation_mode::manual;
     p.update_settings(s);
 
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
-    EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(10000)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
+    EXPECT_FALSE(
+        p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(10000)).has_value());
 }

@@ -23,14 +23,18 @@ class session_state_machine {
 public:
     session_state_machine() = default;
 
-    [[nodiscard]] session_state current() const noexcept { return current_; }
+    [[nodiscard]] session_state current() const noexcept {
+        return current_;
+    }
 
     /// Applies an event and returns the side effects to enact. State is
     /// already updated on return.
     transition_effects apply(session_event ev) noexcept;
 
     /// Hard reset used by the panic path.
-    void reset_to_idle() noexcept { current_ = session_state::idle; }
+    void reset_to_idle() noexcept {
+        current_ = session_state::idle;
+    }
 
 private:
     session_state current_ = session_state::idle;

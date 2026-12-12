@@ -4,9 +4,8 @@
 #include "platform/win/display/brightness_controller.hpp"
 
 #include <windows.h>
-#include <wbemidl.h>
-
 #include <comdef.h>
+#include <wbemidl.h>
 
 namespace privacy_screen::win::display {
 
@@ -19,8 +18,12 @@ constexpr wchar_t set_brightness_method[]   = L"WmiSetBrightness";
 constexpr wchar_t current_brightness_prop[] = L"CurrentBrightness";
 constexpr wchar_t instance_name_prop[]      = L"InstanceName";
 
-IWbemLocator*  as_locator(void* p)  { return static_cast<IWbemLocator*>(p); }
-IWbemServices* as_services(void* p) { return static_cast<IWbemServices*>(p); }
+IWbemLocator* as_locator(void* p) {
+    return static_cast<IWbemLocator*>(p);
+}
+IWbemServices* as_services(void* p) {
+    return static_cast<IWbemServices*>(p);
+}
 
 } // namespace
 
@@ -31,10 +34,8 @@ brightness_controller::brightness_controller() {
     // acquire the ref, so we must not call CoUninitialize later.
     com_initialised_ = SUCCEEDED(hr);
 
-    CoInitializeSecurity(nullptr, -1, nullptr, nullptr,
-                         RPC_C_AUTHN_LEVEL_DEFAULT,
-                         RPC_C_IMP_LEVEL_IMPERSONATE,
-                         nullptr, EOAC_NONE, nullptr);
+    CoInitializeSecurity(nullptr, -1, nullptr, nullptr, RPC_C_AUTHN_LEVEL_DEFAULT,
+                         RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE, nullptr);
 
     if (!initialise_wmi()) {
         return;
@@ -53,11 +54,8 @@ brightness_controller::~brightness_controller() {
 
 bool brightness_controller::initialise_wmi() noexcept {
     IWbemLocator* locator = nullptr;
-    HRESULT       hr      = CoCreateInstance(CLSID_WbemLocator,
-                                             nullptr,
-                                             CLSCTX_INPROC_SERVER,
-                                             IID_IWbemLocator,
-                                             reinterpret_cast<void**>(&locator));
+    HRESULT       hr      = CoCreateInstance(CLSID_WbemLocator, nullptr, CLSCTX_INPROC_SERVER,
+                                             IID_IWbemLocator, reinterpret_cast<void**>(&locator));
     if (FAILED(hr) || locator == nullptr) {
         return false;
     }
@@ -70,14 +68,8 @@ bool brightness_controller::initialise_wmi() noexcept {
         return false;
     }
 
-    hr = CoSetProxyBlanket(services,
-                           RPC_C_AUTHN_WINNT,
-                           RPC_C_AUTHZ_NONE,
-                           nullptr,
-                           RPC_C_AUTHN_LEVEL_CALL,
-                           RPC_C_IMP_LEVEL_IMPERSONATE,
-                           nullptr,
-                           EOAC_NONE);
+    hr = CoSetProxyBlanket(services, RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, nullptr,
+                           RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE);
     if (FAILED(hr)) {
         services->Release();
         return false;
@@ -103,16 +95,14 @@ std::int32_t brightness_controller::query_current_brightness() noexcept {
         return -1;
     }
     IEnumWbemClassObject* enumerator = nullptr;
-    const HRESULT hr = as_services(services_)->CreateInstanceEnum(
-        _bstr_t(brightness_class_name),
-        WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
-        nullptr,
-        &enumerator);
+    const HRESULT         hr         = as_services(services_)->CreateInstanceEnum(
+        _bstr_t(brightness_class_name), WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
+        nullptr, &enumerator);
     if (FAILED(hr) || enumerator == nullptr) {
         return -1;
     }
 
-    std::int32_t result = -1;
+    std::int32_t      result   = -1;
     IWbemClassObject* instance = nullptr;
     ULONG             returned = 0;
     if (enumerator->Next(2000, 1, &instance, &returned) == S_OK && returned > 0) {
@@ -140,17 +130,15 @@ bool brightness_controller::call_set_brightness(std::uint32_t level,
 
     // WmiMonitorBrightnessMethods is per-instance; grab the first.
     IEnumWbemClassObject* en = nullptr;
-    HRESULT hr = as_services(services_)->CreateInstanceEnum(
-        _bstr_t(methods_class_name),
-        WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
-        nullptr,
+    HRESULT               hr = as_services(services_)->CreateInstanceEnum(
+        _bstr_t(methods_class_name), WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY, nullptr,
         &en);
     if (FAILED(hr) || en == nullptr) {
         return false;
     }
 
-    IWbemClassObject* inst   = nullptr;
-    ULONG             pulled = 0;
+    IWbemClassObject* inst    = nullptr;
+    ULONG             pulled  = 0;
     bool              success = false;
 
     if (en->Next(2000, 1, &inst, &pulled) == S_OK && pulled > 0) {
@@ -158,8 +146,8 @@ bool brightness_controller::call_set_brightness(std::uint32_t level,
         VariantInit(&path);
         if (inst->Get(L"__PATH", 0, &path, nullptr, nullptr) == S_OK && path.vt == VT_BSTR) {
             IWbemClassObject* method_class = nullptr;
-            hr = as_services(services_)->GetObject(_bstr_t(methods_class_name),
-                                                   0, nullptr, &method_class, nullptr);
+            hr = as_services(services_)->GetObject(_bstr_t(methods_class_name), 0, nullptr,
+                                                   &method_class, nullptr);
             if (SUCCEEDED(hr) && method_class != nullptr) {
                 IWbemClassObject* in_params_def = nullptr;
                 method_class->GetMethod(set_brightness_method, 0, &in_params_def, nullptr);
@@ -169,8 +157,8 @@ bool brightness_controller::call_set_brightness(std::uint32_t level,
                     if (in_params != nullptr) {
                         VARIANT v{};
                         VariantInit(&v);
-                        v.vt      = VT_I4;
-                        v.lVal    = static_cast<LONG>(timeout_seconds);
+                        v.vt   = VT_I4;
+                        v.lVal = static_cast<LONG>(timeout_seconds);
                         in_params->Put(L"Timeout", 0, &v, 0);
                         VariantClear(&v);
 
@@ -180,12 +168,13 @@ bool brightness_controller::call_set_brightness(std::uint32_t level,
                         VariantClear(&v);
 
                         IWbemClassObject* out_params = nullptr;
-                        hr = as_services(services_)->ExecMethod(path.bstrVal,
-                                                                _bstr_t(set_brightness_method),
-                                                                0, nullptr, in_params,
-                                                                &out_params, nullptr);
+                        hr                           = as_services(services_)->ExecMethod(
+                            path.bstrVal, _bstr_t(set_brightness_method), 0, nullptr, in_params,
+                            &out_params, nullptr);
                         success = SUCCEEDED(hr);
-                        if (out_params != nullptr) { out_params->Release(); }
+                        if (out_params != nullptr) {
+                            out_params->Release();
+                        }
                         in_params->Release();
                     }
                     in_params_def->Release();

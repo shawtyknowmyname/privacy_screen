@@ -27,8 +27,7 @@ TEST(rustdesk_state_decider, two_processes_prompt_is_no_remote) {
 }
 
 TEST(rustdesk_state_decider, threshold_count_is_remote_active) {
-    EXPECT_EQ(decide_rustdesk_state(rustdesk_active_process_count),
-              state::remote_active);
+    EXPECT_EQ(decide_rustdesk_state(rustdesk_active_process_count), state::remote_active);
 }
 
 TEST(rustdesk_state_decider, four_processes_is_still_remote_active) {

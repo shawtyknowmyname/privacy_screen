@@ -14,10 +14,18 @@ namespace {
 
 std::string describe_combo(std::uint32_t modifiers, std::uint32_t virtual_key) {
     std::string s;
-    if ((modifiers & MOD_CONTROL) != 0U) { s += "Ctrl + "; }
-    if ((modifiers & MOD_ALT)     != 0U) { s += "Alt + ";  }
-    if ((modifiers & MOD_SHIFT)   != 0U) { s += "Shift + "; }
-    if ((modifiers & MOD_WIN)     != 0U) { s += "Win + ";  }
+    if ((modifiers & MOD_CONTROL) != 0U) {
+        s += "Ctrl + ";
+    }
+    if ((modifiers & MOD_ALT) != 0U) {
+        s += "Alt + ";
+    }
+    if ((modifiers & MOD_SHIFT) != 0U) {
+        s += "Shift + ";
+    }
+    if ((modifiers & MOD_WIN) != 0U) {
+        s += "Win + ";
+    }
 
     if (virtual_key >= 'A' && virtual_key <= 'Z') {
         s += static_cast<char>(virtual_key);
@@ -32,7 +40,8 @@ std::string describe_combo(std::uint32_t modifiers, std::uint32_t virtual_key) {
 
 } // namespace
 
-global_hotkey_service::global_hotkey_service(HWND owner) : owner_(owner) {}
+global_hotkey_service::global_hotkey_service(HWND owner)
+    : owner_(owner) {}
 
 global_hotkey_service::~global_hotkey_service() {
     for (const auto& [id, _] : table_) {
@@ -40,11 +49,10 @@ global_hotkey_service::~global_hotkey_service() {
     }
 }
 
-hotkey_service::register_result
-global_hotkey_service::register_hotkey(hotkey_id      id,
-                                       std::uint32_t  modifiers,
-                                       std::uint32_t  virtual_key,
-                                       hotkey_handler handler) {
+hotkey_service::register_result global_hotkey_service::register_hotkey(hotkey_id      id,
+                                                                       std::uint32_t  modifiers,
+                                                                       std::uint32_t  virtual_key,
+                                                                       hotkey_handler handler) {
     if (owner_ == nullptr || virtual_key == 0) {
         return register_result::invalid_argument;
     }

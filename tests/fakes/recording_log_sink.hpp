@@ -40,7 +40,8 @@ private:
 /// messages from one test never leak into another.
 class scoped_recording_log {
 public:
-    scoped_recording_log() : sink_(std::make_shared<recording_log_sink>()) {
+    scoped_recording_log()
+        : sink_(std::make_shared<recording_log_sink>()) {
         core::logging::set_sink(sink_);
     }
 

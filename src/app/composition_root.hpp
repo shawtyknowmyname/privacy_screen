@@ -58,37 +58,36 @@ public:
 private:
     /// If the just-applied mode change would strand a policy-raised
     /// overlay (new mode cannot auto-deactivate it), tear it down.
-    void tear_down_if_orphaned_after_mode_switch(
-        infra::config::operation_mode before,
-        infra::config::operation_mode after) noexcept;
+    void tear_down_if_orphaned_after_mode_switch(infra::config::operation_mode before,
+                                                 infra::config::operation_mode after) noexcept;
 
     HWND owner_;
 
-    core::event_bus                              events_;
-    infra::config::registry_config_store          config_;
+    core::event_bus                      events_;
+    infra::config::registry_config_store config_;
 
     // Overlay-based blackout (WDA_EXCLUDEFROMCAPTURE, click-through) plus
     // optional backlight drop on laptops.
-    win::display::brightness_controller          brightness_;
-    win::display::overlay_blackout_controller    overlay_;
-    win::display::composite_blackout_controller  screen_;
+    win::display::brightness_controller         brightness_;
+    win::display::overlay_blackout_controller   overlay_;
+    win::display::composite_blackout_controller screen_;
 
     // Dedicated detectors plus a generic process watchlist, combined
     // through `composite_detector`; the session sees only the composite.
-    win::remote::process_detector                process_detector_;
-    win::remote::anydesk_session_detector        anydesk_detector_;
-    win::remote::rustdesk_session_detector       rustdesk_detector_;
-    win::remote::teamviewer_session_detector     teamviewer_detector_;
-    win::remote::rdp_session_detector            rdp_detector_;
-    win::remote::composite_detector              detector_;
+    win::remote::process_detector            process_detector_;
+    win::remote::anydesk_session_detector    anydesk_detector_;
+    win::remote::rustdesk_session_detector   rustdesk_detector_;
+    win::remote::teamviewer_session_detector teamviewer_detector_;
+    win::remote::rdp_session_detector        rdp_detector_;
+    win::remote::composite_detector          detector_;
 
-    win::tray::tray_ui_impl                      tray_;
-    win::notifier::tray_notifier                 notifier_;
-    win::indicator::status_badge_overlay         indicator_;
+    win::tray::tray_ui_impl              tray_;
+    win::notifier::tray_notifier         notifier_;
+    win::indicator::status_badge_overlay indicator_;
 
-    win::hotkey::global_hotkey_service           hotkeys_;
+    win::hotkey::global_hotkey_service hotkeys_;
 
-    std::unique_ptr<core::blackout_session>      session_;
+    std::unique_ptr<core::blackout_session> session_;
 
     bool booted_ = false;
 };

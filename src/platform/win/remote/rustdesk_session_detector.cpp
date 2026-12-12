@@ -31,7 +31,7 @@ std::optional<std::size_t> count_rustdesk_in_our_session() noexcept {
         return std::nullopt;
     }
 
-    std::size_t count = 0;
+    std::size_t     count = 0;
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     if (Process32FirstW(snap, &entry) != 0) {
@@ -40,8 +40,7 @@ std::optional<std::size_t> count_rustdesk_in_our_session() noexcept {
                 continue;
             }
             DWORD pid_session = 0;
-            if (ProcessIdToSessionId(entry.th32ProcessID,
-                                     &pid_session) == 0) {
+            if (ProcessIdToSessionId(entry.th32ProcessID, &pid_session) == 0) {
                 continue;
             }
             if (pid_session == our_session) {
@@ -55,8 +54,7 @@ std::optional<std::size_t> count_rustdesk_in_our_session() noexcept {
 
 } // namespace
 
-rustdesk_session_detector::rustdesk_session_detector(
-    std::chrono::milliseconds cache_window)
+rustdesk_session_detector::rustdesk_session_detector(std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {}
 
 remote_session_detector::state rustdesk_session_detector::poll() noexcept {
@@ -74,12 +72,11 @@ std::string_view rustdesk_session_detector::last_evidence() const noexcept {
 }
 
 remote_session_detector::state rustdesk_session_detector::scan_now() noexcept {
-    const auto n = count_rustdesk_in_our_session();
+    const auto n       = count_rustdesk_in_our_session();
     const auto decided = detail::decide_rustdesk_state(n);
     if (decided == state::remote_active) {
         char buf[64]{};
-        std::snprintf(buf, sizeof(buf),
-                      "RustDesk session active (%zu rustdesk.exe)", *n);
+        std::snprintf(buf, sizeof(buf), "RustDesk session active (%zu rustdesk.exe)", *n);
         last_evidence_ = buf;
     } else {
         last_evidence_.clear();

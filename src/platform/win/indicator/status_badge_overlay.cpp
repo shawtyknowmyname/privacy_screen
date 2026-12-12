@@ -13,7 +13,7 @@ constexpr COLORREF badge_text_color  = RGB(0xFF, 0xFF, 0xFF);
 constexpr COLORREF badge_text_shadow = RGB(0x1E, 0x1E, 0x1E);
 constexpr COLORREF badge_dot_color   = RGB(0x25, 0xE0, 0x8A);
 constexpr COLORREF badge_colorkey    = RGB(0x00, 0x00, 0x00);
-constexpr BYTE     badge_alpha       = 135;  // ~53 % opacity on content
+constexpr BYTE     badge_alpha       = 135; // ~53 % opacity on content
 
 constexpr wchar_t badge_text[]      = L"PRIVACY MODE ON";
 constexpr int     badge_dot_size_px = 10;
@@ -21,12 +21,11 @@ constexpr int     badge_dot_gap_px  = 10;
 
 } // namespace
 
-LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg,
-                                                WPARAM wp, LPARAM lp) {
+LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_PAINT: {
             PAINTSTRUCT ps{};
-            HDC hdc = BeginPaint(hwnd, &ps);
+            HDC         hdc = BeginPaint(hwnd, &ps);
             if (hdc == nullptr) {
                 return 0;
             }
@@ -62,21 +61,18 @@ LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg,
 
             // Center the whole dot+gap+text group as one unit.
             SIZE text_size{};
-            GetTextExtentPoint32W(mem_dc, badge_text,
-                                  static_cast<int>(wcslen(badge_text)), &text_size);
-            const int group_w = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
-            const int start_x = (w - group_w) / 2;
+            GetTextExtentPoint32W(mem_dc, badge_text, static_cast<int>(wcslen(badge_text)),
+                                  &text_size);
+            const int group_w  = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
+            const int start_x  = (w - group_w) / 2;
             const int center_y = h / 2;
 
             // Matching pen + brush gives the circle a flat color edge.
-            HBRUSH dot_brush  = CreateSolidBrush(badge_dot_color);
-            HPEN   dot_pen    = CreatePen(PS_SOLID, 1, badge_dot_color);
+            HBRUSH  dot_brush = CreateSolidBrush(badge_dot_color);
+            HPEN    dot_pen   = CreatePen(PS_SOLID, 1, badge_dot_color);
             HGDIOBJ old_brush = SelectObject(mem_dc, dot_brush);
             HGDIOBJ old_pen   = SelectObject(mem_dc, dot_pen);
-            Ellipse(mem_dc,
-                    start_x,
-                    center_y - badge_dot_size_px / 2,
-                    start_x + badge_dot_size_px,
+            Ellipse(mem_dc, start_x, center_y - badge_dot_size_px / 2, start_x + badge_dot_size_px,
                     center_y + badge_dot_size_px / 2);
             SelectObject(mem_dc, old_brush);
             SelectObject(mem_dc, old_pen);
@@ -84,8 +80,8 @@ LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg,
             DeleteObject(dot_pen);
 
             // Soft shadow + crisp white label, aligned after the dot.
-            const int text_x = start_x + badge_dot_size_px + badge_dot_gap_px;
-            RECT text_rc = {text_x, 0, w, h};
+            const int text_x  = start_x + badge_dot_size_px + badge_dot_gap_px;
+            RECT      text_rc = {text_x, 0, w, h};
 
             OffsetRect(&text_rc, 0, 1);
             SetTextColor(mem_dc, badge_text_shadow);
@@ -151,11 +147,9 @@ void status_badge_overlay::position_at_top_center() noexcept {
     // Top-center of the primary monitor: the familiar "you are being
     // recorded" slot used by Zoom / Teams / Meet.
     const int screen_w = GetSystemMetrics(SM_CXSCREEN);
-    const int x = (screen_w - width_px_) / 2;
-    const int y = margin_px_;
-    SetWindowPos(overlay_,
-                 HWND_TOPMOST,
-                 x, y, width_px_, height_px_,
+    const int x        = (screen_w - width_px_) / 2;
+    const int y        = margin_px_;
+    SetWindowPos(overlay_, HWND_TOPMOST, x, y, width_px_, height_px_,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
@@ -163,26 +157,16 @@ bool status_badge_overlay::create_badge() noexcept {
     if (!ensure_class_registered()) {
         return false;
     }
-    overlay_ = CreateWindowExW(
-        WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW
-            | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        class_name_,
-        L"privacy_screen_status",
-        WS_POPUP,
-        0, 0, width_px_, height_px_,
-        nullptr,
-        nullptr,
-        GetModuleHandleW(nullptr),
-        nullptr);
+    overlay_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
+                                   | WS_EX_NOACTIVATE,
+                               class_name_, L"privacy_screen_status", WS_POPUP, 0, 0, width_px_,
+                               height_px_, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (overlay_ == nullptr) {
         return false;
     }
 
     // Color-key the background and uniform-alpha everything else.
-    SetLayeredWindowAttributes(overlay_,
-                               badge_colorkey,
-                               badge_alpha,
-                               LWA_COLORKEY | LWA_ALPHA);
+    SetLayeredWindowAttributes(overlay_, badge_colorkey, badge_alpha, LWA_COLORKEY | LWA_ALPHA);
 
     position_at_top_center();
     ShowWindow(overlay_, SW_SHOWNOACTIVATE);

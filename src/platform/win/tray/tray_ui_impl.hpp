@@ -57,8 +57,8 @@ private:
     bindings        bindings_{};
     bool            installed_ = false;
 
-    bool auto_detect_checked_       = false;
-    bool status_indicator_checked_  = true;
+    bool auto_detect_checked_        = false;
+    bool status_indicator_checked_   = true;
     bool start_with_windows_checked_ = false;
 };
 
