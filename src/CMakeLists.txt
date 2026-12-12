@@ -20,10 +20,11 @@ add_library(privacy_screen_platform STATIC
     platform/win/common/unicode.cpp
     platform/win/common/window_class.cpp
     platform/win/diagnostics/crash_dump.cpp
-    platform/win/display/brightness_controller.cpp
+    platform/win/display/backlight.cpp
     platform/win/display/composite_blackout_controller.cpp
     platform/win/display/dwm_process.cpp
     platform/win/display/overlay_blackout_controller.cpp
+    platform/win/display/wmi_backlight.cpp
     platform/win/hotkey/global_hotkey_service.cpp
     platform/win/indicator/status_badge_overlay.cpp
     platform/win/logging/file_log_sink.cpp
@@ -52,7 +53,6 @@ target_link_libraries(privacy_screen_platform
         oleaut32
         shell32
         user32
-        wbemuuid
         wtsapi32
 )
 

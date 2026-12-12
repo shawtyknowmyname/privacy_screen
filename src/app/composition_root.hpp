@@ -8,7 +8,8 @@
 #include "core/domain/settings.hpp"
 #include "core/presentation/presenter.hpp"
 #include "core/presentation/views.hpp"
-#include "platform/win/display/brightness_controller.hpp"
+#include "platform/win/common/background_worker.hpp"
+#include "platform/win/display/backlight.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
 #include "platform/win/hotkey/global_hotkey_service.hpp"
@@ -31,8 +32,8 @@ namespace privacy_screen::app {
 class composition_root final : public host_window::handler {
 public:
     /// `owner` is the host window. `app_icon` is a shared icon (from `LoadIcon`) shown by the tray
-    /// and the settings dialog.
-    composition_root(HWND owner, HICON app_icon);
+    /// and the settings dialog. `worker` runs the calls that block and must outlive this object.
+    composition_root(HWND owner, HICON app_icon, win::background_worker& worker);
 
     /// Adds the tray icon and registers the toggle hotkey. Call once the host window passes its
     /// messages here. Either can fail; the tick retries them.
@@ -45,6 +46,8 @@ public:
 
     /// Adds the tray icon again after an Explorer `TaskbarCreated` broadcast.
     void on_taskbar_created() noexcept override;
+
+    void on_worker_results() noexcept override;
 
     /// Records the event in the log and lets privacy mode react to it. When the session is ending,
     /// restores the display, removes the tray icon and closes the app instead.
@@ -74,12 +77,13 @@ private:
 
     void notify(notice what) noexcept;
 
-    HWND  owner_;
-    HICON app_icon_;
+    HWND                    owner_;
+    HICON                   app_icon_;
+    win::background_worker& worker_;
 
     win::settings::registry_settings_store settings_store_;
 
-    win::display::brightness_controller         brightness_;
+    win::display::backlight                     backlight_;
     win::display::overlay_blackout_controller   overlay_;
     win::display::composite_blackout_controller screen_;
 

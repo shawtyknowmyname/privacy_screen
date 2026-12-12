@@ -6,6 +6,7 @@
 #include "app/resource_ids.h"
 #include "app/uiaccess_bootstrap.hpp"
 #include "core/logging/log.hpp"
+#include "platform/win/common/background_worker.hpp"
 #include "platform/win/common/hresult.hpp"
 #include "platform/win/diagnostics/crash_dump.hpp"
 #include "platform/win/logging/file_log_sink.hpp"
@@ -121,7 +122,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
     app::host_window& host = **created;
 
-    app::composition_root root(host.handle(), app_icon);
+    auto worker = privacy_screen::win::background_worker::start(
+        {.notify_window  = host.handle(),
+         .notify_message = app::host_window::worker_results_message});
+    if (!worker) {
+        logging::error("Background worker could not be started ({})", hresult_text{worker.error()});
+        return 1;
+    }
+
+    app::composition_root root(host.handle(), app_icon, **worker);
     host.attach(root);
     root.bootstrap();
     if (!host.start_ticking()) {

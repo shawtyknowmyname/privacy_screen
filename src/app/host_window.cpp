@@ -90,6 +90,10 @@ LRESULT host_window::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
             handler_->on_tray_message(wparam, lparam);
             return 0;
 
+        case worker_results_message:
+            handler_->on_worker_results();
+            return 0;
+
         case WM_COMMAND:
             if (handler_->on_menu_command(LOWORD(wparam))) {
                 return 0;

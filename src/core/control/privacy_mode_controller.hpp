@@ -55,8 +55,8 @@ public:
     /// Turns privacy mode off while it is on or turning on, and on otherwise.
     void toggle(trigger source, time_point now) noexcept;
 
-    /// Restores the display before returning and goes back to idle. Safe to call while another
-    /// call on this object is still running further up the stack.
+    /// Asks the screen to show again and goes back to idle. Safe to call while another call on
+    /// this object is still running further up the stack.
     void panic() noexcept;
 
     /// Reacts to a change of the session, the power state or the display layout. `session_ending`
@@ -96,9 +96,10 @@ private:
     presentation::privacy_status presented_status_ = presentation::privacy_status::off;
     std::optional<tray_view>     rendered_tray_;
 
-    // Restoring the brightness is a COM call that pumps messages, so a tick, a request or a panic
-    // can arrive in the middle of `sync`. It only updates the session and marks the sync as stale;
-    // the outer `sync` then goes round again.
+    // A port can wait on another process, as the tray does on Explorer, and Windows delivers sent
+    // messages such as `WM_POWERBROADCAST` meanwhile, so an event, a request or a panic can arrive
+    // in the middle of `sync`. It only updates the session and marks the sync as stale; the outer
+    // `sync` then goes round again.
     bool syncing_    = false;
     bool sync_stale_ = false;
 };

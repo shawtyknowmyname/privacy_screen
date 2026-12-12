@@ -11,6 +11,7 @@ add_executable(privacy_screen_tests
     platform/common/message_window_test.cpp
     platform/common/unicode_test.cpp
     platform/diagnostics/crash_dump_test.cpp
+    platform/display/backlight_test.cpp
     platform/display/dwm_process_test.cpp
     platform/display/overlay_blackout_controller_test.cpp
     platform/hotkey/global_hotkey_service_test.cpp
