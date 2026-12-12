@@ -7,6 +7,7 @@ add_library(privacy_screen_core STATIC
     core/logging/log.cpp
     core/policy/blackout_policy.cpp
     core/presentation/presenter.cpp
+    core/settings/settings_service.cpp
     core/session/session_controller.cpp
     core/session/session_state_machine.cpp
 )

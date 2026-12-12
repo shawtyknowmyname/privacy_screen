@@ -6,6 +6,7 @@
 #include "core/domain/system_event.hpp"
 #include "core/domain/trigger.hpp"
 #include "core/logging/log.hpp"
+#include "core/presentation/presenter.hpp"
 #include "platform/win/common/hresult.hpp"
 #include "platform/win/display/wmi_backlight.hpp"
 #include "platform/win/startup/task_scheduler.hpp"
@@ -15,7 +16,6 @@
 #include <chrono>
 #include <format>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -52,25 +52,24 @@ composition_root::composition_root(HWND owner, HICON app_icon, win::background_w
       tray_(owner, app_icon),
       notifier_(&tray_),
       hotkeys_(owner),
+      settings_({.store = settings_store_, .autostart = autostart_, .notifier = notifier_},
+                [this](const core::settings& updated) noexcept {
+                    privacy_.update_settings(updated, clock::now());
+                }),
       privacy_({.screen    = &screen_,
                 .probe     = &probe_,
                 .notifier  = &notifier_,
                 .tray      = &tray_,
                 .indicator = &indicator_},
-               settings_store_.current()) {}
+               settings_.current()) {}
 
 void composition_root::bootstrap() {
     // Queued first, so it runs before privacy mode can dim the backlight again.
     backlight_.recover_from_unclean_exit();
 
-    // The scheduled task decides whether the app starts with Windows; the registry holds a copy
-    // that a failed save can leave stale. Migrating first lets the answer count the moved task.
+    // Queued before the query, so that the answer counts a task moved from the old name.
     autostart_.migrate_legacy_task();
-    (void)autostart_.query([this](std::optional<bool> enabled) noexcept {
-        if (booted_ && enabled) {
-            record_start_with_windows(*enabled);
-        }
-    });
+    settings_.refresh_start_with_windows();
 
     // A failure only delays the icon, which matters when the app starts at sign-in before the
     // taskbar is up.
@@ -151,7 +150,10 @@ void composition_root::on_taskbar_created() noexcept {
 }
 
 void composition_root::on_worker_results() noexcept {
-    worker_.run_completions();
+    // A result that arrives once shutdown has begun would drive a session that is being torn down.
+    if (booted_) {
+        worker_.run_completions();
+    }
 }
 
 void composition_root::on_system_event(core::system_event event) noexcept {
@@ -196,13 +198,13 @@ void composition_root::on_tray_command(core::tray_command command) noexcept {
             privacy_.toggle(core::trigger::tray_menu, clock::now());
             return;
         case core::tray_command::toggle_auto_detect:
-            toggle_auto_detect();
+            settings_.toggle_auto_detect();
             return;
         case core::tray_command::toggle_status_badge:
-            toggle_status_badge();
+            settings_.toggle_status_badge();
             return;
         case core::tray_command::toggle_start_with_windows:
-            toggle_start_with_windows();
+            settings_.toggle_start_with_windows();
             return;
         case core::tray_command::open_settings:
             open_settings();
@@ -216,69 +218,12 @@ void composition_root::on_tray_command(core::tray_command command) noexcept {
     }
 }
 
-void composition_root::toggle_auto_detect() noexcept {
-    auto       settings   = privacy_.current_settings();
-    const bool turning_on = settings.mode != core::operation_mode::auto_remote;
-    settings.mode = turning_on ? core::operation_mode::auto_remote : core::operation_mode::manual;
-    if (!apply_settings(settings)) {
-        notify(notice::setting_not_saved);
-        return;
-    }
-    notify(turning_on ? notice::auto_detect_on : notice::auto_detect_off);
-}
-
-void composition_root::toggle_status_badge() noexcept {
-    auto settings              = privacy_.current_settings();
-    settings.indicator.enabled = !settings.indicator.enabled;
-    if (!apply_settings(settings)) {
-        notify(notice::setting_not_saved);
-    }
-}
-
-void composition_root::toggle_start_with_windows() noexcept {
-    // A second click before the task has changed would act on the state it is leaving.
-    if (autostart_change_pending_) {
-        return;
-    }
-    const bool enable = !privacy_.current_settings().startup.start_with_windows;
-    const bool queued =
-        autostart_.set_enabled(enable, [this](std::optional<bool> enabled) noexcept {
-            autostart_change_pending_ = false;
-            if (!booted_) {
-                return;
-            }
-            if (!enabled) {
-                notify(notice::start_with_windows_failed);
-                return;
-            }
-            record_start_with_windows(*enabled);
-            notify(*enabled ? notice::start_with_windows_on : notice::start_with_windows_off);
-        });
-    if (!queued) {
-        notify(notice::start_with_windows_failed);
-        return;
-    }
-    autostart_change_pending_ = true;
-}
-
-void composition_root::record_start_with_windows(bool enabled) noexcept {
-    auto settings = privacy_.current_settings();
-    if (settings.startup.start_with_windows == enabled) {
-        return;
-    }
-    settings.startup.start_with_windows = enabled;
-    // The next start asks the scheduled task rather than the registry, so a failed save is not
-    // worth a notification.
-    (void)apply_settings(settings);
-}
-
 void composition_root::open_settings() noexcept {
-    const auto result =
-        win::settings::settings_dialog::show(owner_, app_icon_, privacy_.current_settings());
-    if (!result.has_value()) {
-        return;
+    const auto shown  = settings_.current();
+    const auto result = win::settings::settings_dialog::show(owner_, app_icon_, shown);
+    if (result.has_value()) {
+        settings_.apply_from_dialog(shown, *result);
     }
-    notify(apply_settings(*result) ? notice::settings_saved : notice::settings_not_saved);
 }
 
 void composition_root::show_about() const noexcept {
@@ -293,20 +238,6 @@ void composition_root::show_about() const noexcept {
         name, PRIVACY_SCREEN_VERSION_STRING_W);
     const std::wstring title = std::format(L"About {}", name);
     MessageBoxW(owner_, text.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
-}
-
-bool composition_root::apply_settings(const core::settings& updated) noexcept {
-    const bool saved = settings_store_.update(updated);
-    if (!saved) {
-        core::logging::warning("Settings could not be saved to the registry");
-    }
-
-    privacy_.update_settings(updated, clock::now());
-    return saved;
-}
-
-void composition_root::notify(notice what) noexcept {
-    notifier_.show(core::presentation::notification_for(what));
 }
 
 } // namespace privacy_screen::app

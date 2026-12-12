@@ -7,8 +7,8 @@
 
 namespace privacy_screen::core::ports {
 
-/// Persists `settings` and keeps the last loaded or saved copy.
-/// Main-thread only.
+/// Keeps the settings between runs. Whether the app starts with Windows is not part of what it
+/// keeps. Main thread only.
 class settings_store {
 public:
     settings_store()                                 = default;
@@ -18,14 +18,11 @@ public:
     settings_store& operator=(settings_store&&)      = delete;
     virtual ~settings_store()                        = default;
 
-    virtual bool load() = 0;
-    virtual bool save() = 0;
+    /// The saved settings, with the defaults for whatever is missing or out of range.
+    [[nodiscard]] virtual settings load() = 0;
 
-    [[nodiscard]] virtual const settings& current() const noexcept = 0;
-
-    /// Replaces settings and persists; returns false on persistence failure
-    /// (the in-memory snapshot is updated regardless).
-    virtual bool update(const settings& new_settings) = 0;
+    /// Returns false if any part of `values` could not be saved.
+    [[nodiscard]] virtual bool save(const settings& values) noexcept = 0;
 };
 
 } // namespace privacy_screen::core::ports

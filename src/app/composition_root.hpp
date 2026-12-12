@@ -6,8 +6,8 @@
 #include "app/host_window.hpp"
 #include "core/control/privacy_mode_controller.hpp"
 #include "core/domain/settings.hpp"
-#include "core/presentation/presenter.hpp"
 #include "core/presentation/views.hpp"
+#include "core/settings/settings_service.hpp"
 #include "platform/win/common/background_worker.hpp"
 #include "platform/win/display/backlight.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
@@ -58,25 +58,15 @@ public:
     void on_shutdown() noexcept override;
 
 private:
-    using clock  = core::privacy_mode_controller::clock;
-    using notice = core::presentation::notice;
+    using clock = core::privacy_mode_controller::clock;
 
     void                         retry_tray(clock::time_point now) noexcept;
     void                         retry_hotkey(clock::time_point now) noexcept;
     std::expected<void, HRESULT> register_toggle_hotkey();
 
     void on_tray_command(core::tray_command command) noexcept;
-    void toggle_auto_detect() noexcept;
-    void toggle_status_badge() noexcept;
-    void toggle_start_with_windows() noexcept;
-    void record_start_with_windows(bool enabled) noexcept;
     void open_settings() noexcept;
     void show_about() const noexcept;
-
-    /// Applies `updated` at once and saves it. Returns false if it could not be saved.
-    [[nodiscard]] bool apply_settings(const core::settings& updated) noexcept;
-
-    void notify(notice what) noexcept;
 
     HWND                    owner_;
     HICON                   app_icon_;
@@ -97,12 +87,12 @@ private:
 
     win::hotkey::global_hotkey_service hotkeys_;
 
+    core::settings_service        settings_;
     core::privacy_mode_controller privacy_;
 
     clock::time_point next_tray_attempt_{};
     clock::time_point next_hotkey_attempt_{};
-    bool              autostart_change_pending_ = false;
-    bool              booted_                   = false;
+    bool              booted_ = false;
 };
 
 } // namespace privacy_screen::app
