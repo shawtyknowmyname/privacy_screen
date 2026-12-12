@@ -4,6 +4,7 @@ add_executable(privacy_screen_tests
     core/blackout_policy_test.cpp
     core/blackout_session_test.cpp
     core/logging_test.cpp
+    platform/common/message_window_test.cpp
     platform/common/unicode_test.cpp
     platform/diagnostics/crash_dump_test.cpp
     platform/display/dwm_process_test.cpp
