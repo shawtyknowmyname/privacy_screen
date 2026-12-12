@@ -3,40 +3,23 @@
 
 #include "platform/win/display/dwm_process.hpp"
 
+#include "platform/win/system/session_processes.hpp"
+
 #include <wchar.h>
-#include <wtsapi32.h>
 
 namespace privacy_screen::win::display {
 
 DWORD current_session_dwm_pid() noexcept {
-    DWORD session = 0;
-    if (ProcessIdToSessionId(GetCurrentProcessId(), &session) == 0) {
+    const auto processes = system::enumerate_session_processes();
+    if (!processes.has_value()) {
         return 0;
     }
-
-    // ProcessIdToSessionId on dwm.exe itself is denied even to an elevated
-    // caller; the terminal services enumeration filters by session without
-    // opening any process.
-    DWORD              level     = 0;
-    WTS_PROCESS_INFOW* processes = nullptr;
-    DWORD              count     = 0;
-    if (WTSEnumerateProcessesExW(WTS_CURRENT_SERVER_HANDLE, &level, session,
-                                 reinterpret_cast<LPWSTR*>(&processes), &count)
-        == 0) {
-        return 0;
-    }
-
-    DWORD pid = 0;
-    for (DWORD i = 0; i < count; ++i) {
-        const wchar_t* name = processes[i].pProcessName;
-        if (name != nullptr && _wcsicmp(name, L"dwm.exe") == 0) {
-            pid = processes[i].ProcessId;
-            break;
+    for (const auto& process : processes->entries()) {
+        if (process.pProcessName != nullptr && _wcsicmp(process.pProcessName, L"dwm.exe") == 0) {
+            return process.ProcessId;
         }
     }
-
-    WTSFreeMemoryExW(WTSTypeProcessInfoLevel0, processes, count);
-    return pid;
+    return 0;
 }
 
 } // namespace privacy_screen::win::display

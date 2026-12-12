@@ -36,7 +36,9 @@ add_library(privacy_screen_platform STATIC
     platform/win/settings/settings_dialog.cpp
     platform/win/startup/autostart.cpp
     platform/win/system/os_events.cpp
+    platform/win/system/session_processes.cpp
     platform/win/system/system_info.cpp
+    platform/win/system/system_probe_impl.cpp
     platform/win/tray/tray_ui_impl.cpp
 )
 target_link_libraries(privacy_screen_platform
