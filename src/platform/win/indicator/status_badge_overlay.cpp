@@ -3,9 +3,17 @@
 
 #include "platform/win/indicator/status_badge_overlay.hpp"
 
+#include "platform/win/common/window_class.hpp"
+
 namespace privacy_screen::win::indicator {
 
 namespace {
+
+constexpr wchar_t class_name[] = L"privacy_screen_status_badge";
+
+constexpr int width_px  = 260;
+constexpr int height_px = 44;
+constexpr int margin_px = 20;
 
 // Muted white label with a small green status dot: only visible in the
 // composited capture frame since the main overlay covers everything locally.
@@ -19,91 +27,90 @@ constexpr wchar_t badge_text[]      = L"PRIVACY MODE ON";
 constexpr int     badge_dot_size_px = 10;
 constexpr int     badge_dot_gap_px  = 10;
 
-} // namespace
+wil::unique_hfont create_label_font() noexcept {
+    LOGFONTW lf{};
+    lf.lfHeight         = -16;
+    lf.lfWeight         = FW_SEMIBOLD;
+    lf.lfCharSet        = DEFAULT_CHARSET;
+    lf.lfOutPrecision   = OUT_DEFAULT_PRECIS;
+    lf.lfClipPrecision  = CLIP_DEFAULT_PRECIS;
+    lf.lfQuality        = CLEARTYPE_QUALITY;
+    lf.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
+    lstrcpyW(lf.lfFaceName, L"Segoe UI");
+    return wil::unique_hfont{CreateFontIndirectW(&lf)};
+}
 
-LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    switch (msg) {
-        case WM_PAINT: {
-            PAINTSTRUCT ps{};
-            HDC         hdc = BeginPaint(hwnd, &ps);
-            if (hdc == nullptr) {
-                return 0;
-            }
+void paint_badge(HWND window) noexcept {
+    PAINTSTRUCT ps{};
+    const auto  paint_dc = wil::BeginPaint(window, &ps);
+    if (!paint_dc) {
+        return;
+    }
 
-            RECT rc{};
-            GetClientRect(hwnd, &rc);
-            const int w = rc.right - rc.left;
-            const int h = rc.bottom - rc.top;
+    RECT rc{};
+    GetClientRect(window, &rc);
+    const int w = rc.right - rc.left;
+    const int h = rc.bottom - rc.top;
 
-            HDC     mem_dc  = CreateCompatibleDC(hdc);
-            HBITMAP bmp     = CreateCompatibleBitmap(hdc, w, h);
-            HGDIOBJ old_bmp = SelectObject(mem_dc, bmp);
+    // Declared in this order so that each object is deselected before it is deleted.
+    const wil::unique_hdc     memory_dc{CreateCompatibleDC(paint_dc.get())};
+    const wil::unique_hbitmap bitmap{CreateCompatibleBitmap(paint_dc.get(), w, h)};
+    if (!memory_dc || !bitmap) {
+        return;
+    }
+    const auto bitmap_selection = wil::SelectObject(memory_dc.get(), bitmap.get());
 
-            // Color-key fill: every non-text pixel becomes fully transparent.
-            RECT   full = {0, 0, w, h};
-            HBRUSH key  = CreateSolidBrush(badge_colorkey);
-            FillRect(mem_dc, &full, key);
-            DeleteObject(key);
+    // Color-key fill: every non-text pixel becomes fully transparent.
+    const RECT full = {0, 0, w, h};
+    {
+        const wil::unique_hbrush key{CreateSolidBrush(badge_colorkey)};
+        FillRect(memory_dc.get(), &full, key.get());
+    }
 
-            LOGFONTW lf{};
-            lf.lfHeight         = -16;
-            lf.lfWeight         = FW_SEMIBOLD;
-            lf.lfCharSet        = DEFAULT_CHARSET;
-            lf.lfOutPrecision   = OUT_DEFAULT_PRECIS;
-            lf.lfClipPrecision  = CLIP_DEFAULT_PRECIS;
-            lf.lfQuality        = CLEARTYPE_QUALITY;
-            lf.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
-            lstrcpyW(lf.lfFaceName, L"Segoe UI");
+    const wil::unique_hfont font           = create_label_font();
+    const auto              font_selection = wil::SelectObject(memory_dc.get(), font.get());
+    SetBkMode(memory_dc.get(), TRANSPARENT);
 
-            HFONT   font     = CreateFontIndirectW(&lf);
-            HGDIOBJ old_font = SelectObject(mem_dc, font);
-            SetBkMode(mem_dc, TRANSPARENT);
+    // Center the whole dot+gap+text group as one unit.
+    SIZE text_size{};
+    GetTextExtentPoint32W(memory_dc.get(), badge_text, static_cast<int>(wcslen(badge_text)),
+                          &text_size);
+    const int group_w  = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
+    const int start_x  = (w - group_w) / 2;
+    const int center_y = h / 2;
 
-            // Center the whole dot+gap+text group as one unit.
-            SIZE text_size{};
-            GetTextExtentPoint32W(mem_dc, badge_text, static_cast<int>(wcslen(badge_text)),
-                                  &text_size);
-            const int group_w  = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
-            const int start_x  = (w - group_w) / 2;
-            const int center_y = h / 2;
+    {
+        // Matching pen + brush gives the circle a flat color edge.
+        const wil::unique_hbrush dot_brush{CreateSolidBrush(badge_dot_color)};
+        const wil::unique_hpen   dot_pen{CreatePen(PS_SOLID, 1, badge_dot_color)};
+        const auto brush_selection = wil::SelectObject(memory_dc.get(), dot_brush.get());
+        const auto pen_selection   = wil::SelectObject(memory_dc.get(), dot_pen.get());
+        Ellipse(memory_dc.get(), start_x, center_y - badge_dot_size_px / 2,
+                start_x + badge_dot_size_px, center_y + badge_dot_size_px / 2);
+    }
 
-            // Matching pen + brush gives the circle a flat color edge.
-            HBRUSH  dot_brush = CreateSolidBrush(badge_dot_color);
-            HPEN    dot_pen   = CreatePen(PS_SOLID, 1, badge_dot_color);
-            HGDIOBJ old_brush = SelectObject(mem_dc, dot_brush);
-            HGDIOBJ old_pen   = SelectObject(mem_dc, dot_pen);
-            Ellipse(mem_dc, start_x, center_y - badge_dot_size_px / 2, start_x + badge_dot_size_px,
-                    center_y + badge_dot_size_px / 2);
-            SelectObject(mem_dc, old_brush);
-            SelectObject(mem_dc, old_pen);
-            DeleteObject(dot_brush);
-            DeleteObject(dot_pen);
+    // Soft shadow + crisp white label, aligned after the dot.
+    const int text_x  = start_x + badge_dot_size_px + badge_dot_gap_px;
+    RECT      text_rc = {text_x, 0, w, h};
 
-            // Soft shadow + crisp white label, aligned after the dot.
-            const int text_x  = start_x + badge_dot_size_px + badge_dot_gap_px;
-            RECT      text_rc = {text_x, 0, w, h};
+    OffsetRect(&text_rc, 0, 1);
+    SetTextColor(memory_dc.get(), badge_text_shadow);
+    DrawTextW(memory_dc.get(), badge_text, -1, &text_rc,
+              DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-            OffsetRect(&text_rc, 0, 1);
-            SetTextColor(mem_dc, badge_text_shadow);
-            DrawTextW(mem_dc, badge_text, -1, &text_rc,
-                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    OffsetRect(&text_rc, 0, -1);
+    SetTextColor(memory_dc.get(), badge_text_color);
+    DrawTextW(memory_dc.get(), badge_text, -1, &text_rc,
+              DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-            OffsetRect(&text_rc, 0, -1);
-            SetTextColor(mem_dc, badge_text_color);
-            DrawTextW(mem_dc, badge_text, -1, &text_rc,
-                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    BitBlt(paint_dc.get(), 0, 0, w, h, memory_dc.get(), 0, 0, SRCCOPY);
+}
 
-            SelectObject(mem_dc, old_font);
-            DeleteObject(font);
-
-            BitBlt(hdc, 0, 0, w, h, mem_dc, 0, 0, SRCCOPY);
-
-            SelectObject(mem_dc, old_bmp);
-            DeleteObject(bmp);
-            DeleteDC(mem_dc);
-            EndPaint(hwnd, &ps);
+LRESULT CALLBACK badge_procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    switch (message) {
+        case WM_PAINT:
+            paint_badge(window);
             return 0;
-        }
         case WM_ERASEBKGND:
             return 1;
         case WM_CLOSE:
@@ -111,73 +118,56 @@ LRESULT CALLBACK status_badge_overlay::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, 
         default:
             break;
     }
-    return DefWindowProcW(hwnd, msg, wp, lp);
+    return DefWindowProcW(window, message, wparam, lparam);
 }
 
-status_badge_overlay::status_badge_overlay() = default;
-
-status_badge_overlay::~status_badge_overlay() {
-    destroy_badge();
-}
-
-bool status_badge_overlay::ensure_class_registered() noexcept {
-    if (class_registered_) {
-        return true;
-    }
+bool register_badge_class() noexcept {
     WNDCLASSEXW wc{};
     wc.cbSize        = sizeof(wc);
-    wc.lpfnWndProc   = &status_badge_overlay::wnd_proc;
+    wc.lpfnWndProc   = &badge_procedure;
     wc.hInstance     = GetModuleHandleW(nullptr);
     wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hbrBackground = nullptr;
-    wc.lpszClassName = class_name_;
-
-    const ATOM atom = RegisterClassExW(&wc);
-    if (atom == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        return false;
-    }
-    class_registered_ = true;
-    return true;
+    wc.lpszClassName = class_name;
+    return register_window_class(wc).has_value();
 }
 
+} // namespace
+
 void status_badge_overlay::position_at_top_center() noexcept {
-    if (overlay_ == nullptr) {
+    if (!window_) {
         return;
     }
     // Top-center of the primary monitor: the familiar "you are being
     // recorded" slot used by Zoom / Teams / Meet.
     const int screen_w = GetSystemMetrics(SM_CXSCREEN);
-    const int x        = (screen_w - width_px_) / 2;
-    const int y        = margin_px_;
-    SetWindowPos(overlay_, HWND_TOPMOST, x, y, width_px_, height_px_,
+    const int x        = (screen_w - width_px) / 2;
+    SetWindowPos(window_.get(), HWND_TOPMOST, x, margin_px, width_px, height_px,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 bool status_badge_overlay::create_badge() noexcept {
-    if (!ensure_class_registered()) {
+    if (!register_badge_class()) {
         return false;
     }
-    overlay_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
-                                   | WS_EX_NOACTIVATE,
-                               class_name_, L"privacy_screen_status", WS_POPUP, 0, 0, width_px_,
-                               height_px_, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-    if (overlay_ == nullptr) {
+    window_.reset(CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW
+                                      | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+                                  class_name, L"privacy_screen_status", WS_POPUP, 0, 0, width_px,
+                                  height_px, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr));
+    if (!window_) {
         return false;
     }
 
     // Color-key the background and uniform-alpha everything else.
-    SetLayeredWindowAttributes(overlay_, badge_colorkey, badge_alpha, LWA_COLORKEY | LWA_ALPHA);
+    SetLayeredWindowAttributes(window_.get(), badge_colorkey, badge_alpha,
+                               LWA_COLORKEY | LWA_ALPHA);
 
     position_at_top_center();
-    ShowWindow(overlay_, SW_SHOWNOACTIVATE);
+    ShowWindow(window_.get(), SW_SHOWNOACTIVATE);
     return true;
 }
 
 void status_badge_overlay::destroy_badge() noexcept {
-    if (overlay_ != nullptr) {
-        DestroyWindow(overlay_);
-        overlay_ = nullptr;
-    }
+    window_.reset();
     shown_ = false;
 }
 
@@ -200,7 +190,7 @@ void status_badge_overlay::show(core::session_state s) noexcept {
         hide();
         return;
     }
-    if (shown_ && overlay_ != nullptr) {
+    if (shown_ && window_) {
         position_at_top_center();
         return;
     }

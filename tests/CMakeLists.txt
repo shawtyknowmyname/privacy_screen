@@ -9,6 +9,7 @@ add_executable(privacy_screen_tests
     platform/diagnostics/crash_dump_test.cpp
     platform/display/dwm_process_test.cpp
     platform/display/overlay_blackout_controller_test.cpp
+    platform/indicator/status_badge_overlay_test.cpp
     platform/logging/file_log_sink_test.cpp
     platform/remote/composite_detector_test.cpp
     platform/remote/anydesk_class_match_test.cpp

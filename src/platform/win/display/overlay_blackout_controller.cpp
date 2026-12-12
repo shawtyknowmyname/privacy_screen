@@ -3,6 +3,7 @@
 
 #include "platform/win/display/overlay_blackout_controller.hpp"
 
+#include "platform/win/common/window_class.hpp"
 #include "platform/win/display/dwm_process.hpp"
 
 namespace privacy_screen::win::display {
@@ -16,16 +17,16 @@ constexpr DWORD k_wda_exclude_from_capture = 0x00000011;
 constexpr DWORD k_wda_exclude_from_capture = WDA_EXCLUDEFROMCAPTURE;
 #endif
 
-} // namespace
+constexpr wchar_t class_name[] = L"privacy_screen_blackout_overlay";
 
-LRESULT CALLBACK overlay_blackout_controller::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    switch (msg) {
+LRESULT CALLBACK overlay_procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    switch (message) {
         case WM_ERASEBKGND: {
             // Solid black so there is no flash during resize.
             RECT rc{};
-            GetClientRect(hwnd, &rc);
+            GetClientRect(window, &rc);
             const HBRUSH brush = reinterpret_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-            FillRect(reinterpret_cast<HDC>(wp), &rc, brush);
+            FillRect(reinterpret_cast<HDC>(wparam), &rc, brush);
             return 1;
         }
         case WM_CLOSE:
@@ -34,37 +35,21 @@ LRESULT CALLBACK overlay_blackout_controller::wnd_proc(HWND hwnd, UINT msg, WPAR
         default:
             break;
     }
-    return DefWindowProcW(hwnd, msg, wp, lp);
+    return DefWindowProcW(window, message, wparam, lparam);
 }
 
-overlay_blackout_controller::overlay_blackout_controller() = default;
-
-overlay_blackout_controller::~overlay_blackout_controller() {
-    destroy_overlay();
-}
-
-bool overlay_blackout_controller::ensure_class_registered() noexcept {
-    if (class_registered_) {
-        return true;
-    }
+bool register_overlay_class() noexcept {
     WNDCLASSEXW wc{};
     wc.cbSize        = sizeof(wc);
-    wc.style         = 0;
-    wc.lpfnWndProc   = &overlay_blackout_controller::wnd_proc;
+    wc.lpfnWndProc   = &overlay_procedure;
     wc.hInstance     = GetModuleHandleW(nullptr);
     wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = reinterpret_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    wc.lpszClassName = class_name_;
-
-    const ATOM atom = RegisterClassExW(&wc);
-    if (atom == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        return false;
-    }
-    class_registered_ = true;
-    return true;
+    wc.lpszClassName = class_name;
+    return register_window_class(wc).has_value();
 }
 
-RECT overlay_blackout_controller::virtual_screen_bounds() noexcept {
+RECT virtual_screen_bounds() noexcept {
     RECT r{};
     r.left   = GetSystemMetrics(SM_XVIRTUALSCREEN);
     r.top    = GetSystemMetrics(SM_YVIRTUALSCREEN);
@@ -73,63 +58,61 @@ RECT overlay_blackout_controller::virtual_screen_bounds() noexcept {
     return r;
 }
 
+} // namespace
+
 void overlay_blackout_controller::apply_bounds() noexcept {
-    if (overlay_ == nullptr) {
+    if (!overlay_) {
         return;
     }
     const RECT bounds = virtual_screen_bounds();
-    SetWindowPos(overlay_, HWND_TOPMOST, bounds.left, bounds.top, bounds.right - bounds.left,
+    SetWindowPos(overlay_.get(), HWND_TOPMOST, bounds.left, bounds.top, bounds.right - bounds.left,
                  bounds.bottom - bounds.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
 void overlay_blackout_controller::apply_window_flags() noexcept {
-    if (overlay_ == nullptr) {
+    if (!overlay_) {
         return;
     }
     // Re-apply: system events like display changes can clobber the styles.
-    LONG_PTR ex = GetWindowLongPtrW(overlay_, GWL_EXSTYLE);
+    LONG_PTR ex = GetWindowLongPtrW(overlay_.get(), GWL_EXSTYLE);
     ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
-    SetWindowLongPtrW(overlay_, GWL_EXSTYLE, ex);
+    SetWindowLongPtrW(overlay_.get(), GWL_EXSTYLE, ex);
 
     // WS_EX_LAYERED windows with unset layered attributes are undefined.
-    SetLayeredWindowAttributes(overlay_, 0, 255, LWA_ALPHA);
+    SetLayeredWindowAttributes(overlay_.get(), 0, 255, LWA_ALPHA);
 
-    SetWindowDisplayAffinity(overlay_, k_wda_exclude_from_capture);
+    SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture);
 }
 
 bool overlay_blackout_controller::create_overlay() noexcept {
-    if (!ensure_class_registered()) {
+    if (!register_overlay_class()) {
         return false;
     }
     const RECT bounds = virtual_screen_bounds();
 
-    overlay_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
-                                   | WS_EX_NOACTIVATE,
-                               class_name_, L"privacy_screen_blackout", WS_POPUP, bounds.left,
-                               bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
-                               nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-
-    if (overlay_ == nullptr) {
+    overlay_.reset(CreateWindowExW(
+        WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+        class_name, L"privacy_screen_blackout", WS_POPUP, bounds.left, bounds.top,
+        bounds.right - bounds.left, bounds.bottom - bounds.top, nullptr, nullptr,
+        GetModuleHandleW(nullptr), nullptr));
+    if (!overlay_) {
         return false;
     }
 
     apply_window_flags();
-    ShowWindow(overlay_, SW_SHOWNOACTIVATE);
+    ShowWindow(overlay_.get(), SW_SHOWNOACTIVATE);
     last_dwm_pid_ = current_session_dwm_pid();
     return true;
 }
 
 void overlay_blackout_controller::destroy_overlay() noexcept {
-    if (overlay_ != nullptr) {
-        DestroyWindow(overlay_);
-        overlay_ = nullptr;
-    }
+    overlay_.reset();
     last_dwm_pid_ = 0;
 }
 
 bool overlay_blackout_controller::blank_local() noexcept {
     blank_requested_ = true;
-    if (overlay_ != nullptr) {
+    if (overlay_) {
         refresh();
         return true;
     }
@@ -143,14 +126,14 @@ bool overlay_blackout_controller::restore_local() noexcept {
 }
 
 bool overlay_blackout_controller::is_blanked() const noexcept {
-    return overlay_ != nullptr;
+    return static_cast<bool>(overlay_);
 }
 
 void overlay_blackout_controller::refresh() noexcept {
     if (!blank_requested_) {
         return;
     }
-    if (overlay_ == nullptr) {
+    if (!overlay_) {
         // Creation fails while the process is out of USER objects; retrying
         // here blanks the display as soon as they are released instead of
         // leaving it visible until the user toggles privacy mode again.
@@ -172,8 +155,8 @@ void overlay_blackout_controller::refresh() noexcept {
         // has no effect; clear and re-set to actually arm it.
         const DWORD pid_now = current_session_dwm_pid();
         if (last_dwm_pid_ != 0 && pid_now != 0 && pid_now != last_dwm_pid_) {
-            SetWindowDisplayAffinity(overlay_, 0);
-            SetWindowDisplayAffinity(overlay_, k_wda_exclude_from_capture);
+            SetWindowDisplayAffinity(overlay_.get(), 0);
+            SetWindowDisplayAffinity(overlay_.get(), k_wda_exclude_from_capture);
         }
         if (pid_now != 0) {
             last_dwm_pid_ = pid_now;

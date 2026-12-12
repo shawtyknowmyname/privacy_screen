@@ -7,6 +7,8 @@
 
 #include <windows.h>
 
+#include <wil/resource.h>
+
 #include <chrono>
 
 namespace privacy_screen::win::display {
@@ -31,8 +33,8 @@ namespace privacy_screen::win::display {
 /// reports whether the window exists, not whether blanking was requested.
 class overlay_blackout_controller final : public core::ports::screen_controller {
 public:
-    overlay_blackout_controller();
-    ~overlay_blackout_controller() override;
+    overlay_blackout_controller()           = default;
+    ~overlay_blackout_controller() override = default;
 
     overlay_blackout_controller(const overlay_blackout_controller&)            = delete;
     overlay_blackout_controller(overlay_blackout_controller&&)                 = delete;
@@ -48,25 +50,17 @@ public:
     void refresh() noexcept;
 
 private:
-    static constexpr wchar_t class_name_[] = L"privacy_screen_blackout_overlay";
-
-    bool ensure_class_registered() noexcept;
     bool create_overlay() noexcept;
     void destroy_overlay() noexcept;
     void apply_window_flags() noexcept;
     void apply_bounds() noexcept;
 
-    static RECT virtual_screen_bounds() noexcept;
-
-    static LRESULT CALLBACK wnd_proc(HWND, UINT, WPARAM, LPARAM);
-
     using clock = std::chrono::steady_clock;
 
-    HWND              overlay_      = nullptr;
+    wil::unique_hwnd  overlay_;
     DWORD             last_dwm_pid_ = 0;
     clock::time_point last_dwm_pid_probe_{};
-    bool              blank_requested_  = false;
-    bool              class_registered_ = false;
+    bool              blank_requested_ = false;
 };
 
 } // namespace privacy_screen::win::display
