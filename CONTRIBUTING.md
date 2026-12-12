@@ -16,11 +16,17 @@ The `debug` presets work the same way. Dependencies (WIL, GoogleTest) come from 
 
 ## Layout
 
-Dependencies point one way only: `app` uses `platform` and `infra`, which use `core`.
+Dependencies point one way only: `app` uses `platform`, which uses `core`.
 
-- `src/core/` is the domain: session state machine, policy, events, logging interface. It must not include `<windows.h>` or any other Windows header, so every part of it can be tested without a desktop session.
-- `src/platform/win/` and `src/infra/` adapt Win32 to the interfaces the core and the app need: overlay, tray, hotkey, detectors, registry, file log, crash dumps.
-- `src/app/` is the entry point and the composition root, the only place that wires concrete classes together.
+- `src/core/` holds the logic that does not depend on Windows, so every part of it can be tested without a desktop session.
+  - `domain/`: plain value types such as the session state, settings and detection state.
+  - `ports/`: the interfaces the core drives, such as the screen controller, detector, tray and settings store.
+  - `session/`, `policy/`, `events/`: the state machine and the rules that move it.
+  - `logging/`: the logging interface.
+- `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, tray, hotkey, detectors, registry, file log, crash dumps.
+- `src/app/` is the entry point and the composition root, the only place that wires concrete classes together. Resources such as the icon belong here and are passed down.
+
+The `layering` test checks the includes: `core` may include only `core/` headers and the standard library, and `platform` may not include `app/` headers.
 
 ## Code style
 

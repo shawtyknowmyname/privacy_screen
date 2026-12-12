@@ -10,10 +10,11 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. State machine, event bus, policy, orchestrator. Unit-tested against fakes.
-- **`platform/win/`** - all WinAPI behind interfaces. Subfolders: `display/`, `remote/`, `hotkey/`, `tray/`, `notifier/`, `indicator/`, `settings/`, `startup/`.
-- **`infra/`** - registry-backed config store. Platform-agnostic surface.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine, event bus, policy, orchestrator. Unit-tested against fakes.
+- **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `remote/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator, hosts the Win32 message pump and the UIAccess bootstrap.
+
+Dependencies point from `app` to `platform` to `core`, never back. The `layering` test fails when an include crosses that line.
 
 ## Display stack
 
@@ -97,7 +98,7 @@ Ownership tracking:
 
 ## Config
 
-`registry_config_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and is fallible - `update()` returns `bool`, and the composition root surfaces a save failure as a toast.
+`registry_settings_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and is fallible - `update()` returns `bool`, and the composition root surfaces a save failure as a toast.
 
 Enum values are read with a range check against the maximum enumerator so a malformed `regedit` write cannot land settings in an unknown branch. `REG_MULTI_SZ` is used for the process watchlist.
 
