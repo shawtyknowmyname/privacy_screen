@@ -17,7 +17,7 @@
 #include "platform/win/notifier/tray_notifier.hpp"
 #include "platform/win/settings/registry_settings_store.hpp"
 #include "platform/win/settings/settings_dialog.hpp"
-#include "platform/win/startup/autostart.hpp"
+#include "platform/win/startup/logon_task_autostart.hpp"
 #include "platform/win/system/system_probe_impl.hpp"
 #include "platform/win/tray/tray_ui_impl.hpp"
 
@@ -69,6 +69,7 @@ private:
     void toggle_auto_detect() noexcept;
     void toggle_status_badge() noexcept;
     void toggle_start_with_windows() noexcept;
+    void record_start_with_windows(bool enabled) noexcept;
     void open_settings() noexcept;
     void show_about() const noexcept;
 
@@ -82,6 +83,7 @@ private:
     win::background_worker& worker_;
 
     win::settings::registry_settings_store settings_store_;
+    win::startup::logon_task_autostart     autostart_;
 
     win::display::backlight                     backlight_;
     win::display::overlay_blackout_controller   overlay_;
@@ -99,7 +101,8 @@ private:
 
     clock::time_point next_tray_attempt_{};
     clock::time_point next_hotkey_attempt_{};
-    bool              booted_ = false;
+    bool              autostart_change_pending_ = false;
+    bool              booted_                   = false;
 };
 
 } // namespace privacy_screen::app

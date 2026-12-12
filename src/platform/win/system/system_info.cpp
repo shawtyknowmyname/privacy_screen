@@ -6,6 +6,9 @@
 #include <windows.h>
 
 #include <wil/resource.h>
+#include <wil/win32_helpers.h>
+
+#include <new>
 
 namespace privacy_screen::win::system {
 
@@ -53,6 +56,18 @@ std::uint32_t current_session_id() noexcept {
         return 0;
     }
     return session;
+}
+
+std::wstring executable_path() noexcept {
+    wil::unique_cotaskmem_string path;
+    if (FAILED(wil::GetModuleFileNameW(nullptr, path))) {
+        return {};
+    }
+    try {
+        return path.get();
+    } catch (const std::bad_alloc&) {
+        return {};
+    }
 }
 
 } // namespace privacy_screen::win::system

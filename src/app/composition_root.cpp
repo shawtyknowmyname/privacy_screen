@@ -8,11 +8,14 @@
 #include "core/logging/log.hpp"
 #include "platform/win/common/hresult.hpp"
 #include "platform/win/display/wmi_backlight.hpp"
+#include "platform/win/startup/task_scheduler.hpp"
+#include "platform/win/system/system_info.hpp"
 #include "product_info.h"
 
 #include <chrono>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -42,6 +45,8 @@ composition_root::composition_root(HWND owner, HICON app_icon, win::background_w
     : owner_(owner),
       app_icon_(app_icon),
       worker_(worker),
+      autostart_(worker, std::make_unique<win::startup::task_scheduler>(),
+                 win::system::executable_path()),
       backlight_(worker, std::make_unique<win::display::wmi_backlight>()),
       screen_(&backlight_, &overlay_),
       tray_(owner, app_icon),
@@ -58,11 +63,14 @@ void composition_root::bootstrap() {
     // Queued first, so it runs before privacy mode can dim the backlight again.
     backlight_.recover_from_unclean_exit();
 
-    auto initial = privacy_.current_settings();
     // The scheduled task decides whether the app starts with Windows; the registry holds a copy
-    // that a failed save can leave stale.
-    initial.startup.start_with_windows = win::startup::autostart::is_enabled();
-    privacy_.update_settings(initial, clock::now());
+    // that a failed save can leave stale. Migrating first lets the answer count the moved task.
+    autostart_.migrate_legacy_task();
+    (void)autostart_.query([this](std::optional<bool> enabled) noexcept {
+        if (booted_ && enabled) {
+            record_start_with_windows(*enabled);
+        }
+    });
 
     // A failure only delays the icon, which matters when the app starts at sign-in before the
     // taskbar is up.
@@ -228,19 +236,40 @@ void composition_root::toggle_status_badge() noexcept {
 }
 
 void composition_root::toggle_start_with_windows() noexcept {
-    const bool enable = !win::startup::autostart::is_enabled();
-    if (!win::startup::autostart::set_enabled(enable)) {
-        core::logging::warning("Start with Windows could not be {}",
-                               enable ? "enabled" : "disabled");
+    // A second click before the task has changed would act on the state it is leaving.
+    if (autostart_change_pending_) {
+        return;
+    }
+    const bool enable = !privacy_.current_settings().startup.start_with_windows;
+    const bool queued =
+        autostart_.set_enabled(enable, [this](std::optional<bool> enabled) noexcept {
+            autostart_change_pending_ = false;
+            if (!booted_) {
+                return;
+            }
+            if (!enabled) {
+                notify(notice::start_with_windows_failed);
+                return;
+            }
+            record_start_with_windows(*enabled);
+            notify(*enabled ? notice::start_with_windows_on : notice::start_with_windows_off);
+        });
+    if (!queued) {
         notify(notice::start_with_windows_failed);
         return;
     }
-    auto settings                       = privacy_.current_settings();
-    settings.startup.start_with_windows = enable;
-    // The scheduled task already changed, and the next start reads it rather than the registry,
-    // so a failed save is not worth a notification.
+    autostart_change_pending_ = true;
+}
+
+void composition_root::record_start_with_windows(bool enabled) noexcept {
+    auto settings = privacy_.current_settings();
+    if (settings.startup.start_with_windows == enabled) {
+        return;
+    }
+    settings.startup.start_with_windows = enabled;
+    // The next start asks the scheduled task rather than the registry, so a failed save is not
+    // worth a notification.
     (void)apply_settings(settings);
-    notify(enable ? notice::start_with_windows_on : notice::start_with_windows_off);
 }
 
 void composition_root::open_settings() noexcept {

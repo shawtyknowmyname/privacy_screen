@@ -18,6 +18,8 @@ add_executable(privacy_screen_tests
     platform/indicator/status_badge_overlay_test.cpp
     platform/logging/file_log_sink_test.cpp
     platform/settings/registry_settings_store_test.cpp
+    platform/startup/logon_task_autostart_test.cpp
+    platform/startup/task_scheduler_test.cpp
     platform/system/os_events_test.cpp
     platform/system/system_probe_impl_test.cpp
 )

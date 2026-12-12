@@ -32,7 +32,8 @@ add_library(privacy_screen_platform STATIC
     platform/win/settings/registry_helpers.cpp
     platform/win/settings/registry_settings_store.cpp
     platform/win/settings/settings_dialog.cpp
-    platform/win/startup/autostart.cpp
+    platform/win/startup/logon_task_autostart.cpp
+    platform/win/startup/task_scheduler.cpp
     platform/win/system/os_events.cpp
     platform/win/system/session_processes.cpp
     platform/win/system/system_info.cpp
