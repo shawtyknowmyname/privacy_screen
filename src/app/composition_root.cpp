@@ -213,7 +213,7 @@ void composition_root::on_taskbar_created() noexcept {
     tray_.on_taskbar_created();
 }
 
-void composition_root::shutdown() noexcept {
+void composition_root::on_shutdown() noexcept {
     if (!booted_) {
         return;
     }

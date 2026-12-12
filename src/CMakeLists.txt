@@ -58,6 +58,7 @@ target_link_libraries(privacy_screen_platform
 add_executable(privacy_screen WIN32
     app/main.cpp
     app/composition_root.cpp
+    app/host_window.cpp
     app/uiaccess_bootstrap.cpp
     app/resource.rc
 )

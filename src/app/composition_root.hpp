@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "app/host_window.hpp"
 #include "core/events/event_bus.hpp"
 #include "core/session/blackout_session.hpp"
 #include "platform/win/display/brightness_controller.hpp"
@@ -28,34 +29,29 @@
 
 namespace privacy_screen::app {
 
-/// Owns every concrete collaborator, wires them into `blackout_session` and routes Win32 messages
-/// to the subsystem that handles them.
-class composition_root {
+/// Owns every concrete collaborator, wires them into `blackout_session` and routes the host
+/// window's messages to the subsystem that handles them.
+class composition_root final : public host_window::handler {
 public:
-    /// `app_icon` is a shared icon (from `LoadIcon`) shown by the tray and the settings dialog.
+    /// `owner` is the host window. `app_icon` is a shared icon (from `LoadIcon`) shown by the tray
+    /// and the settings dialog.
     composition_root(HWND owner, HICON app_icon);
 
-    composition_root(const composition_root&)            = delete;
-    composition_root(composition_root&&)                 = delete;
-    composition_root& operator=(const composition_root&) = delete;
-    composition_root& operator=(composition_root&&)      = delete;
-    ~composition_root()                                  = default;
-
-    /// Adds the tray icon and registers the toggle hotkey. Call once the owner window's procedure
-    /// is in place. Returns false if the tray icon could not be added.
+    /// Adds the tray icon and registers the toggle hotkey. Call once the host window passes its
+    /// messages here. Returns false if the tray icon could not be added.
     bool bootstrap();
 
-    void on_tick() noexcept;
-    void on_hotkey(std::uint16_t id) noexcept;
-    void on_tray_message(LPARAM event) noexcept;
-    bool on_menu_command(UINT command_id) noexcept;
+    void on_tick() noexcept override;
+    void on_hotkey(std::uint16_t id) noexcept override;
+    void on_tray_message(LPARAM event) noexcept override;
+    bool on_menu_command(UINT command_id) noexcept override;
 
     /// Re-adds the tray icon after an Explorer `TaskbarCreated` broadcast.
-    void on_taskbar_created() noexcept;
+    void on_taskbar_created() noexcept override;
 
     /// Restores the display, unregisters the hotkey and removes the tray icon. Safe to call more
     /// than once.
-    void shutdown() noexcept;
+    void on_shutdown() noexcept override;
 
 private:
     /// Turns privacy mode off if the policy raised it and, after the switch, no longer owns it.
