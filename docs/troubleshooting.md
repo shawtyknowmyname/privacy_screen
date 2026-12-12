@@ -46,12 +46,12 @@ Diagnostics:
 
 AnyDesk, RustDesk and TeamViewer can be installed as a Windows service. The dedicated detectors are calibrated for user-mode installs; service-mode may misfire on the Accept prompt or miss the active session. Workarounds:
 
-- Switch Mode to **Manual** and use the hotkey.
+- Untick **Auto-detect remote sessions** in the tray menu and use the hotkey.
 - Reinstall the tool as a user-mode app on the host if that fits the workflow.
 
 ### Outgoing sessions from the host
 
-If someone on the host side launches a supported remote tool and connects out to a third party, the detectors may still raise the overlay on the host. Switch Mode to **Manual** or dismiss with the hotkey.
+If someone on the host side launches a supported remote tool and connects out to a third party, the detectors may still raise the overlay on the host. Untick **Auto-detect remote sessions** in the tray menu or dismiss with the hotkey.
 
 ## I want a remote-access tool added to detection
 
@@ -59,7 +59,7 @@ Two paths:
 
 ### 1. Quick path - add the exe name to the watchlist
 
-Open **Settings** from the tray menu on the host, add the exe basename (for example `yourtool.exe`) to **Remote-tool process watchlist**, click **Add**, click **OK**. The watchlist matches case-insensitively and reports a match as soon as the exe is seen running in the host's Windows session.
+Open **Settings** from the tray menu on the host, type the exe name (for example `yourtool.exe`) under **Also count these programs as remote sessions**, click **Add**, click **OK**. A name without `.exe`, in quotes or with its folder is reduced to the exe name. The list matches case-insensitively and reports a match as soon as the exe is seen running in the host's Windows session. It is used only while privacy mode turns on automatically.
 
 Caveat: matches **any** running copy, so a tool that stays alive in the background all the time will keep the overlay up. Prefer this path for tools whose exe is session-scoped (lives only during an active session).
 
@@ -76,7 +76,7 @@ Caused by an Explorer restart or a crashed Explorer re-launch. The app listens f
 
 ## Settings don't persist
 
-The tray fires a toast - "Settings applied in memory, but could not be saved to the registry." - when the store write failed. Causes:
+A "Setting not saved" or "Settings not saved" notification appears when the registry write failed. Causes:
 
 - GPO locked `HKCU\Software\privacy_screen` (unusual for HKCU, but possible on managed devices).
 - AV / anti-ransomware blocked the write.
@@ -84,13 +84,17 @@ The tray fires a toast - "Settings applied in memory, but could not be saved to 
 
 Fix the underlying write failure. Changes made in Settings still apply for the current session.
 
-## Autostart launches a stale path
+## Start with Windows is off after moving the exe
 
-Caused by moving or renaming the exe after enabling **Start with Windows**. The scheduled task keeps the old path, and the tray menu still shows the option as checked because it only checks that the task exists. Toggle it off and back on to re-register the task with the current path.
+**Start with Windows** reads as on only when the scheduled task starts the exe that is running. After the exe is moved or renamed, the option shows off and the task still starts the old path. Turn it on from the copy you want to keep, and the task starts that one.
 
-## Settings dialog is clipped at 150% + DPI
+## Start with Windows does not change
 
-Known 1.0.x limitation. The dialog uses fixed pixel sizes and does not scale with Per-Monitor-V2 DPI. OK/Cancel buttons may partially clip on high-DPI primary displays; functionality is unaffected. Will be fixed in 1.1.
+A "Start with Windows not changed" notification means Task Scheduler refused the change. The log has a `Start with Windows could not be turned on` or `turned off` line with the error code. The Task Scheduler service has to be running, and a policy on managed devices can forbid creating tasks.
+
+## The laptop screen stayed dark after the app crashed
+
+With privacy mode on, the app turns the laptop backlight down to zero. If the app crashes or is ended from Task Manager, it cannot turn it back up. Start the app again: it restores the level recorded before dimming, unless the backlight has been turned up since. The brightness keys or **Settings → System → Display** work too.
 
 ## Everything is black and nothing is listening to my input
 

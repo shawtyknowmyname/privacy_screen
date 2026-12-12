@@ -42,7 +42,7 @@ A camera pointed at the host's monitor sees nothing while the overlay is up (the
 
 Via [`SECURITY.md`](../SECURITY.md):
 
-- Bypass of the panic path (`privacy_mode_controller::panic()`) that restores the display on shutdown.
+- Bypass of the shutdown path (`privacy_mode_controller::stop()`) that restores the display when the app exits or the session ends.
 - The overlay or status indicator appearing in a `WDA_EXCLUDEFROMCAPTURE`-aware capture path it is supposed to hide from.
 - Elevation of privilege via the UIAccess bootstrap (Winlogon token borrow).
 
@@ -68,15 +68,15 @@ If the host user raised the blackout by hotkey or tray menu, policy will never a
 
 ### No hot-reload of registry settings
 
-The tray menu is the supported runtime path. Editing `HKCU\Software\privacy_screen` through `regedit` while `privacy_screen.exe` is running does not take effect until the next launch.
+The tray menu and the Settings dialog are the supported runtime paths. Editing `HKCU\Software\privacy_screen` through `regedit` while `privacy_screen.exe` is running does not take effect until the next launch.
 
-### Panic path is single-point-of-failure on the main thread
+### The shutdown path runs on the main thread
 
-`privacy_mode_controller::panic()` restores the overlay and brightness synchronously on the main thread; it is called from `composition_root::on_shutdown()` when the app exits and when Windows ends the session. If the main message pump deadlocks, `panic()` cannot run; the host user has to kill the process via Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is killed.
+`privacy_mode_controller::stop()` removes the overlay on the main thread and hands the backlight restore to the background worker; `composition_root::on_shutdown()` calls it when the app exits and when Windows ends the session, then waits up to 2 seconds for the worker. If the main message pump deadlocks, `stop()` cannot run; the host user has to end the process in Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is ended. A backlight left at zero that way comes back at the next start of the app, which finds the level recorded before dimming.
 
 ### Save failures are reported but not retried
 
-If `HKCU\Software\privacy_screen` is read-only (GPO, AV, filesystem issue), toggling a setting in the tray fires a toast - "Settings applied in memory, but could not be saved to the registry." - and the in-memory state still applies for the current session. There is no automatic retry and no on-disk fallback.
+If `HKCU\Software\privacy_screen` is read-only (GPO, AV, filesystem issue), a change from the tray menu or the Settings dialog shows a "Setting not saved" or "Settings not saved" notification, and the change still applies for the current session. There is no automatic retry and no on-disk fallback.
 
 ### UIAccess bootstrap is an AV heuristic trip
 

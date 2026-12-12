@@ -6,11 +6,11 @@ The tool runs on the **host** machine (the one being operated remotely). All of 
 
 ## Runtime binary
 
-`privacy_screen.exe` - single primary process on the host. Tray UI, hotkey, state machine, detection, overlay, brightness controller, notifier, status indicator. No watchdog, no CLI, no IPC.
+`privacy_screen.exe` - single primary process on the host. Tray UI, hotkey, state machine, detection, overlay, backlight, notifier, status indicator, settings dialog, autostart. No watchdog, no CLI, no IPC.
 
 ## Module boundaries
 
-- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), the rules that find a remote session (`detection/`), the controller that runs them against the ports (`control/`), and every text the user reads (`presentation/`). Unit-tested against fakes.
+- **`core/`** - pure C++23, no WinAPI. Domain types (`domain/`), the interfaces it drives (`ports/`), state machine and policy (`session/`, `policy/`), the rules that find a remote session (`detection/`), the controller that runs them against the ports (`control/`), the settings and the rules for editing them (`settings/`), and the texts of the tray, the notifications and the badge (`presentation/`). Unit-tested against fakes.
 - **`platform/win/`** - all WinAPI, implementing the ports. Subfolders: `common/`, `diagnostics/`, `display/`, `hotkey/`, `indicator/`, `logging/`, `notifier/`, `settings/`, `startup/`, `system/`, `tray/`.
 - **`app/`** - composition root wires every concrete collaborator; `host_window` receives the app's window messages; `main` runs the startup steps, the UIAccess bootstrap and the message loop.
 
@@ -18,7 +18,7 @@ Dependencies point from `app` to `platform` to `core`, never back. The `layering
 
 ## Host window
 
-`app::host_window` is a hidden top-level window that owns the 100 ms tick timer and passes every message the app reacts to (tick, hotkey, tray, shell, session, power, display) to the composition root through the `host_window::handler` interface. It is not a message-only window because those never receive broadcasts such as `TaskbarCreated`, `WM_ENDSESSION` or `WM_DISPLAYCHANGE`. `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
+`app::host_window` is a hidden top-level window that owns the 100 ms tick timer and passes every message the app reacts to (tick, hotkey, tray, shell, session, power, display, background worker results) to the composition root through the `host_window::handler` interface. It is not a message-only window because those never receive broadcasts such as `TaskbarCreated`, `WM_ENDSESSION` or `WM_DISPLAYCHANGE`. `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
 
 It derives from `win::message_window`, which stores the object in `GWLP_USERDATA`, routes messages to a virtual `handle_message` and owns the `HWND` through `wil::unique_hwnd`.
 
@@ -58,8 +58,14 @@ On `session_ending` the composition root runs its shutdown path before the messa
 `screen_controller::reconcile` takes a target (covered, dimmed) and reports what is in place (covered, excluded from capture). The controller calls it on every tick, so a failed overlay creation is retried and whatever Windows resets is applied again. Three collaborators sit behind it:
 
 - **`overlay_blackout_controller`** - the main mechanism. A `WS_POPUP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE` window spanning the entire virtual screen, filled with `BLACK_BRUSH`, flagged `WDA_EXCLUDEFROMCAPTURE`. Click-through: mouse and keyboard pass straight through to whatever is underneath.
-- **`brightness_controller`** - optional. Uses WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`) to drop the backlight to zero on laptops with a Windows-controlled integrated panel. No-op on desktops and external monitors.
-- **`composite_blackout_controller`** - dims brightness first, raises the overlay second; reversed on restore. It sets the backlight only when the target changes, since every WMI call is a COM round trip.
+- **`backlight`** - optional. Drops the backlight to zero on laptops with a Windows-controlled integrated panel and restores the level it found. `wmi_backlight` does the work through WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`), connecting anew on every call so a panel that comes and goes with a dock or a closed lid is seen as it is. The calls run on the background worker, since a slow display driver would otherwise hold up the tray, the hotkey and the overlay. No-op on desktops and external monitors.
+- **`composite_blackout_controller`** - dims the backlight first, raises the overlay second; reversed on restore. It asks for a backlight change only when the target changes.
+
+### Backlight recovery
+
+A process that crashes or is ended from Task Manager cannot restore the backlight. So before dimming, `backlight` records the level to restore as `BacklightLevel` under `HKCU\Software\privacy_screen\Recovery`, and removes the value once the level is back. The first thing a start does is look for that value: if it is there and the backlight is still at zero, the recorded level comes back. A level the user has changed since is left alone.
+
+Before sleep the app waits up to 1.5 seconds for the worker, so the machine does not suspend with the backlight still dimmed; on exit it waits up to 2 seconds. Either wait running out is logged.
 
 ### DWM restart handling
 
@@ -127,11 +133,11 @@ The rules are pure functions over the snapshot and are tested on snapshots built
                              | timer                   |
                              +-------------------------+
 
-                  A panic event drops the machine straight to `idle`
-                  from any state.
+                  A stop event, sent when the app exits, drops the
+                  machine straight to `idle` from any state.
 ```
 
-`arming` and `disarming` are short-lived transition states (default 300 ms each) so observers can show animations and the session can cancel an activation before `active` is reached.
+`arming` and `disarming` are short-lived transition states (300 ms each by default, set only in the registry) so the session can cancel an activation before `active` is reached.
 
 The local display is blanked exactly while the state is `active`. The machine only reports which timer to start; the display follows from the state.
 
@@ -154,21 +160,46 @@ Ownership tracking:
 - `we_activated_` - true while policy owns the current active state.
 - `saw_active_since_emit_` - distinguishes a completed auto session (ownership persists across a brief manual off/on) from an arming-cancel (user hit toggle inside the arming window; ownership releases immediately so a later unrelated manual activation is not torn down).
 
-## Config
+## Settings
 
-`registry_settings_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and is fallible - `update()` returns `bool`, and the composition root surfaces a save failure as a toast.
+`core::settings_service` owns the settings. It loads them once at startup through the `settings_store` port, and every change, from the tray menu or the settings dialog, goes through it: it applies the change at once, saves it and tells the user through a notification when the save failed. The change still applies for the rest of the run in that case.
+
+Start with Windows is not saved with the other settings. It mirrors the `autostart` port, which answers later, so the option reads as off until the answer arrives, and a second change is ignored while one is under way.
+
+`registry_settings_store` persists under `HKEY_CURRENT_USER\Software\privacy_screen`. The load path uses `RegOpenKeyExW` only, so first launch leaves zero registry footprint until the user saves a setting. The save path uses `RegCreateKeyExW` and reports a failure to the service.
 
 Enum values are read with a range check against the maximum enumerator so a malformed `regedit` write cannot land settings in an unknown branch. `REG_MULTI_SZ` is used for the process watchlist.
 
-Supported settings: mode, auto_detect (activate / deactivate delays + the watchlist), transitions (arming / disarming), indicator.enabled, startup.start_with_windows. Direct `regedit` edits take effect on next launch; there is no hot-reload.
+Supported settings: mode, auto_detect (activate / deactivate delays + the watchlist), transitions (arming / disarming, not in the dialog), indicator.enabled. Direct `regedit` edits take effect on next launch; there is no hot-reload.
+
+### Settings dialog
+
+The dialog is built from a `DIALOGEX` template in `platform/win/settings/settings_dialog.rc`, so its layout is in dialog units and Windows scales it to the DPI of the monitor it is on. It is modeless, and only one is open at a time: opening it again brings it to the front. The message loop passes messages through `IsDialogMessageW` first, which gives it Tab, the access keys, Enter and Esc. `WS_EX_TOOLWINDOW` keeps it off the taskbar and out of Alt+Tab.
+
+On OK the dialog hands the settings it opened with and the edited ones to the service, which applies only the fields that differ. A change made in the tray menu while the dialog was open therefore stays unless the user changed the same field in the dialog.
+
+What may go on the process watchlist is decided in `core/settings/watchlist`: an entry is trimmed, stripped of quotes and of a folder, and gets `.exe` if it does not end with it, because detection matches the file names of running executables. A name that cannot be a file name is refused, and a duplicate selects the entry already there. The dialog points out a refused name or an out-of-range delay with a balloon on the field. Balloons need Common Controls 6, which the app manifest asks for.
+
+## Autostart
+
+`logon_task_autostart` implements the `autostart` port with a scheduled task named "Privacy Screen", registered through the Task Scheduler API (`ITaskService`). The definition is passed as XML in memory, so no file that a non-elevated process could swap is involved in creating a task that runs with highest privileges. The task starts the exe at the user's sign-in, for that user only, with highest privileges, without battery conditions or a time limit and at normal priority.
+
+The app counts as starting with Windows only when the task starts the exe that is running. A copy moved elsewhere reads as off, and the task keeps starting the old path until the option is turned on from the new copy.
+
+Versions before 1.1.0 named the task `PrivacyScreen_Autostart`. At startup the app deletes such a task. Unless a "Privacy Screen" task exists already, it first registers one with this version's settings that starts the same program.
+
+Task Scheduler calls can take long, so they run on the background worker and the answer comes back on the main thread.
 
 ## Threads
 
 | Thread | Responsibility |
 |-|-|
-| Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, brightness, tray UI, system snapshot, config I/O |
+| Main | Message pump, state-machine tick (100 ms), event dispatch, overlay, tray UI, settings dialog, system snapshot, registry settings |
+| Background worker | Backlight and Task Scheduler calls, one at a time in the order they were posted |
 
-Requests from the hotkey and the tray are applied as soon as they arrive. Setting the brightness is a COM call that pumps messages, so a tick, a request or a panic can run while `privacy_mode_controller` is updating the display. A tick or a request then only updates the session and marks the update as stale, and the outer call goes round again until the display matches the session. A panic restores the display at once. The brightness call it interrupted can still finish afterwards, so after a nested call the screen controller treats the backlight as unknown and the next round sets it again.
+The worker lives in the COM multithreaded apartment, so a call on it pumps no messages. A job can hand back a completion: the worker posts a message to the host window, and the completion runs on the main thread when that message arrives. A job that is still running when the app exits and the wait runs out is left to end with the process, so a job owns what it touches.
+
+Requests from the hotkey and the tray are applied as soon as they arrive. A port can still wait on another process, as the tray does on Explorer, and Windows delivers sent messages such as `WM_POWERBROADCAST` meanwhile, so a tick, a request or a stop can run while `privacy_mode_controller` is updating the display. Such a nested call only updates the session and marks the update as stale, and the outer call goes round again until the display matches the session.
 
 ## Singleton
 

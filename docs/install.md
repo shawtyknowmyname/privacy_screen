@@ -33,9 +33,11 @@ A UAC prompt follows (the manifest requests `requireAdministrator` so the overla
 
 ### Autostart (optional)
 
-Right-click the tray icon, then **Start with Windows**.
+Right-click the tray icon, then **Start with Windows**, or tick it in **Settings**.
 
-That registers a Task Scheduler task, `PrivacyScreen_Autostart`, which runs the exe at logon for the current user with highest privileges. The task carries its own elevation, so Windows starts it without a UAC prompt.
+That registers a Task Scheduler task, `Privacy Screen`, which runs the exe at sign-in for the current user with highest privileges. The task carries its own elevation, so Windows starts it without a UAC prompt. It has no battery conditions and no time limit, so a laptop running on battery starts it and keeps it running.
+
+Versions before 1.1.0 named the task `PrivacyScreen_Autostart`. The first start of 1.1.0 renames it.
 
 ## Option 2: Build from source
 
@@ -89,7 +91,7 @@ Same as [First launch](#first-launch) above: copy the exe to its final location,
 
 ## Portable use
 
-The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `PrivacyScreen_Autostart` scheduled task (autostart). To move the install, copy the exe to the new location and toggle **Start with Windows** off and back on so the task points at the new path.
+The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `Privacy Screen` scheduled task (autostart). To move the install, copy the exe to the new location, start it from there and turn **Start with Windows** on, so the task points at the new path.
 
 ## Troubleshooting
 
