@@ -80,9 +80,9 @@ The tray fires a toast - "Settings applied in memory, but could not be saved to 
 
 Fix the underlying write failure. Changes made in Settings still apply for the current session.
 
-## Autostart entry points at a stale path
+## Autostart launches a stale path
 
-Caused by moving or renaming the exe after enabling **Start with Windows**. The tray menu detects a stale entry (the stored Run-key path does not match the current exe) and shows **Start with Windows** as unchecked. Toggle it off and back on to refresh the stored path.
+Caused by moving or renaming the exe after enabling **Start with Windows**. The scheduled task keeps the old path, and the tray menu still shows the option as checked because it only checks that the task exists. Toggle it off and back on to re-register the task with the current path.
 
 ## Settings dialog is clipped at 150% + DPI
 

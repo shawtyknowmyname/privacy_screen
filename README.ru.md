@@ -98,7 +98,7 @@ cmake --build --preset release
 - **Activate now** - поднять или опустить overlay руками.
 - **Auto-detect remote sessions** - по умолчанию включено. Overlay следует за удалённой сессией.
 - **Show status indicator** - маленькая плашка "PRIVACY SCREEN ACTIVE" вверху основного монитора. Видна только удалённой стороне. По умолчанию включено.
-- **Start with Windows** - записывает путь к текущему exe в Run-ключ.
+- **Start with Windows** - регистрирует задачу планировщика, которая запускает текущий exe при входе в систему.
 - **Settings** - задержки, watchlist, индикатор.
 - **About / Exit**.
 
@@ -125,7 +125,7 @@ reg export HKCU\Software\privacy_screen backup.reg
 | Deactivate delay | 1500 ms | Сколько детектор должен молчать до опускания |
 | Arming / Disarming | 300 ms каждый | Длительность коротких анимаций перехода |
 | Show status indicator | on | Плашка вверху экрана для удалённой стороны |
-| Start with Windows | off | Пишет `HKCU\...\Run\privacy_screen` с путём к exe |
+| Start with Windows | off | Регистрирует задачу планировщика `PrivacyScreen_Autostart` (при входе, с наивысшими правами) |
 
 ---
 
@@ -141,8 +141,8 @@ Overlay должен быть виден на физическом монито�
 <details>
 <summary>Удаление</summary>
 
-1. Правый клик по иконке трея -> Exit (или остановить `privacy_screen.exe`).
-2. Если был автостарт: `reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v privacy_screen /f`
+1. Правый клик по иконке трея, снять галку **Start with Windows**, если стоит, затем Exit.
+2. Если приложение уже закрыто, а автостарт был включён, выполнить в консоли от администратора: `schtasks /delete /tn PrivacyScreen_Autostart /f`
 3. Настройки: `reg delete "HKCU\Software\privacy_screen" /f`
 4. Удалить exe.
 
