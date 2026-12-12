@@ -96,7 +96,7 @@ Launch, approve the UAC prompt, done. From the tray icon:
 - **Activate now** - raise or lower the overlay manually.
 - **Auto-detect remote sessions** - default on. Overlay follows the remote session.
 - **Show status indicator** - the small "PRIVACY SCREEN ACTIVE" badge at the top of the primary monitor. Visible to the remote side only. Default on.
-- **Start with Windows** - adds a Run-key entry pointing at the current exe.
+- **Start with Windows** - registers a scheduled task that launches the current exe at logon.
 - **Settings** - delays, process watchlist, indicator toggle.
 - **About / Exit**.
 
@@ -119,7 +119,7 @@ All settings live in `HKCU\Software\privacy_screen`. Back up with `reg export HK
 | Deactivate delay | 1500 ms | How long the detector must stay quiet before the overlay lowers |
 | Arming / Disarming | 300 ms each | Length of the short transition animations |
 | Show status indicator | on | The top-center badge for the remote operator |
-| Start with Windows | off | Writes `HKCU\...\Run\privacy_screen` with the exe path |
+| Start with Windows | off | Registers the `PrivacyScreen_Autostart` scheduled task (at logon, highest privileges) |
 
 ---
 
@@ -135,8 +135,8 @@ The overlay is visible on the host monitor and invisible to screen-capture APIs.
 <details>
 <summary>Uninstall</summary>
 
-1. Right-click the tray icon -> Exit (or stop `privacy_screen.exe`).
-2. If autostart was on: `reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v privacy_screen /f`
+1. Right-click the tray icon, untick **Start with Windows** if it is on, then Exit.
+2. If the app is already closed and autostart was on, run from an elevated prompt: `schtasks /delete /tn PrivacyScreen_Autostart /f`
 3. Settings: `reg delete "HKCU\Software\privacy_screen" /f`
 4. Delete the exe.
 

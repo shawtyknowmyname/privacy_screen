@@ -88,7 +88,7 @@ bool composition_root::bootstrap() {
         if (ok) {
             tray_.set_start_with_windows_checked(!was_enabled);
             // Mirror into our own key so a `reg export` backup captures it;
-            // the real Run entry still lives under HKCU\...\Run.
+            // the source of truth is the scheduled task.
             auto s                        = config_.current();
             s.startup.start_with_windows  = !was_enabled;
             (void)config_.update(s);

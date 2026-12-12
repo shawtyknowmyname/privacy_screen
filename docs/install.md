@@ -35,7 +35,7 @@ A UAC prompt follows (the manifest requests `requireAdministrator` so the overla
 
 Right-click the tray icon, then **Start with Windows**.
 
-That writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\privacy_screen` with the absolute path of the exe. UAC prompts on every logon because of `requireAdministrator`. To skip the prompt, create a Task Scheduler task set to *Run with highest privileges* at logon, pointing at the same exe. Windows runs those without a UAC dialog for the task owner.
+That registers a Task Scheduler task, `PrivacyScreen_Autostart`, which runs the exe at logon for the current user with highest privileges. The task carries its own elevation, so Windows starts it without a UAC prompt.
 
 ## Option 2: Build from source
 
@@ -89,7 +89,7 @@ Same as [First launch](#first-launch) above: copy the exe to its final location,
 
 ## Portable use
 
-The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, `HKCU\...\Run\privacy_screen` (autostart). To move the install, copy the exe to the new location and toggle **Start with Windows** off and back on so the stored path refreshes.
+The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `PrivacyScreen_Autostart` scheduled task (autostart). To move the install, copy the exe to the new location and toggle **Start with Windows** off and back on so the task points at the new path.
 
 ## Troubleshooting
 
