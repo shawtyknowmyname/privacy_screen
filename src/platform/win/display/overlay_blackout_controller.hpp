@@ -45,6 +45,11 @@ public:
 
     void uncover() noexcept;
 
+    /// The overlay window while the display is covered, otherwise null.
+    [[nodiscard]] HWND window() const noexcept {
+        return overlay_.get();
+    }
+
 private:
     bool create_overlay() noexcept;
     void apply_window_flags() noexcept;

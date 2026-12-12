@@ -51,6 +51,7 @@ composition_root::composition_root(HWND owner, HICON app_icon, win::background_w
       screen_(&backlight_, &overlay_),
       tray_(owner, app_icon),
       notifier_(&tray_),
+      indicator_([this] { return overlay_.window(); }),
       hotkeys_(owner),
       settings_({.store = settings_store_, .autostart = autostart_, .notifier = notifier_},
                 [this](const core::settings& updated) noexcept {
