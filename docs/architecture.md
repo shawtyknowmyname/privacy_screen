@@ -29,7 +29,7 @@ Three collaborators behind `screen_controller`:
 
 ## UIAccess bootstrap
 
-The overlay needs `SetWindowBand(ZBID_UIACCESS = 2)` to render above Alt+Tab, Win+Tab and the Start Menu. That band is reserved for processes whose token has `TokenUIAccess = TRUE`.
+The overlay has to render above Alt+Tab, Win+Tab and the Start Menu. The window manager places topmost windows of a process whose token has `TokenUIAccess = TRUE` in the `ZBID_UIACCESS` band, which sits above all of them, so the token alone is enough. `SetWindowBand` is not used: outside the shell it fails with `ERROR_ACCESS_DENIED` and leaks one USER object per failed call.
 
 `app::uiaccess::prepare()` obtains the flag by borrowing `SE_TCB_NAME` from `winlogon.exe` (which always has it), setting `TokenUIAccess = TRUE` on a duplicated copy of the current process token, and relaunching through `CreateProcessAsUserW` with the absolute exe path. An environment-variable marker (`PRIVACY_SCREEN_UIACCESS_SPAWNED`) prevents an infinite elevation loop if AppInfo policy strips the flag back off the child.
 

@@ -18,23 +18,6 @@ constexpr DWORD k_wda_exclude_from_capture = 0x00000011;
 constexpr DWORD k_wda_exclude_from_capture = WDA_EXCLUDEFROMCAPTURE;
 #endif
 
-// SetWindowBand is exported from user32.dll but undeclared; resolve by name.
-// ZBID_UIACCESS (undocumented value 2) renders above Alt+Tab, Task View and
-// Start Menu, and is honoured for processes with TokenUIAccess=TRUE.
-constexpr DWORD k_zbid_uiaccess = 2;
-using set_window_band_fn = BOOL(WINAPI*)(HWND, HWND, DWORD);
-
-set_window_band_fn resolve_set_window_band() noexcept {
-    static set_window_band_fn cached = []() -> set_window_band_fn {
-        HMODULE user32 = GetModuleHandleW(L"user32.dll");
-        if (user32 == nullptr) {
-            return nullptr;
-        }
-        return reinterpret_cast<set_window_band_fn>(GetProcAddress(user32, "SetWindowBand"));
-    }();
-    return cached;
-}
-
 } // namespace
 
 LRESULT CALLBACK overlay_blackout_controller::wnd_proc(HWND hwnd, UINT msg,
@@ -179,23 +162,9 @@ bool overlay_blackout_controller::create_overlay() noexcept {
     }
 
     apply_window_flags();
-    try_raise_to_uiaccess_band();
     ShowWindow(overlay_, SW_SHOWNOACTIVATE);
     last_dwm_pid_ = current_dwm_pid();
     return true;
-}
-
-void overlay_blackout_controller::try_raise_to_uiaccess_band() noexcept {
-    if (overlay_ == nullptr) {
-        return;
-    }
-    const auto set_window_band = resolve_set_window_band();
-    if (set_window_band == nullptr) {
-        return;
-    }
-    // Fails with ERROR_ACCESS_DENIED when the process lacks UIAccess; without
-    // it the overlay stays in the normal topmost band (Alt+Tab/Start render above).
-    (void)set_window_band(overlay_, nullptr, k_zbid_uiaccess);
 }
 
 void overlay_blackout_controller::destroy_overlay() noexcept {
@@ -235,7 +204,6 @@ void overlay_blackout_controller::refresh() noexcept {
 
     apply_bounds();
     apply_window_flags();
-    try_raise_to_uiaccess_band();
 
     // DWM-restart detection. `current_dwm_pid()` walks the full process
     // table (CreateToolhelp32Snapshot), so at the tick rate it would add

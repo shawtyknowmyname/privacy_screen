@@ -19,6 +19,11 @@ namespace privacy_screen::win::display {
 /// the real desktop. Click-through means there are no input hooks, so the tray
 /// icon stays usable. RDP remotes the composed session and is handled upstream.
 ///
+/// Z-order comes from the token: the window manager places topmost windows of
+/// a process with TokenUIAccess in the UIAccess band, above Alt+Tab, Task View
+/// and the Start menu. SetWindowBand is deliberately not used: outside the
+/// shell it fails with ERROR_ACCESS_DENIED and leaks one USER object per call.
+///
 /// `refresh()` must run periodically (~1 Hz) while blanked: it re-applies
 /// topology after display changes, and re-arms the capture-exclusion flag after
 /// a DWM restart (win32k still reports the old flag as set but it has no effect).
@@ -48,7 +53,6 @@ private:
     void destroy_overlay() noexcept;
     void apply_window_flags() noexcept;
     void apply_bounds() noexcept;
-    void try_raise_to_uiaccess_band() noexcept;
 
     static DWORD current_dwm_pid() noexcept;
     static RECT virtual_screen_bounds() noexcept;
