@@ -176,29 +176,33 @@ void overlay_blackout_controller::destroy_overlay() noexcept {
 }
 
 bool overlay_blackout_controller::blank_local() noexcept {
-    if (blanked_ && overlay_ != nullptr) {
+    blank_requested_ = true;
+    if (overlay_ != nullptr) {
         refresh();
         return true;
     }
-    if (!create_overlay()) {
-        return false;
-    }
-    blanked_ = true;
-    return true;
+    return create_overlay();
 }
 
 bool overlay_blackout_controller::restore_local() noexcept {
     destroy_overlay();
-    blanked_ = false;
+    blank_requested_ = false;
     return true;
 }
 
 bool overlay_blackout_controller::is_blanked() const noexcept {
-    return blanked_;
+    return overlay_ != nullptr;
 }
 
 void overlay_blackout_controller::refresh() noexcept {
-    if (overlay_ == nullptr || !blanked_) {
+    if (!blank_requested_) {
+        return;
+    }
+    if (overlay_ == nullptr) {
+        // Creation fails while the process is out of USER objects; retrying
+        // here blanks the display as soon as they are released instead of
+        // leaving it visible until the user toggles privacy mode again.
+        (void)create_overlay();
         return;
     }
 
