@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 shawtyknowmyname
+
+#include "core/session/blackout_session.hpp"
+#include "fakes/fake_notifier.hpp"
+#include "fakes/fake_screen.hpp"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+
+namespace ps    = privacy_screen::core;
+namespace fakes = privacy_screen::tests::fakes;
+
+namespace {
+
+struct harness {
+    fakes::fake_screen   screen;
+    fakes::fake_notifier notifier;
+    ps::event_bus        events;
+    ps::blackout_session session{
+        ps::blackout_session::dependencies{
+            .screen = &screen, .notifier = &notifier, .events = &events},
+        privacy_screen::infra::config::settings{}};
+    ps::blackout_session::time_point now{};
+
+    // Each step outlasts the arming and disarming windows.
+    void tick() {
+        now += std::chrono::seconds(1);
+        session.tick(now);
+    }
+
+    void activate() {
+        session.request_activate(ps::trigger::hotkey);
+        tick();
+        tick();
+    }
+};
+
+} // namespace
+
+TEST(blackout_session, announces_active_when_the_display_blanks) {
+    harness h;
+    h.activate();
+
+    EXPECT_EQ(h.session.current_state(), ps::session_state::active);
+    EXPECT_EQ(h.notifier.count(ps::session_state::active), 1);
+    EXPECT_EQ(h.notifier.blank_failed_count, 0);
+}
+
+// The remote operator relies on the toast to know the room cannot see the
+// screen, so "active" must never be announced while the display is visible.
+TEST(blackout_session, announces_failure_instead_of_active_when_blank_fails) {
+    harness h;
+    h.screen.blank_succeeds = false;
+    h.activate();
+    for (int i = 0; i < 5; ++i) {
+        h.tick();
+    }
+
+    EXPECT_EQ(h.session.current_state(), ps::session_state::active);
+    EXPECT_EQ(h.notifier.blank_failed_count, 1);
+    EXPECT_EQ(h.notifier.count(ps::session_state::active), 0);
+}
+
+TEST(blackout_session, announces_active_once_a_failed_blank_recovers) {
+    harness h;
+    h.screen.blank_succeeds = false;
+    h.activate();
+
+    h.screen.blanked = true;
+    h.tick();
+    h.tick();
+
+    EXPECT_EQ(h.notifier.blank_failed_count, 1);
+    EXPECT_EQ(h.notifier.count(ps::session_state::active), 1);
+}
+
+// The session must not rely on the controller withdrawing its retry: a
+// success reported after privacy mode was turned off is not news.
+TEST(blackout_session, deactivating_drops_a_pending_blank) {
+    harness h;
+    h.screen.blank_succeeds = false;
+    h.activate();
+
+    h.session.request_deactivate(ps::trigger::hotkey);
+    h.tick();
+    h.screen.blanked = true;
+    h.tick();
+
+    EXPECT_EQ(h.session.current_state(), ps::session_state::idle);
+    EXPECT_EQ(h.notifier.count(ps::session_state::active), 0);
+}

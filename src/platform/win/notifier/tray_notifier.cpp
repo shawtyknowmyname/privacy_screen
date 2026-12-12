@@ -56,6 +56,11 @@ void tray_notifier::announce_state(core::session_state new_state,
     }
 }
 
+void tray_notifier::announce_blank_failed() noexcept {
+    announce("Privacy Screen - not blanked",
+             "Could not blank the local display. Retrying.");
+}
+
 void tray_notifier::announce(std::string_view title, std::string_view body) noexcept {
     if (tray_ == nullptr) {
         return;
