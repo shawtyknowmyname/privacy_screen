@@ -11,7 +11,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace privacy_screen::infra::config {
+namespace privacy_screen::win::settings {
 
 /// Thin RAII + typed-get/set layer over the Win32 registry API.
 ///
@@ -99,4 +99,4 @@ LSTATUS write_enum(const registry_key& key, const wchar_t* name, E value) noexce
     return write_dword(key, name, static_cast<std::uint32_t>(value));
 }
 
-} // namespace privacy_screen::infra::config
+} // namespace privacy_screen::win::settings

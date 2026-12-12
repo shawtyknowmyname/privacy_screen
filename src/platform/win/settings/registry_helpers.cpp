@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 shawtyknowmyname
 
-#include "infra/config/registry_helpers.hpp"
+#include "platform/win/settings/registry_helpers.hpp"
 
 #include <algorithm>
 #include <utility>
 
-namespace privacy_screen::infra::config {
+namespace privacy_screen::win::settings {
 
 namespace {
 
@@ -250,4 +250,4 @@ LSTATUS write_bool(const registry_key& key, const wchar_t* name, bool value) noe
     return write_dword(key, name, value ? 1U : 0U);
 }
 
-} // namespace privacy_screen::infra::config
+} // namespace privacy_screen::win::settings

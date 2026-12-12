@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 shawtyknowmyname
 
-#include "infra/config/registry_config_store.hpp"
+#include "platform/win/settings/registry_settings_store.hpp"
 
 #include <windows.h>
 
@@ -9,14 +9,14 @@
 
 #include <string>
 
-namespace cfg = privacy_screen::infra::config;
+namespace cfg = privacy_screen::win::settings;
 using privacy_screen::core::operation_mode;
 
 namespace {
 
 /// Scratch subkey isolated from HKCU\Software\privacy_screen so the suite
 /// cannot clobber a real user's settings.
-constexpr wchar_t test_root[] = L"Software\\privacy_screen_test\\registry_config_store_test";
+constexpr wchar_t test_root[] = L"Software\\privacy_screen_test\\registry_settings_store_test";
 
 /// Recursively deletes the scratch subkey; called around every test.
 void purge_scratch_tree() noexcept {
@@ -36,8 +36,8 @@ protected:
 } // namespace
 
 TEST_F(registry_store, defaults_on_fresh_registry) {
-    cfg::registry_config_store store(test_root);
-    const auto&                s = store.current();
+    cfg::registry_settings_store store(test_root);
+    const auto&                  s = store.current();
 
     EXPECT_EQ(s.mode, operation_mode::auto_remote);
     EXPECT_EQ(s.auto_detect.activate_delay_ms, 1500U);
@@ -50,8 +50,8 @@ TEST_F(registry_store, defaults_on_fresh_registry) {
 
 TEST_F(registry_store, update_roundtrip_through_reload) {
     {
-        cfg::registry_config_store store(test_root);
-        auto                       s      = store.current();
+        cfg::registry_settings_store store(test_root);
+        auto                         s    = store.current();
         s.mode                            = operation_mode::manual;
         s.auto_detect.activate_delay_ms   = 777;
         s.auto_detect.deactivate_delay_ms = 4242;
@@ -63,8 +63,8 @@ TEST_F(registry_store, update_roundtrip_through_reload) {
         ASSERT_TRUE(store.update(s));
     }
 
-    cfg::registry_config_store reloaded(test_root);
-    const auto&                s = reloaded.current();
+    cfg::registry_settings_store reloaded(test_root);
+    const auto&                  s = reloaded.current();
     EXPECT_EQ(s.mode, operation_mode::manual);
     EXPECT_EQ(s.auto_detect.activate_delay_ms, 777U);
     EXPECT_EQ(s.auto_detect.deactivate_delay_ms, 4242U);
@@ -90,23 +90,23 @@ TEST_F(registry_store, mode_out_of_range_falls_back_to_default) {
               ERROR_SUCCESS);
     RegCloseKey(key);
 
-    cfg::registry_config_store store(test_root);
+    cfg::registry_settings_store store(test_root);
     EXPECT_EQ(store.current().mode, operation_mode::auto_remote);
 }
 
 TEST_F(registry_store, empty_processes_round_trips_cleanly) {
-    cfg::registry_config_store store(test_root);
-    auto                       s = store.current();
+    cfg::registry_settings_store store(test_root);
+    auto                         s = store.current();
     s.auto_detect.processes.clear();
     ASSERT_TRUE(store.update(s));
 
-    cfg::registry_config_store reloaded(test_root);
+    cfg::registry_settings_store reloaded(test_root);
     EXPECT_TRUE(reloaded.current().auto_detect.processes.empty());
 }
 
 TEST_F(registry_store, unicode_process_names_round_trip) {
-    cfg::registry_config_store store(test_root);
-    auto                       s = store.current();
+    cfg::registry_settings_store store(test_root);
+    auto                         s = store.current();
     // UTF-8 bytes for Cyrillic "привет.exe" + one emoji
     s.auto_detect.processes = {
         "\xd0\xbf\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82.exe",
@@ -114,7 +114,7 @@ TEST_F(registry_store, unicode_process_names_round_trip) {
     };
     ASSERT_TRUE(store.update(s));
 
-    cfg::registry_config_store reloaded(test_root);
+    cfg::registry_settings_store reloaded(test_root);
     ASSERT_EQ(reloaded.current().auto_detect.processes.size(), 2U);
     EXPECT_EQ(reloaded.current().auto_detect.processes[0],
               "\xd0\xbf\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82.exe");
