@@ -7,31 +7,31 @@
 
 namespace privacy_screen::app::uiaccess {
 
-/// Outcome of a UIAccess bootstrap attempt.
 enum class bootstrap_result {
-    /// Token already has UIAccess; proceed with startup.
+    /// The process already has UIAccess; startup continues.
     already_granted,
 
-    /// A UIAccess-enabled clone was launched; the caller must return from
-    /// `wWinMain` so the child takes over.
+    /// A copy of the process with UIAccess was started; the caller must return from `wWinMain` so
+    /// that the copy takes over.
     restarted_with_uiaccess,
 
-    /// Elevation failed; the overlay still works but system UI (Alt+Tab,
-    /// Start Menu) renders above it.
+    /// UIAccess could not be obtained. The overlay still works, but system UI such as Alt+Tab and
+    /// the Start menu draws above it.
     failed,
 };
 
 struct bootstrap_report {
-    bootstrap_result result      = bootstrap_result::failed;
-    std::uint32_t    win32_error = 0;
+    bootstrap_result result = bootstrap_result::failed;
+
+    /// The Win32 error behind `failed`; 0 otherwise.
+    std::uint32_t win32_error = 0;
 };
 
-/// Ensures the current process has `TokenUIAccess=TRUE` by borrowing
-/// `SE_TCB_NAME` from Winlogon, setting the flag on a duplicated token,
-/// and relaunching via `CreateProcessAsUser`.
+/// Makes sure the process runs with `TokenUIAccess` set. If it does not, borrows `SE_TCB_NAME`
+/// from Winlogon to set the flag on a copy of the process token and relaunches the exe with it.
 [[nodiscard]] bootstrap_report prepare() noexcept;
 
-/// True iff our process token reports `TokenUIAccess=TRUE`.
+/// True if the process token has `TokenUIAccess` set.
 [[nodiscard]] bool is_uiaccess_enabled() noexcept;
 
 } // namespace privacy_screen::app::uiaccess

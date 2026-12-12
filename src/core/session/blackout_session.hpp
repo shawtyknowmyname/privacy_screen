@@ -21,11 +21,11 @@
 
 namespace privacy_screen::core {
 
-/// Orchestrator. Owns the state machine and the policy; holds non-owning
-/// pointers to every platform-side collaborator.
+/// Runs privacy mode: owns the state machine and the policy, and drives the platform collaborators
+/// it is given without owning them.
 ///
-/// Threading: all public methods (including `panic`) are main-thread only;
-/// `panic` restores the display via WinAPI calls that require it.
+/// Every public method, `panic` included, must be called on the main thread, because restoring the
+/// display uses window APIs bound to it.
 class blackout_session {
 public:
     struct dependencies {
@@ -50,16 +50,14 @@ public:
     blackout_session& operator=(blackout_session&&)      = delete;
     ~blackout_session()                                  = default;
 
-    /// Drains the event queue, advances timers, evaluates the policy,
-    /// applies transitions and fans state out. Called ~every 100 ms.
-    /// `now` is injected so tests can advance virtual time.
+    /// Advances the timers, evaluates the policy, drains the event queue and applies the resulting
+    /// transitions. `now` is a parameter so that tests control time.
     void tick(time_point now) noexcept;
 
     void request_activate(trigger t) noexcept;
     void request_deactivate(trigger t) noexcept;
 
-    /// Emergency restore. Synchronously restores the display and resets
-    /// the machine to idle. Main-thread only.
+    /// Restores the display synchronously and resets the state machine to idle.
     void panic() noexcept;
 
     /// Replaces live configuration; takes effect on the next `tick`.
@@ -78,8 +76,8 @@ private:
     session_state_machine   machine_;
     blackout_policy         policy_;
 
-    // Cleared in tick() as soon as the owning state is left, so a
-    // cancelled arming does not leak into a later cycle.
+    // Cleared in `tick()` as soon as the owning state is left, so that a cancelled arming does not
+    // leak into a later cycle.
     std::optional<time_point> arming_expiry_{};
     std::optional<time_point> disarming_expiry_{};
 
