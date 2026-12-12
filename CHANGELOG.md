@@ -8,6 +8,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ### Added
 
+- A log in `%LOCALAPPDATA%\privacy_screen\logs`: startup details, privacy mode changes with their trigger, and failures of the tray icon, the hotkey and blanking. It keeps one previous file and stays around 2 MB. See [troubleshooting](docs/troubleshooting.md#log-file).
 - `THIRD_PARTY_NOTICES.md` with the licenses of third-party code compiled into the exe. Releases attach it next to the binary.
 
 ### Changed
