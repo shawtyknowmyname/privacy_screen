@@ -57,7 +57,7 @@ std::optional<std::size_t> count_rustdesk_in_our_session() noexcept {
 rustdesk_session_detector::rustdesk_session_detector(std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {}
 
-remote_session_detector::state rustdesk_session_detector::poll() noexcept {
+core::detection_state rustdesk_session_detector::poll() noexcept {
     const auto now = clock::now();
     if (last_poll_.has_value() && (now - *last_poll_) < cache_window_) {
         return cached_;
@@ -71,7 +71,7 @@ std::string_view rustdesk_session_detector::last_evidence() const noexcept {
     return last_evidence_;
 }
 
-remote_session_detector::state rustdesk_session_detector::scan_now() noexcept {
+core::detection_state rustdesk_session_detector::scan_now() noexcept {
     const auto n       = count_rustdesk_in_our_session();
     const auto decided = detail::decide_rustdesk_state(n);
     if (decided == state::remote_active) {

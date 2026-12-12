@@ -3,15 +3,15 @@
 
 #pragma once
 
-#include "platform/win/notifier/notifier.hpp"
-#include "platform/win/tray/tray_ui.hpp"
+#include "core/ports/notifier.hpp"
+#include "core/ports/tray_ui.hpp"
 
 namespace privacy_screen::win::notifier {
 
 /// Notifier that delegates toasts to the shared `tray_ui::show_balloon`.
-class tray_notifier final : public notifier {
+class tray_notifier final : public core::ports::notifier {
 public:
-    explicit tray_notifier(tray::tray_ui* tray);
+    explicit tray_notifier(core::ports::tray_ui* tray);
 
     tray_notifier(const tray_notifier&)            = delete;
     tray_notifier(tray_notifier&&)                 = delete;
@@ -25,7 +25,7 @@ public:
     void announce(std::string_view title, std::string_view body) noexcept override;
 
 private:
-    tray::tray_ui* tray_;
+    core::ports::tray_ui* tray_;
 };
 
 } // namespace privacy_screen::win::notifier

@@ -3,14 +3,14 @@
 
 #pragma once
 
-#include "infra/config/config_store.hpp"
+#include "core/ports/settings_store.hpp"
 
 #include <string>
 
 namespace privacy_screen::infra::config {
 
-/// `config_store` backed by `HKCU\Software\privacy_screen`. Main-thread only.
-class registry_config_store final : public config_store {
+/// `settings_store` backed by `HKCU\Software\privacy_screen`. Main-thread only.
+class registry_config_store final : public core::ports::settings_store {
 public:
     registry_config_store();
 

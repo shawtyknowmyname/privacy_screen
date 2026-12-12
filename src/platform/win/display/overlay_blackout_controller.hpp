@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/display/screen_controller.hpp"
+#include "core/ports/screen_controller.hpp"
 
 #include <windows.h>
 
@@ -29,7 +29,7 @@ namespace privacy_screen::win::display {
 /// changes, and re-arms the capture-exclusion flag after a DWM restart (win32k
 /// still reports the old flag as set but it has no effect). `is_blanked()`
 /// reports whether the window exists, not whether blanking was requested.
-class overlay_blackout_controller final : public screen_controller {
+class overlay_blackout_controller final : public core::ports::screen_controller {
 public:
     overlay_blackout_controller();
     ~overlay_blackout_controller() override;

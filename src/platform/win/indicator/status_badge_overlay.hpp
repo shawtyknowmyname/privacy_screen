@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/indicator/status_indicator.hpp"
+#include "core/ports/status_indicator.hpp"
 
 #include <windows.h>
 
@@ -13,7 +13,7 @@ namespace privacy_screen::win::indicator {
 /// not raised into the UIAccess band). WS_POPUP + WS_EX_LAYERED +
 /// WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST + WS_EX_NOACTIVATE.
 /// `set_enabled(false)` tears down any displayed badge and makes `show()` a no-op.
-class status_badge_overlay final : public status_indicator {
+class status_badge_overlay final : public core::ports::status_indicator {
 public:
     status_badge_overlay();
     ~status_badge_overlay() override;

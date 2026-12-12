@@ -3,10 +3,10 @@
 
 #pragma once
 
-namespace privacy_screen::win::display {
+namespace privacy_screen::core::ports {
 
-/// Blanks the local display while leaving the DWM framebuffer (and so
-/// remote-capture APIs) untouched. All methods are idempotent and noexcept.
+/// Blanks the local display while leaving what remote capture sees
+/// untouched. Every method is idempotent.
 class screen_controller {
 public:
     screen_controller()                                    = default;
@@ -22,4 +22,4 @@ public:
     [[nodiscard]] virtual bool is_blanked() const noexcept = 0;
 };
 
-} // namespace privacy_screen::win::display
+} // namespace privacy_screen::core::ports

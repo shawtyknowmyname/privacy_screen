@@ -3,16 +3,16 @@
 
 #pragma once
 
+#include "core/ports/screen_controller.hpp"
 #include "platform/win/display/brightness_controller.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
-#include "platform/win/display/screen_controller.hpp"
 
 namespace privacy_screen::win::display {
 
 /// Runs the capture-excluded overlay and, where available, drops the backlight.
 ///
 /// Both collaborators are non-owning; the composition root owns their lifetime.
-class composite_blackout_controller final : public screen_controller {
+class composite_blackout_controller final : public core::ports::screen_controller {
 public:
     composite_blackout_controller(brightness_controller*       brightness,
                                   overlay_blackout_controller* overlay);

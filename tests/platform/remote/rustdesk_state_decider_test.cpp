@@ -7,7 +7,7 @@
 
 using privacy_screen::win::remote::detail::decide_rustdesk_state;
 using privacy_screen::win::remote::detail::rustdesk_active_process_count;
-using state = privacy_screen::win::remote::remote_session_detector::state;
+using state = privacy_screen::core::detection_state;
 
 TEST(rustdesk_state_decider, nullopt_is_unknown) {
     EXPECT_EQ(decide_rustdesk_state(std::nullopt), state::unknown);

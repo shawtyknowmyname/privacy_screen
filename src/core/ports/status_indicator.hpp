@@ -5,12 +5,11 @@
 
 #include "core/domain/session_state.hpp"
 
-namespace privacy_screen::win::indicator {
+namespace privacy_screen::core::ports {
 
-/// Topmost layered badge that signals privacy mode to the remote operator.
-/// Included in the DWM framebuffer served to capture APIs; local user cannot
-/// see it because the blackout overlay sits on top. Optional; `show()` is a
-/// no-op when disabled.
+/// Badge that tells the remote operator privacy mode is on. Remote capture
+/// sees it; the local user does not, because the blackout covers it.
+/// Optional: `show()` does nothing while the badge is disabled.
 class status_indicator {
 public:
     status_indicator()                                   = default;
@@ -23,8 +22,8 @@ public:
     virtual void               set_enabled(bool enabled) noexcept = 0;
     [[nodiscard]] virtual bool is_enabled() const noexcept        = 0;
 
-    virtual void show(core::session_state s) noexcept = 0;
-    virtual void hide() noexcept                      = 0;
+    virtual void show(session_state s) noexcept = 0;
+    virtual void hide() noexcept                = 0;
 };
 
-} // namespace privacy_screen::win::indicator
+} // namespace privacy_screen::core::ports

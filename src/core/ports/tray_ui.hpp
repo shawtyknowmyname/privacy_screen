@@ -8,9 +8,9 @@
 #include <functional>
 #include <string_view>
 
-namespace privacy_screen::win::tray {
+namespace privacy_screen::core::ports {
 
-/// Tray icon and context menu; owns the Shell_NotifyIcon handle.
+/// Tray icon and its context menu.
 class tray_ui {
 public:
     /// Menu actions must not throw; the dispatcher wraps each call in try/catch.
@@ -37,15 +37,15 @@ public:
     virtual void remove() noexcept          = 0;
 
     /// Reflects session state in the tooltip. `reason` is a short free-form
-    /// tag ("auto: AnyDesk.exe detected", "hotkey", ...) or empty.
-    virtual void set_state(core::session_state s, std::string_view reason) noexcept = 0;
+    /// tag ("auto: AnyDesk session", "hotkey", ...) or empty.
+    virtual void set_state(session_state s, std::string_view reason) noexcept = 0;
 
     virtual void set_auto_detect_checked(bool on) noexcept        = 0;
     virtual void set_status_indicator_checked(bool on) noexcept   = 0;
     virtual void set_start_with_windows_checked(bool on) noexcept = 0;
 
-    /// Shows a tray balloon via Shell_NotifyIcon(NIM_MODIFY, NIF_INFO).
+    /// Shows a short message next to the tray icon.
     virtual void show_balloon(std::string_view title, std::string_view body) noexcept = 0;
 };
 
-} // namespace privacy_screen::win::tray
+} // namespace privacy_screen::core::ports

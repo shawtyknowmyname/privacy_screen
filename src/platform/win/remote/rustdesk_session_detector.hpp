@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/remote/remote_session_detector.hpp"
+#include "core/ports/remote_session_detector.hpp"
 
 #include <chrono>
 #include <optional>
@@ -28,7 +28,7 @@ namespace privacy_screen::win::remote {
 /// Thread model: single-thread. `poll()` and `last_evidence()` must
 /// be called from the same thread; `last_evidence_` is not
 /// synchronised.
-class rustdesk_session_detector final : public remote_session_detector {
+class rustdesk_session_detector final : public core::ports::remote_session_detector {
 public:
     using clock = std::chrono::steady_clock;
 

@@ -5,13 +5,13 @@
 
 namespace privacy_screen::win::remote {
 
-void composite_detector::add(remote_session_detector* inner) {
+void composite_detector::add(core::ports::remote_session_detector* inner) {
     if (inner != nullptr) {
         inner_.push_back(inner);
     }
 }
 
-remote_session_detector::state composite_detector::poll() noexcept {
+core::detection_state composite_detector::poll() noexcept {
     state best = state::no_remote;
     for (auto* d : inner_) {
         if (d == nullptr) {

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/remote/remote_session_detector.hpp"
+#include "core/ports/remote_session_detector.hpp"
 
 #include <chrono>
 #include <optional>
@@ -26,7 +26,7 @@ namespace privacy_screen::win::remote {
 /// autostarted is reported as a remote session even with no viewer
 /// attached. The user can cancel via the hotkey; policy debounce
 /// prevents instantaneous false triggers.
-class process_detector final : public remote_session_detector {
+class process_detector final : public core::ports::remote_session_detector {
 public:
     using clock = std::chrono::steady_clock;
 

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/remote/remote_session_detector.hpp"
+#include "core/ports/remote_session_detector.hpp"
 
 #include <string>
 #include <vector>
@@ -19,18 +19,18 @@ namespace privacy_screen::win::remote {
 /// Order matters only for which detector's evidence string wins when
 /// multiple fire on the same tick; put the more descriptive detector
 /// first.
-class composite_detector final : public remote_session_detector {
+class composite_detector final : public core::ports::remote_session_detector {
 public:
     composite_detector() = default;
 
-    void add(remote_session_detector* inner);
+    void add(core::ports::remote_session_detector* inner);
 
     [[nodiscard]] state            poll() noexcept override;
     [[nodiscard]] std::string_view last_evidence() const noexcept override;
 
 private:
-    std::vector<remote_session_detector*> inner_;
-    std::string                           last_evidence_;
+    std::vector<core::ports::remote_session_detector*> inner_;
+    std::string                                        last_evidence_;
 };
 
 } // namespace privacy_screen::win::remote
