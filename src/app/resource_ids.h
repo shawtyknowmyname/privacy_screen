@@ -1,5 +1,5 @@
-// Shared between resource.rc and C++ code.
-// Keep plain preprocessor defines so the resource compiler can read it.
+// Shared by resource.rc and the C++ code. Plain defines, so that the resource compiler can read
+// them.
 #pragma once
 
 #define IDI_APPICON 101

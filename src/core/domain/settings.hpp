@@ -9,8 +9,8 @@
 
 namespace privacy_screen::core {
 
-/// Operating mode. manual: hotkey/tray only. auto_remote: follows the
-/// detector with debounce. always_on: active until the user releases.
+/// When privacy mode turns on: only from the hotkey and the tray menu, automatically during a
+/// remote session, or always, until the user turns it off.
 enum class operation_mode : std::uint8_t {
     manual      = 0,
     auto_remote = 1,
@@ -20,7 +20,7 @@ enum class operation_mode : std::uint8_t {
 /// The longest delay the settings dialog accepts, in milliseconds.
 inline constexpr std::uint32_t max_delay_ms = 300'000;
 
-/// Entire user-visible configuration surface.
+/// Everything the user can configure.
 ///
 /// `settings_service` merges the changes made in the settings dialog field by field, so a new field
 /// needs a line there as well.
@@ -31,8 +31,8 @@ struct settings {
         std::uint32_t activate_delay_ms   = 1500;
         std::uint32_t deactivate_delay_ms = 1500;
 
-        // Only session-scoped process names; always-running host services
-        // belong on their own dedicated detectors instead.
+        // Only programs that run while a viewer is connected. A tool whose host service runs all
+        // the time needs a rule of its own, as AnyDesk, RustDesk and TeamViewer have.
         std::vector<std::string> processes = {
             "remoting_desktop.exe",
             "parsecd.exe",

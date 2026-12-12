@@ -10,7 +10,7 @@ namespace privacy_screen::win::display {
 
 namespace {
 
-// WDA_EXCLUDEFROMCAPTURE requires Windows 10 2004; older SDKs lack the define.
+// `WDA_EXCLUDEFROMCAPTURE` requires Windows 10 2004, and older SDKs lack the define.
 #ifndef WDA_EXCLUDEFROMCAPTURE
 constexpr DWORD k_wda_exclude_from_capture = 0x00000011;
 #else
@@ -30,7 +30,8 @@ LRESULT CALLBACK overlay_procedure(HWND window, UINT message, WPARAM wparam, LPA
             return 1;
         }
         case WM_CLOSE:
-            // Only destroy_overlay() may tear the window down.
+            // Only `uncover` takes the overlay down; closing it from outside would show the
+            // display.
             return 0;
         default:
             break;
@@ -67,12 +68,12 @@ void overlay_blackout_controller::apply_bounds() noexcept {
 }
 
 void overlay_blackout_controller::apply_window_flags() noexcept {
-    // Re-apply: system events like display changes can clobber the styles.
+    // A display change can reset the extended styles.
     LONG_PTR ex = GetWindowLongPtrW(overlay_.get(), GWL_EXSTYLE);
     ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
     SetWindowLongPtrW(overlay_.get(), GWL_EXSTYLE, ex);
 
-    // WS_EX_LAYERED windows with unset layered attributes are undefined.
+    // A layered window stays invisible until its layered attributes are set.
     SetLayeredWindowAttributes(overlay_.get(), 0, 255, LWA_ALPHA);
 
     capture_excluded_ =
@@ -80,8 +81,8 @@ void overlay_blackout_controller::apply_window_flags() noexcept {
 }
 
 void overlay_blackout_controller::rearm_after_dwm_restart() noexcept {
-    // The PID lookup enumerates the session's processes, too costly for every tick; a DWM restart
-    // is a rare, user-visible event, so a 1-second probe cadence is more than enough.
+    // Finding the DWM process enumerates the session's processes, too costly for every tick, and a
+    // DWM restart is rare.
     const auto now = clock::now();
     if (now - last_dwm_pid_probe_ < std::chrono::seconds(1)) {
         return;

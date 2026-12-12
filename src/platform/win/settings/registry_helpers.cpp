@@ -106,8 +106,8 @@ std::string read_string(const registry_key& key, const wchar_t* name,
         return std::string{default_value};
     }
 
-    // Round up to a whole wchar_t so a malformed odd-byte REG_SZ cannot
-    // overflow the wstring buffer.
+    // Rounded up to whole characters, so that a malformed value with an odd byte count cannot
+    // overflow the buffer.
     const DWORD  wchar_count = (byte_size + sizeof(wchar_t) - 1) / sizeof(wchar_t);
     std::wstring wide(wchar_count, L'\0');
     DWORD        capacity = wchar_count * sizeof(wchar_t);
@@ -118,7 +118,7 @@ std::string read_string(const registry_key& key, const wchar_t* name,
         return std::string{default_value};
     }
 
-    // RegQueryValueExW includes the trailing NUL(s) in the returned length.
+    // `RegQueryValueExW` counts the terminating null characters in the length.
     while (!wide.empty() && wide.back() == L'\0') {
         wide.pop_back();
     }
@@ -148,7 +148,7 @@ std::vector<std::string> read_multi_sz(const registry_key& key, const wchar_t* n
         return default_value;
     }
 
-    // REG_MULTI_SZ: \0-separated strings terminated by a final \0.
+    // `REG_MULTI_SZ` holds null-terminated strings followed by one more null character.
     std::vector<std::string> out;
     const wchar_t*           cursor = buffer.c_str();
     const wchar_t*           end    = buffer.c_str() + buffer.size();
@@ -188,8 +188,8 @@ LSTATUS write_multi_sz(const registry_key& key, const wchar_t* name,
         return ERROR_INVALID_HANDLE;
     }
 
-    // REG_MULTI_SZ requires a final \0\0; enforce it even when every entry
-    // was empty, otherwise Windows reads the value as corrupt.
+    // Windows reads a `REG_MULTI_SZ` without the final pair of nulls as corrupt, so it gets one
+    // even when every entry is empty.
     std::wstring buf;
     for (const auto& s : values) {
         if (s.empty()) {

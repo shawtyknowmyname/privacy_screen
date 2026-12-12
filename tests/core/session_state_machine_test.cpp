@@ -73,7 +73,7 @@ TEST(session_state_machine, disarming_then_activate_jumps_straight_to_active) {
     sm.apply(make_event(ps::session_event_kind::activate_requested));
     sm.apply(make_event(ps::session_event_kind::arming_elapsed));
     sm.apply(make_event(ps::session_event_kind::deactivate_requested));
-    // Disarming; user changes mind inside the disarm window.
+    // The user changes their mind while privacy mode is turning off.
 
     auto fx = sm.apply(make_event(ps::session_event_kind::activate_requested));
     EXPECT_EQ(sm.current(), ps::session_state::active);

@@ -18,13 +18,11 @@ constexpr int width_px  = 260;
 constexpr int height_px = 44;
 constexpr int margin_px = 20;
 
-// Muted white label with a small green status dot: only visible in the
-// composited capture frame since the main overlay covers everything locally.
 constexpr COLORREF badge_text_color  = RGB(0xFF, 0xFF, 0xFF);
 constexpr COLORREF badge_text_shadow = RGB(0x1E, 0x1E, 0x1E);
 constexpr COLORREF badge_dot_color   = RGB(0x25, 0xE0, 0x8A);
 constexpr COLORREF badge_colorkey    = RGB(0x00, 0x00, 0x00);
-constexpr BYTE     badge_alpha       = 135; // ~53 % opacity on content
+constexpr BYTE     badge_alpha       = 135;
 
 constexpr int badge_dot_size_px = 10;
 constexpr int badge_dot_gap_px  = 10;
@@ -68,7 +66,7 @@ void paint_badge(HWND window) noexcept {
     }
     const auto bitmap_selection = wil::SelectObject(memory_dc.get(), bitmap.get());
 
-    // Color-key fill: every non-text pixel becomes fully transparent.
+    // Whatever is left in the color key shows as transparent.
     const RECT full = {0, 0, w, h};
     {
         const wil::unique_hbrush key{CreateSolidBrush(badge_colorkey)};
@@ -79,7 +77,6 @@ void paint_badge(HWND window) noexcept {
     const auto              font_selection = wil::SelectObject(memory_dc.get(), font.get());
     SetBkMode(memory_dc.get(), TRANSPARENT);
 
-    // Center the whole dot+gap+text group as one unit.
     SIZE text_size{};
     GetTextExtentPoint32W(memory_dc.get(), text, length, &text_size);
     const int group_w  = badge_dot_size_px + badge_dot_gap_px + text_size.cx;
@@ -87,7 +84,7 @@ void paint_badge(HWND window) noexcept {
     const int center_y = h / 2;
 
     {
-        // Matching pen + brush gives the circle a flat color edge.
+        // A pen in the brush color keeps the dot free of an outline.
         const wil::unique_hbrush dot_brush{CreateSolidBrush(badge_dot_color)};
         const wil::unique_hpen   dot_pen{CreatePen(PS_SOLID, 1, badge_dot_color)};
         const auto brush_selection = wil::SelectObject(memory_dc.get(), dot_brush.get());
@@ -96,7 +93,6 @@ void paint_badge(HWND window) noexcept {
                 start_x + badge_dot_size_px, center_y + badge_dot_size_px / 2);
     }
 
-    // Soft shadow + crisp white label, aligned after the dot.
     const int text_x  = start_x + badge_dot_size_px + badge_dot_gap_px;
     RECT      text_rc = {text_x, 0, w, h};
 
@@ -172,7 +168,6 @@ bool status_badge_overlay::create_badge(const std::string& text) noexcept {
     }
     text_ = text;
 
-    // Color-key the background and uniform-alpha everything else.
     SetLayeredWindowAttributes(window_.get(), badge_colorkey, badge_alpha,
                                LWA_COLORKEY | LWA_ALPHA);
     return true;

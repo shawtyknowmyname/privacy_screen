@@ -35,7 +35,7 @@ BOOL CALLBACK collect_window(HWND window, LPARAM context) noexcept {
         return TRUE;
     }
 
-    // The callback runs inside EnumWindows, so an exception must not leave it.
+    // The callback runs inside `EnumWindows`, so an exception must not leave it.
     try {
         collection.windows->push_back(
             {.owner_pid  = owner,
@@ -66,8 +66,8 @@ std::optional<core::system_snapshot> system_probe_impl::capture() noexcept {
             }
         }
 
-        // EnumWindows returns FALSE both when the walk fails and when the callback gives up; the
-        // list is incomplete either way.
+        // `EnumWindows` returns `FALSE` both when the walk fails and when the callback gives up;
+        // the list is incomplete either way.
         window_collection collection{.windows = &snapshot.windows};
         if (EnumWindows(&collect_window, reinterpret_cast<LPARAM>(&collection)) == 0
             || collection.failed) {

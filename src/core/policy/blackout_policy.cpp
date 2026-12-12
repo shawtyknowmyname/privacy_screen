@@ -33,8 +33,8 @@ void blackout_policy::adopt_activation() noexcept {
 
 std::optional<session_event> blackout_policy::evaluate(session_state current, detection_state ds,
                                                        time_point now) noexcept {
-    // Detector flip restarts debounce; ownership (`we_activated_`) outlives
-    // flips and is only released when the blackout cycle ends.
+    // A new verdict restarts the debounce. The policy keeps its claim on the activation, which ends
+    // only when privacy mode goes back to idle.
     if (ds != last_detector_state_) {
         last_detector_state_        = ds;
         last_detector_change_       = now;
@@ -46,8 +46,8 @@ std::optional<session_event> blackout_policy::evaluate(session_state current, de
         saw_active_since_emit_ = true;
     }
 
-    // Release ownership on idle only when the detector no longer sees a
-    // remote session, or when we never reached `active` (arming cancelled).
+    // At idle the policy lets go of the activation once no remote session is seen, or when
+    // privacy mode never got past arming.
     if (current == session_state::idle
         && (ds != detection_state::remote_active || !saw_active_since_emit_)) {
         we_activated_          = false;

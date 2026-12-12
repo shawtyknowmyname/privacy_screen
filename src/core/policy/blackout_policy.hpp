@@ -13,9 +13,9 @@
 
 namespace privacy_screen::core {
 
-/// Decides whether detector + session state justify posting an
-/// activate/deactivate event. In auto mode a detector flip must persist
-/// for `activate_delay_ms`/`deactivate_delay_ms` to debounce reconnects.
+/// Decides when auto-detect and always-on turn privacy mode on and off. In auto-detect mode a new
+/// verdict has to last for the activate or deactivate delay before it counts, so that a session
+/// that drops and reconnects does not toggle the display.
 class blackout_policy {
 public:
     using clock      = std::chrono::steady_clock;
@@ -31,8 +31,7 @@ public:
     /// once the detector sees no remote session. Call after `update_settings`.
     void adopt_activation() noexcept;
 
-    /// Called once per tick on the main thread; returns an event to post,
-    /// or nullopt.
+    /// Called on every tick. Returns the event to post, if any.
     [[nodiscard]] std::optional<session_event>
     evaluate(session_state current, detection_state detector_state, time_point now) noexcept;
 
@@ -42,19 +41,20 @@ private:
     detection_state last_detector_state_ = detection_state::unknown;
     time_point      last_detector_change_{};
 
-    // Exactly one event per stable detector state; cleared on every flip.
+    // Set once the current verdict has produced its event, so that a verdict that holds yields one
+    // event. A new verdict clears it.
     bool emitted_for_current_change_ = false;
 
-    // True while policy owns the current active state. Only policy-owned
-    // sessions are torn down on detector-no-remote; manual stays.
+    // Whether the policy turned on the current privacy mode. When the remote session ends, the
+    // policy turns off only privacy mode it turned on; what the user turned on stays.
     bool we_activated_ = false;
 
-    // True once the machine has been seen in `active` this cycle. Lets
-    // `evaluate` distinguish a completed auto session from an arming-cancel.
+    // Whether privacy mode has been fully on since the policy turned it on. Back at idle without
+    // that, the arming was cancelled rather than the session ended.
     bool saw_active_since_emit_ = false;
 
-    // One-shot for `always_on`; a user deactivate is respected until the mode
-    // changes.
+    // Set once always-on has turned privacy mode on, so that the user can turn it off until the
+    // mode changes.
     bool always_on_emitted_ = false;
 };
 

@@ -16,8 +16,7 @@ namespace privacy_screen::win::indicator {
 
 /// Watermark badge at the top centre of the primary monitor, visible only in the captured frame:
 /// it is not excluded from capture and stays right under the overlay, which hides it locally.
-/// WS_POPUP + WS_EX_LAYERED + WS_EX_TRANSPARENT + WS_EX_TOOLWINDOW + WS_EX_TOPMOST +
-/// WS_EX_NOACTIVATE. The text is the window title, which the paint handler reads.
+/// The text is the window title, which the paint handler reads.
 class status_badge_overlay final : public core::ports::status_indicator {
 public:
     /// `overlay_window` returns the window the badge has to stay under, or null if there is none.

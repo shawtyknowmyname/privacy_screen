@@ -48,7 +48,7 @@ TEST(blackout_policy, always_on_activates_when_idle) {
     s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
 
-    // First call: detector flip unknown -> no_remote, no event yet.
+    // The first look is a change of verdict, which the policy only notes.
     auto first = p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0));
     EXPECT_FALSE(first.has_value());
 
@@ -74,7 +74,7 @@ TEST(blackout_policy, auto_remote_debounces_activation) {
     EXPECT_EQ(fire->kind, ps::session_event_kind::activate_requested);
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 
-    // No re-emit while the detector stays remote_active.
+    // One event per verdict, however long it holds.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1600)).has_value());
     EXPECT_FALSE(
@@ -109,7 +109,7 @@ TEST(blackout_policy, auto_remote_debounces_deactivation) {
 TEST(blackout_policy, auto_remote_flip_before_delay_cancels_activation) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    // remote_active for 1000ms, then disappears before the delay elapses.
+    // The session goes away before the activate delay is over.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(0)).has_value());
     EXPECT_FALSE(
@@ -121,9 +121,9 @@ TEST(blackout_policy, auto_remote_flip_before_delay_cancels_activation) {
         p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(2500)).has_value());
 }
 
+// Arming follows the policy's own event, and the policy still has to end privacy mode once the
+// session ends.
 TEST(blackout_policy, retains_ownership_through_arming_before_deactivating) {
-    // Regression: policy must keep `we_activated_` across the idle -> arming
-    // -> active transition that follows its own emit.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(
@@ -148,9 +148,8 @@ TEST(blackout_policy, retains_ownership_through_arming_before_deactivating) {
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 }
 
+// Privacy mode the user turned on stays on, however long no remote session is seen.
 TEST(blackout_policy, manual_activate_is_not_auto_deactivated) {
-    // Regression: policy must not auto-tear-down a manual activation just
-    // because the stable-no_remote elapsed exceeds deactivate_delay_ms.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0)).has_value());
@@ -159,7 +158,7 @@ TEST(blackout_policy, manual_activate_is_not_auto_deactivated) {
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(10000)).has_value());
 
-    // User manually activates; policy did not emit, so it must not tear down.
+    // The user turns privacy mode on.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(10100)).has_value());
     EXPECT_FALSE(
@@ -168,10 +167,8 @@ TEST(blackout_policy, manual_activate_is_not_auto_deactivated) {
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(60000)).has_value());
 }
 
+// Turned off and on again during the session, privacy mode is still the policy's to end.
 TEST(blackout_policy, keeps_ownership_across_manual_toggle_during_remote) {
-    // Regression: a transient idle visit while the detector is still
-    // remote_active must not clear `we_activated_`. Ownership is only
-    // dropped when the machine is idle AND the detector is no_remote.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(
@@ -183,7 +180,7 @@ TEST(blackout_policy, keeps_ownership_across_manual_toggle_during_remote) {
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(2000)).has_value());
 
-    // User toggles overlay off then on while the remote peer is connected.
+    // The user turns privacy mode off and on again while the session goes on.
     EXPECT_FALSE(p.evaluate(ps::session_state::disarming, det_state::remote_active, at_ms(2100))
                      .has_value());
     EXPECT_FALSE(
@@ -205,10 +202,8 @@ TEST(blackout_policy, keeps_ownership_across_manual_toggle_during_remote) {
     EXPECT_EQ(fire->source, ps::trigger::auto_remote);
 }
 
+// Once its session is over, the policy leaves privacy mode the user turns on later alone.
 TEST(blackout_policy, releases_ownership_when_idle_and_remote_gone) {
-    // Regression: when the machine reaches idle AND detector is no_remote,
-    // ownership must drop so a later manual activate is not torn down by
-    // an unrelated detector flip.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(
@@ -221,11 +216,11 @@ TEST(blackout_policy, releases_ownership_when_idle_and_remote_gone) {
     auto deact = p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(7000));
     ASSERT_TRUE(deact.has_value());
 
-    // Ownership drops here.
+    // Back at idle with no session, the policy lets go.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(7300)).has_value());
 
-    // Manual activate; later detector flips must not tear it down.
+    // The user turns privacy mode on; sessions that come and go must not end it.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(8000)).has_value());
     EXPECT_FALSE(
@@ -236,9 +231,9 @@ TEST(blackout_policy, releases_ownership_when_idle_and_remote_gone) {
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(20000)).has_value());
 }
 
+// An arming the user cancelled never made privacy mode the policy's, so a later activation by the
+// user is theirs to end.
 TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
-    // Regression: adoption of `we_activated_` requires reaching `active`.
-    // Cancelling during arming (arming -> idle) must not claim ownership.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(
@@ -246,13 +241,13 @@ TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
     auto emitted = p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1500));
     ASSERT_TRUE(emitted.has_value());
 
-    // User cancels during arming: state machine goes arming -> idle.
+    // The user cancels while privacy mode is turning on.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::arming, det_state::remote_active, at_ms(1600)).has_value());
     EXPECT_FALSE(
         p.evaluate(ps::session_state::idle, det_state::remote_active, at_ms(1700)).has_value());
 
-    // Later manual activate; remote peer still connected, then disconnects.
+    // The user turns it on later while the session goes on, and then the session ends.
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(3000)).has_value());
     EXPECT_FALSE(
@@ -264,17 +259,15 @@ TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
         p.evaluate(ps::session_state::active, det_state::no_remote, at_ms(30000)).has_value());
 }
 
+// Always-on turns privacy mode on once per mode change, so that the user can turn it off.
 TEST(blackout_policy, always_on_emits_once_per_settings_period) {
-    // Regression: always_on must emit exactly once per settings period,
-    // not every idle tick.
     ps::settings s;
     s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
 
-    // Detector flip unknown -> no_remote: no event.
+    // The first look is a change of verdict, which the policy only notes.
     EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0)).has_value());
 
-    // One-shot emit.
     auto emitted = p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(1));
     ASSERT_TRUE(emitted.has_value());
     EXPECT_EQ(emitted->source, ps::trigger::config);
@@ -288,9 +281,8 @@ TEST(blackout_policy, always_on_emits_once_per_settings_period) {
         p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(60000)).has_value());
 }
 
+// After a mode switch the policy no longer owns the activation it raised, so it does not end it.
 TEST(blackout_policy, update_settings_releases_ownership) {
-    // Regression: update_settings must drop `we_activated_` so a mode toggle
-    // cannot later tear down an unrelated manual activation.
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
     EXPECT_FALSE(

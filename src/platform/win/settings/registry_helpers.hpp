@@ -13,11 +13,12 @@
 
 namespace privacy_screen::win::settings {
 
-/// Thin RAII + typed-get/set layer over the Win32 registry API.
+/// A registry key under `HKEY_CURRENT_USER`, closed with the object. The functions below read and
+/// write typed values through it.
 ///
-/// `open_*` never create (load paths leave no footprint); `create_*` are
-/// write-only. Readers return the default on an invalid key; writers no-op.
-/// Strings cross the UTF-8 / UTF-16 boundary inside the helpers.
+/// `open_*` never creates a key, so loading leaves nothing behind, and `create_*` is for writing. A
+/// read from an invalid key returns the default; a write to one fails. Strings are UTF-8 on the C++
+/// side.
 class registry_key {
 public:
     registry_key() = default;
@@ -28,16 +29,16 @@ public:
     registry_key& operator=(const registry_key&) = delete;
     registry_key& operator=(registry_key&&) noexcept;
 
-    /// Read-only HKCU open; invalid key if the subpath is missing.
+    /// Opens `subpath` for reading. The key is invalid if it does not exist.
     static registry_key open_hkcu(const wchar_t* subpath) noexcept;
 
-    /// Create-or-open HKCU; write paths only.
+    /// Opens `subpath` for writing, creating it if needed.
     static registry_key create_hkcu(const wchar_t* subpath) noexcept;
 
-    /// Read-only subkey open; invalid key if missing.
+    /// Opens the subkey `name` for reading. The key is invalid if it does not exist.
     [[nodiscard]] registry_key open_subkey(const wchar_t* name) const noexcept;
 
-    /// Create-or-open subkey; write paths only.
+    /// Opens the subkey `name` for writing, creating it if needed.
     [[nodiscard]] registry_key create_subkey(const wchar_t* name) noexcept;
 
     [[nodiscard]] HKEY handle() const noexcept {
@@ -65,10 +66,8 @@ std::vector<std::string> read_multi_sz(const registry_key& key, const wchar_t* n
 
 bool read_bool(const registry_key& key, const wchar_t* name, bool default_value) noexcept;
 
-/// Returns ERROR_SUCCESS on success or the Win32 error code reported by
-/// RegSetValueExW. An invalid key short-circuits to ERROR_INVALID_HANDLE
-/// instead of silently no-op'ing, so a broken write cannot masquerade as a
-/// successful one.
+/// The writes return `ERROR_SUCCESS` or the error `RegSetValueExW` reported. An invalid key gives
+/// `ERROR_INVALID_HANDLE`, so a write that never happened cannot pass for one that did.
 LSTATUS write_dword(const registry_key& key, const wchar_t* name, std::uint32_t value) noexcept;
 
 LSTATUS write_string(const registry_key& key, const wchar_t* name, std::string_view value);
@@ -78,9 +77,8 @@ LSTATUS write_multi_sz(const registry_key& key, const wchar_t* name,
 
 LSTATUS write_bool(const registry_key& key, const wchar_t* name, bool value) noexcept;
 
-/// Reads an enum stored as DWORD; values outside [0, max_inclusive] fall
-/// back to the default so a corrupted registry edit cannot produce an
-/// unknown enumerator.
+/// Reads an enum stored as a DWORD. A value above `max_inclusive` gives `default_value`, so an
+/// edited registry cannot produce an unknown enumerator.
 template <typename E>
     requires std::is_enum_v<E>
 E read_enum_in_range(const registry_key& key, const wchar_t* name, E default_value,

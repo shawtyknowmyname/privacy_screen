@@ -7,7 +7,7 @@
 
 namespace privacy_screen::core {
 
-/// What remote-session detection concluded on its latest poll.
+/// What remote-session detection concluded on its latest look.
 enum class detection_state : std::uint8_t {
     unknown       = 0, ///< too early, or detection has not run yet
     no_remote     = 1, ///< confident: no remote session attached
