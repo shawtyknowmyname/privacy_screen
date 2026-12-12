@@ -12,27 +12,15 @@ add_executable(privacy_screen_tests
     platform/remote/rdp_session_detector_test.cpp
     platform/remote/rustdesk_state_decider_test.cpp
     infra/registry_config_store_test.cpp
-    # Platform / infra translation units that the tests cover. They
-    # are also compiled into the main exe target; duplicating here
-    # keeps the test target self-contained without pulling the whole
-    # exe graph into a static library.
-    ${CMAKE_SOURCE_DIR}/src/platform/win/display/dwm_process.cpp
-    ${CMAKE_SOURCE_DIR}/src/platform/win/display/overlay_blackout_controller.cpp
-    ${CMAKE_SOURCE_DIR}/src/platform/win/remote/composite_detector.cpp
-    ${CMAKE_SOURCE_DIR}/src/platform/win/remote/rdp_session_detector.cpp
-    ${CMAKE_SOURCE_DIR}/src/infra/config/registry_config_store.cpp
-    ${CMAKE_SOURCE_DIR}/src/infra/config/registry_helpers.cpp
 )
 
-target_include_directories(privacy_screen_tests PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-)
+target_include_directories(privacy_screen_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(privacy_screen_tests PRIVATE
-    privacy_screen_core
+    privacy_screen_platform
+    privacy_screen_build_options
     GTest::gtest
     GTest::gtest_main
-    advapi32    # registry functions used by registry_config_store
 )
 
 include(GoogleTest)

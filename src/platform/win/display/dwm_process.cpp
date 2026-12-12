@@ -7,8 +7,6 @@
 
 #include <wchar.h>
 
-#pragma comment(lib, "wtsapi32.lib")
-
 namespace privacy_screen::win::display {
 
 DWORD current_session_dwm_pid() noexcept {

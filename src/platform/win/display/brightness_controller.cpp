@@ -8,8 +8,6 @@
 
 #include <comdef.h>
 
-#pragma comment(lib, "wbemuuid.lib")
-
 namespace privacy_screen::win::display {
 
 namespace {
