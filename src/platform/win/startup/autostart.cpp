@@ -22,4 +22,15 @@ bool autostart::set_enabled(bool enabled) noexcept {
                    : delete_autostart_task(task_name);
 }
 
+bool autostart::refresh() noexcept {
+    if (!is_enabled()) {
+        return false;
+    }
+    // Replaces the definition of a task registered with settings that stop
+    // the app on battery power and after three days. A failure leaves the old
+    // task in place, which still starts the app.
+    (void)register_autostart_task(task_name);
+    return true;
+}
+
 } // namespace privacy_screen::win::startup

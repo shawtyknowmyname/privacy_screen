@@ -82,7 +82,11 @@ Fix the underlying write failure. Changes made in Settings still apply for the c
 
 ## Autostart launches a stale path
 
-Caused by moving or renaming the exe after enabling **Start with Windows**. The scheduled task keeps the old path, and the tray menu still shows the option as checked because it only checks that the task exists. Toggle it off and back on to re-register the task with the current path.
+Caused by moving or renaming the exe after enabling **Start with Windows**. The scheduled task keeps the old path until the exe starts from its new location: every start points an existing task at the running exe. Start the exe once by hand from where it now lives.
+
+## The app closes on battery power or after a few days
+
+Versions before 1.0.4 registered the autostart task with Task Scheduler's defaults, which do not start a task on battery power, stop it when a laptop is unplugged and end it after three days. Starting 1.0.4 or later re-registers the task without those limits, and Task Scheduler applies them to a copy it has already started.
 
 ## Settings dialog is clipped at 150% + DPI
 
