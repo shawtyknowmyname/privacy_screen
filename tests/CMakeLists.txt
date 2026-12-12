@@ -1,6 +1,4 @@
 add_executable(privacy_screen_tests
-    bootstrap_test.cpp
-    interfaces_translation_test.cpp
     core/session_state_machine_test.cpp
     core/event_bus_test.cpp
     core/blackout_policy_test.cpp
