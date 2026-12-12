@@ -25,6 +25,7 @@ add_executable(privacy_screen_tests
     platform/startup/task_scheduler_test.cpp
     platform/system/os_events_test.cpp
     platform/system/system_probe_impl_test.cpp
+    platform/tray/tray_ui_impl_test.cpp
 )
 
 # The dialog test needs the template, which the app otherwise embeds through its own resources.
