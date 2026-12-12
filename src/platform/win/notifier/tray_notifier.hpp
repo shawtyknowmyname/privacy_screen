@@ -21,6 +21,8 @@ public:
     void announce_state(core::session_state new_state,
                         std::string_view    reason) noexcept override;
 
+    void announce_blank_failed() noexcept override;
+
     void announce(std::string_view title,
                   std::string_view body) noexcept override;
 

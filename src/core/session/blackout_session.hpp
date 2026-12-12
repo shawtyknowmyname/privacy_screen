@@ -71,6 +71,7 @@ public:
 
 private:
     void dispatch_effects(transition_effects fx, trigger source) noexcept;
+    void confirm_pending_blank() noexcept;
 
     dependencies          deps_;
     infra::config::settings settings_;
@@ -84,6 +85,10 @@ private:
 
     // Shown in the tray tooltip and toast subtitles.
     std::string last_reason_;
+
+    // Entering active failed to blank the display. Only set in `active`:
+    // every way out of it restores the display, which clears the flag.
+    bool blank_pending_ = false;
 };
 
 } // namespace privacy_screen::core

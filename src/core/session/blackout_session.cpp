@@ -67,6 +67,7 @@ void blackout_session::panic() noexcept {
     machine_.reset_to_idle();
     arming_expiry_.reset();
     disarming_expiry_.reset();
+    blank_pending_ = false;
     if (deps_.events != nullptr) {
         deps_.events->push({session_event_kind::panic, trigger::panic});
     }
@@ -83,6 +84,8 @@ void blackout_session::tick(time_point now) noexcept {
     if (disarming_expiry_.has_value() && state != session_state::disarming) {
         disarming_expiry_.reset();
     }
+
+    confirm_pending_blank();
 
     if (arming_expiry_.has_value() && now >= *arming_expiry_) {
         arming_expiry_.reset();
@@ -137,12 +140,15 @@ void blackout_session::dispatch_effects(transition_effects fx, trigger source) n
         }
     }
 
+    bool blank_failed = false;
     if (fx.enter_blank) {
         if (deps_.screen != nullptr) {
-            (void)deps_.screen->blank_local();
+            blank_failed   = !deps_.screen->blank_local();
+            blank_pending_ = blank_failed;
         }
     }
     if (fx.enter_restore) {
+        blank_pending_ = false;
         if (deps_.screen != nullptr) {
             (void)deps_.screen->restore_local();
         }
@@ -158,7 +164,11 @@ void blackout_session::dispatch_effects(transition_effects fx, trigger source) n
         deps_.tray->set_state(s, last_reason_);
     }
     if (deps_.notifier != nullptr) {
-        deps_.notifier->announce_state(s, last_reason_);
+        if (blank_failed) {
+            deps_.notifier->announce_blank_failed();
+        } else {
+            deps_.notifier->announce_state(s, last_reason_);
+        }
     }
     if (deps_.indicator != nullptr) {
         if (s == session_state::active) {
@@ -166,6 +176,18 @@ void blackout_session::dispatch_effects(transition_effects fx, trigger source) n
         } else {
             deps_.indicator->hide();
         }
+    }
+}
+
+void blackout_session::confirm_pending_blank() noexcept {
+    // The screen controller retries a failed blank on its own; the `active`
+    // toast is held back until the display is actually blank.
+    if (!blank_pending_ || deps_.screen == nullptr || !deps_.screen->is_blanked()) {
+        return;
+    }
+    blank_pending_ = false;
+    if (deps_.notifier != nullptr) {
+        deps_.notifier->announce_state(session_state::active, last_reason_);
     }
 }
 

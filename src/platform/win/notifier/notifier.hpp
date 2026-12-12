@@ -24,6 +24,11 @@ public:
     virtual void announce_state(core::session_state new_state,
                                 std::string_view    reason) noexcept = 0;
 
+    /// Replaces the `active` toast when entering active could not blank the
+    /// display. The screen controller keeps retrying, and `announce_state`
+    /// for `active` follows once the display is actually blank.
+    virtual void announce_blank_failed() noexcept = 0;
+
     /// Freeform notification for non-state events.
     virtual void announce(std::string_view title,
                           std::string_view body) noexcept = 0;
