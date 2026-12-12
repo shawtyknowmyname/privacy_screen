@@ -2,6 +2,7 @@
 # tested without a desktop session; the `layering` test enforces it.
 add_library(privacy_screen_core STATIC
     core/control/privacy_mode_controller.cpp
+    core/detection/remote_session_rules.cpp
     core/logging/log.cpp
     core/policy/blackout_policy.cpp
     core/presentation/presenter.cpp

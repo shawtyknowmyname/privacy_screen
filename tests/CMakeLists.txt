@@ -3,6 +3,7 @@ add_executable(privacy_screen_tests
     core/logging_test.cpp
     core/presenter_test.cpp
     core/privacy_mode_controller_test.cpp
+    core/remote_session_rules_test.cpp
     core/session_controller_test.cpp
     core/session_state_machine_test.cpp
     platform/common/message_window_test.cpp
