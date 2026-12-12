@@ -56,7 +56,6 @@ private:
     void apply_window_flags() noexcept;
     void apply_bounds() noexcept;
 
-    static DWORD current_dwm_pid() noexcept;
     static RECT virtual_screen_bounds() noexcept;
 
     static LRESULT CALLBACK wnd_proc(HWND, UINT, WPARAM, LPARAM);

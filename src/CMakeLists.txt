@@ -18,6 +18,7 @@ add_executable(privacy_screen WIN32
     infra/config/registry_helpers.cpp
     platform/win/display/brightness_controller.cpp
     platform/win/display/composite_blackout_controller.cpp
+    platform/win/display/dwm_process.cpp
     platform/win/display/overlay_blackout_controller.cpp
     platform/win/hotkey/global_hotkey_service.cpp
     platform/win/indicator/status_badge_overlay.cpp
