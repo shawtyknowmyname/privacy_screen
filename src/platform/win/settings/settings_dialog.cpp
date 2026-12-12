@@ -3,6 +3,7 @@
 
 #include "platform/win/settings/settings_dialog.hpp"
 
+#include "platform/win/common/unicode.hpp"
 #include "product_info.h"
 
 #include <commctrl.h>
@@ -50,42 +51,6 @@ struct dialog_state {
     bool     saved = false;
     HFONT    font  = nullptr;
 };
-
-std::wstring utf8_to_wide(std::string_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
-    if (need <= 0) {
-        return {};
-    }
-    std::wstring w(static_cast<std::size_t>(need), L'\0');
-    const int    written =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), need);
-    if (written <= 0) {
-        return {};
-    }
-    return w;
-}
-
-std::string wide_to_utf8(std::wstring_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr,
-                                         0, nullptr, nullptr);
-    if (need <= 0) {
-        return {};
-    }
-    std::string out(static_cast<std::size_t>(need), '\0');
-    const int   written = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                                              out.data(), need, nullptr, nullptr);
-    if (written <= 0) {
-        return {};
-    }
-    return out;
-}
 
 HWND make_control(HWND parent, const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y,
                   int w, int h, int id, HFONT font) {

@@ -12,6 +12,7 @@ target_link_libraries(privacy_screen_core PRIVATE privacy_screen_build_options)
 
 # Win32 implementations of the interfaces the core and the app depend on.
 add_library(privacy_screen_platform STATIC
+    platform/win/common/unicode.cpp
     platform/win/diagnostics/crash_dump.cpp
     platform/win/display/brightness_controller.cpp
     platform/win/display/composite_blackout_controller.cpp

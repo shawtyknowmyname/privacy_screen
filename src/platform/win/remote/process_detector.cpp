@@ -3,6 +3,8 @@
 
 #include "platform/win/remote/process_detector.hpp"
 
+#include "platform/win/common/unicode.hpp"
+
 #include <windows.h>
 #include <tlhelp32.h>
 
@@ -23,42 +25,6 @@ std::wstring to_lower_wide(std::wstring_view s) {
     return out;
 }
 
-std::wstring utf8_to_lower_wide(const std::string& s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
-    if (need <= 0) {
-        return {};
-    }
-    std::wstring wide(static_cast<std::size_t>(need), L'\0');
-    const int    written =
-        MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), wide.data(), need);
-    if (written <= 0) {
-        return {};
-    }
-    return to_lower_wide(wide);
-}
-
-std::string wide_to_utf8(std::wstring_view s) {
-    if (s.empty()) {
-        return {};
-    }
-    const int need = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr,
-                                         0, nullptr, nullptr);
-    if (need <= 0) {
-        return {};
-    }
-    std::string out(static_cast<std::size_t>(need), '\0');
-    const int   written = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
-                                              out.data(), need, nullptr, nullptr);
-    if (written <= 0) {
-        return {};
-    }
-    return out;
-}
-
 } // namespace
 
 process_detector::process_detector(std::vector<std::string>  watched,
@@ -74,7 +40,7 @@ void process_detector::set_watched(std::vector<std::string> watched) {
         if (name.empty()) {
             continue;
         }
-        watched_lower_.emplace_back(utf8_to_lower_wide(name));
+        watched_lower_.emplace_back(to_lower_wide(utf8_to_wide(name)));
     }
     // Invalidate cache so the new watchlist is observed on the next poll.
     last_poll_.reset();
