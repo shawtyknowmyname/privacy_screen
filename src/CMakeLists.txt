@@ -1,5 +1,5 @@
 # Domain and session logic. Must stay free of Windows headers so it can be
-# tested without a desktop session.
+# tested without a desktop session; the `layering` test enforces it.
 add_library(privacy_screen_core STATIC
     core/events/event_bus.cpp
     core/logging/log.cpp
@@ -8,12 +8,7 @@ add_library(privacy_screen_core STATIC
     core/session/session_state_machine.cpp
 )
 target_include_directories(privacy_screen_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(privacy_screen_core
-    PUBLIC
-        privacy_screen_product_info
-    PRIVATE
-        privacy_screen_build_options
-)
+target_link_libraries(privacy_screen_core PRIVATE privacy_screen_build_options)
 
 # Win32 implementations of the interfaces the core and the app depend on.
 add_library(privacy_screen_platform STATIC
@@ -45,6 +40,7 @@ target_link_libraries(privacy_screen_platform
         WIL::WIL
     PRIVATE
         privacy_screen_build_options
+        privacy_screen_product_info
         advapi32
         comctl32
         gdi32
@@ -65,6 +61,7 @@ add_executable(privacy_screen WIN32
 target_link_libraries(privacy_screen PRIVATE
     privacy_screen_platform
     privacy_screen_build_options
+    privacy_screen_product_info
 )
 
 # resource.rc embeds the generated app.manifest itself; a linker-generated

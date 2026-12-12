@@ -29,3 +29,9 @@ gtest_discover_tests(privacy_screen_tests
     DISCOVERY_MODE    PRE_TEST
     DISCOVERY_TIMEOUT 60
 )
+
+# One stray include is enough to break the layer rules, so a test guards them.
+add_test(NAME layering
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR}/src
+            -P ${PROJECT_SOURCE_DIR}/cmake/check_layering.cmake
+)
