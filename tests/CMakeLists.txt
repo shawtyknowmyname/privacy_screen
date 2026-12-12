@@ -4,6 +4,7 @@ add_executable(privacy_screen_tests
     core/session_state_machine_test.cpp
     core/event_bus_test.cpp
     core/blackout_policy_test.cpp
+    platform/display/overlay_blackout_controller_test.cpp
     platform/remote/composite_detector_test.cpp
     platform/remote/anydesk_class_match_test.cpp
     platform/remote/rdp_session_detector_test.cpp
@@ -13,6 +14,7 @@ add_executable(privacy_screen_tests
     # are also compiled into the main exe target; duplicating here
     # keeps the test target self-contained without pulling the whole
     # exe graph into a static library.
+    ${CMAKE_SOURCE_DIR}/src/platform/win/display/overlay_blackout_controller.cpp
     ${CMAKE_SOURCE_DIR}/src/platform/win/remote/composite_detector.cpp
     ${CMAKE_SOURCE_DIR}/src/platform/win/remote/rdp_session_detector.cpp
     ${CMAKE_SOURCE_DIR}/src/infra/config/registry_config_store.cpp
