@@ -3,6 +3,7 @@
 
 #include "app/composition_root.hpp"
 
+#include "core/domain/system_event.hpp"
 #include "core/domain/trigger.hpp"
 #include "core/logging/log.hpp"
 #include "product_info.h"
@@ -211,6 +212,10 @@ void composition_root::on_taskbar_created() noexcept {
         return;
     }
     tray_.on_taskbar_created();
+}
+
+void composition_root::on_system_event(core::system_event event) noexcept {
+    core::logging::info("System event: {}", core::to_string(event));
 }
 
 void composition_root::on_shutdown() noexcept {

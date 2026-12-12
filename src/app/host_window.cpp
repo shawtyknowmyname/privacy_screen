@@ -7,6 +7,8 @@
 #include "platform/win/common/hresult.hpp"
 #include "platform/win/tray/tray_ui_impl.hpp"
 
+#include <utility>
+
 namespace privacy_screen::app {
 
 namespace {
@@ -44,6 +46,13 @@ std::expected<std::unique_ptr<host_window>, HRESULT> host_window::create(HICON i
     }
 
     window->taskbar_created_message_ = listen_for_taskbar_created(window->handle());
+
+    if (auto subscribed = win::system::subscribe_to_session_changes(window->handle())) {
+        window->session_notification_ = std::move(*subscribed);
+    } else {
+        core::logging::warning("Lock and remote connection changes will not be seen ({})",
+                               win::hresult_text{subscribed.error()});
+    }
     return window;
 }
 
@@ -56,6 +65,7 @@ LRESULT host_window::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
         if (handler_ != nullptr) {
             handler_->on_shutdown();
         }
+        session_notification_.reset();
         KillTimer(handle(), tick_timer_id);
         PostQuitMessage(0);
         return 0;
@@ -67,6 +77,12 @@ LRESULT host_window::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
     if (taskbar_created_message_ != 0 && message == taskbar_created_message_) {
         handler_->on_taskbar_created();
         return 0;
+    }
+
+    // The default procedure still gives each of these messages the reply Windows expects.
+    if (const auto event = win::system::translate_system_message(message, wparam)) {
+        handler_->on_system_event(*event);
+        return message_window::handle_message(message, wparam, lparam);
     }
 
     switch (message) {

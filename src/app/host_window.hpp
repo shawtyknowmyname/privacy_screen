@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include "core/domain/system_event.hpp"
 #include "platform/win/common/message_window.hpp"
+#include "platform/win/system/os_events.hpp"
 
 #include <windows.h>
 
@@ -13,11 +15,12 @@
 
 namespace privacy_screen::app {
 
-/// Hidden window that receives the app's timer, hotkey, tray and shell messages and passes them
-/// to a `handler`. Closing it ends the message loop.
+/// Hidden window that receives the app's timer, hotkey, tray, shell, session, power and display
+/// messages and passes them to a `handler`. Closing it ends the message loop.
 ///
 /// A top-level window rather than a message-only one, because `HWND_MESSAGE` windows never
-/// receive the `TaskbarCreated` broadcast. `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
+/// receive broadcasts such as `TaskbarCreated`, `WM_ENDSESSION` or `WM_DISPLAYCHANGE`.
+/// `WS_EX_TOOLWINDOW` keeps it out of Alt+Tab.
 class host_window final : public win::message_window {
 public:
     /// What the app does with the messages. Called on the thread that runs the message loop.
@@ -35,6 +38,10 @@ public:
         virtual void on_tray_message(LPARAM event) noexcept    = 0;
         virtual bool on_menu_command(UINT command_id) noexcept = 0;
         virtual void on_taskbar_created() noexcept             = 0;
+
+        /// Runs before the message is answered, so for `suspending` and `session_ending` the work
+        /// is done before Windows goes ahead.
+        virtual void on_system_event(core::system_event event) noexcept = 0;
 
         /// The window is being destroyed and the message loop is about to end.
         virtual void on_shutdown() noexcept = 0;
@@ -56,8 +63,9 @@ private:
 
     LRESULT handle_message(UINT message, WPARAM wparam, LPARAM lparam) noexcept override;
 
-    handler* handler_                 = nullptr;
-    UINT     taskbar_created_message_ = 0;
+    handler*                                 handler_                 = nullptr;
+    UINT                                     taskbar_created_message_ = 0;
+    win::system::unique_session_notification session_notification_;
 };
 
 } // namespace privacy_screen::app
