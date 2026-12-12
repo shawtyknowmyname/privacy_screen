@@ -64,8 +64,8 @@ void privacy_mode_controller::update_settings(const settings& updated, time_poin
     sync();
 }
 
-void privacy_mode_controller::panic() noexcept {
-    session_.reset();
+void privacy_mode_controller::stop(time_point now) noexcept {
+    session_.stop(now);
     if (deps_.screen != nullptr) {
         display_ = deps_.screen->reconcile({});
     }

@@ -55,12 +55,12 @@ public:
     /// Turns privacy mode off while it is on or turning on, and on otherwise.
     void toggle(trigger source, time_point now) noexcept;
 
-    /// Asks the screen to show again and goes back to idle. Safe to call while another call on
-    /// this object is still running further up the stack.
-    void panic() noexcept;
+    /// Asks the screen to show again and goes back to idle, for when the app closes. Safe to call
+    /// while another call on this object is still running further up the stack.
+    void stop(time_point now) noexcept;
 
     /// Reacts to a change of the session, the power state or the display layout. `session_ending`
-    /// is left to the caller, which shuts down with `panic()`.
+    /// is left to the caller, which shuts down with `stop()`.
     void on_system_event(system_event event) noexcept;
 
     /// Replaces the live configuration. The policy sees it on the next tick, the tray menu at once.
@@ -93,7 +93,7 @@ private:
     std::optional<tray_view>     rendered_tray_;
 
     // A port can wait on another process, as the tray does on Explorer, and Windows delivers sent
-    // messages such as `WM_POWERBROADCAST` meanwhile, so an event, a request or a panic can arrive
+    // messages such as `WM_POWERBROADCAST` meanwhile, so an event, a request or a stop can arrive
     // in the middle of `sync`. It only updates the session and marks the sync as stale; the outer
     // `sync` then goes round again.
     bool syncing_    = false;

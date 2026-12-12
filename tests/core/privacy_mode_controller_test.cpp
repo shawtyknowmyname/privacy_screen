@@ -211,12 +211,12 @@ TEST(privacy_mode_controller, a_request_during_a_blank_is_applied_after_it) {
     EXPECT_FALSE(h.screen.covered);
 }
 
-// Windows can end the session while a blank is in flight; the blank finishing after the panic
+// Windows can end the session while a blank is in flight; the blank finishing after the stop
 // must not leave the display covered.
-TEST(privacy_mode_controller, a_panic_during_a_blank_leaves_the_display_restored) {
+TEST(privacy_mode_controller, a_stop_during_a_blank_leaves_the_display_restored) {
     harness h;
     h.screen.while_covering = [&h] {
-        h.controller.panic();
+        h.controller.stop(h.now);
     };
     h.activate();
 

@@ -192,7 +192,7 @@ void composition_root::on_shutdown() noexcept {
     booted_ = false;
 
     settings_dialog_.close();
-    privacy_.panic();
+    privacy_.stop(clock::now());
     // Windows may end the process as soon as this returns, and a dimmed backlight would outlive it.
     if (!worker_.wait_idle(shutdown_wait)) {
         core::logging::warning("The backlight may still be dimmed at exit");
