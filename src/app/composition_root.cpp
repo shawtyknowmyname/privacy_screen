@@ -7,6 +7,10 @@
 #include "core/logging/log.hpp"
 #include "product_info.h"
 
+#include <format>
+#include <string>
+#include <string_view>
+
 namespace privacy_screen::app {
 
 composition_root::composition_root(HWND owner)
@@ -141,15 +145,17 @@ bool composition_root::bootstrap() {
                         "saved to the registry.");
     };
     b.show_about = [this]() {
-        MessageBoxW(owner_,
-                    PRIVACY_SCREEN_DISPLAY_NAME_W L" " PRIVACY_SCREEN_VERSION_STRING L"\n\n"
-                    L"One-way display privacy for the host of a remote desktop "
-                    L"session on Windows.\n\n"
-                    L"Copyright 2026 shawtyknowmyname\n"
-                    L"Licensed under the Apache License, Version 2.0\n\n"
-                    L"https://github.com/shawtyknowmyname/privacy_screen",
-                    L"About " PRIVACY_SCREEN_DISPLAY_NAME_W,
-                    MB_OK | MB_ICONINFORMATION);
+        constexpr std::wstring_view name = PRIVACY_SCREEN_DISPLAY_NAME_W;
+
+        const std::wstring text = std::format(
+            L"{} {}\n\n"
+            L"One-way display privacy for the host of a remote desktop session on Windows.\n\n"
+            L"Copyright 2026 shawtyknowmyname\n"
+            L"Licensed under the Apache License, Version 2.0\n\n"
+            L"https://github.com/shawtyknowmyname/privacy_screen",
+            name, PRIVACY_SCREEN_VERSION_STRING_W);
+        const std::wstring title = std::format(L"About {}", name);
+        MessageBoxW(owner_, text.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
     };
     b.quit = [this]() {
         PostMessageW(owner_, WM_CLOSE, 0, 0);

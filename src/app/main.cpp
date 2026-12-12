@@ -18,6 +18,9 @@
 #include <wil/resource.h>
 
 #include <filesystem>
+#include <format>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -106,6 +109,17 @@ bool register_window_class(HINSTANCE instance) {
     return RegisterClassExW(&wc) != 0;
 }
 
+void show_already_running() {
+    constexpr std::wstring_view name = PRIVACY_SCREEN_DISPLAY_NAME_W;
+
+    const std::wstring text = std::format(
+        L"{0} is already running.\n\n"
+        L"Check the system tray for its icon. If the icon is missing, open Task Manager, end the "
+        L"{0} process, then start again.",
+        name);
+    MessageBoxW(nullptr, text.c_str(), name.data(), MB_OK | MB_ICONINFORMATION);
+}
+
 // Without a log the app still has to run, so failures here are silent.
 void start_logging(const std::filesystem::path& directory) noexcept {
     auto sink = privacy_screen::win::logging::file_log_sink::open(directory);
@@ -154,13 +168,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
     if (already_running) {
-        MessageBoxW(nullptr,
-                    PRIVACY_SCREEN_DISPLAY_NAME_W L" is already running.\n\n"
-                    L"Check the system tray for its icon. If the icon is missing, open Task "
-                    L"Manager, end the " PRIVACY_SCREEN_DISPLAY_NAME_W L" process, then start "
-                    L"again.",
-                    PRIVACY_SCREEN_DISPLAY_NAME_W,
-                    MB_OK | MB_ICONINFORMATION);
+        show_already_running();
         return 0;
     }
 
