@@ -72,7 +72,7 @@ The tray menu is the supported runtime path. Editing `HKCU\Software\privacy_scre
 
 ### Panic path is single-point-of-failure on the main thread
 
-`blackout_session::panic()` restores the overlay and brightness synchronously on the main thread; it is called from `composition_root::shutdown()`. If the main message pump deadlocks, `panic()` cannot run; the host user has to kill the process via Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is killed.
+`blackout_session::panic()` restores the overlay and brightness synchronously on the main thread; it is called from `composition_root::on_shutdown()` when the app exits and when Windows ends the session. If the main message pump deadlocks, `panic()` cannot run; the host user has to kill the process via Task Manager. The overlay is click-through, so this does not leave input blocked - the worst case is a stuck black overlay until the process is killed.
 
 ### Save failures are reported but not retried
 
