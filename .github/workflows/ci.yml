@@ -7,6 +7,21 @@ on:
         branches: [main]
 
 jobs:
+    format:
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            # Same version as the one bundled with Visual Studio 2022, so formatting in the IDE
+            # gives exactly what this check expects.
+            - name: Install clang-format
+              run: pipx install clang-format==19.1.5
+
+            - name: Check formatting
+              run: git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format --dry-run --Werror
+
     build-and-test:
         runs-on: windows-2022
 
