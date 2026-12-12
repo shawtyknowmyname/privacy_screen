@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "core/common/session_event.hpp"
-#include "core/common/session_state.hpp"
+#include "core/domain/session_event.hpp"
+#include "core/domain/session_state.hpp"
 
 namespace privacy_screen::core {
 

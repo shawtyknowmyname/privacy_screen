@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "core/common/session_state.hpp"
+#include "core/domain/session_state.hpp"
 
 #include <string_view>
 

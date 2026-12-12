@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "core/common/session_event.hpp"
+#include "core/domain/session_event.hpp"
 
 #include <cstddef>
 #include <mutex>

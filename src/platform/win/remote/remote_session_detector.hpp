@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <cstdint>
-#include <string>
+#include "core/domain/detection_state.hpp"
+
 #include <string_view>
 
 namespace privacy_screen::win::remote {
@@ -20,11 +20,7 @@ namespace privacy_screen::win::remote {
 /// and allocation-free on the hot path.
 class remote_session_detector {
 public:
-    enum class state : std::uint8_t {
-        unknown       = 0, ///< too early, or the detector has not run yet
-        no_remote     = 1, ///< confident: no remote session attached
-        remote_active = 2, ///< confident: at least one remote session attached
-    };
+    using state = core::detection_state;
 
     remote_session_detector()                                          = default;
     remote_session_detector(const remote_session_detector&)            = delete;

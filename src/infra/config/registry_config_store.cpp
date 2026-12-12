@@ -45,9 +45,9 @@ bool registry_config_store::load() {
     // defaults flow through.
     auto root = registry_key::open_hkcu(root_subpath_.c_str());
 
-    settings next{};
+    core::settings next{};
 
-    next.mode = read_enum_in_range(root, vn::mode, next.mode, operation_mode::always_on);
+    next.mode = read_enum_in_range(root, vn::mode, next.mode, core::operation_mode::always_on);
 
     {
         auto sub = root.open_subkey(sub_transitions);
@@ -141,7 +141,7 @@ bool registry_config_store::save() {
     return status == ERROR_SUCCESS;
 }
 
-bool registry_config_store::update(const settings& new_settings) {
+bool registry_config_store::update(const core::settings& new_settings) {
     settings_ = new_settings;
     return save();
 }

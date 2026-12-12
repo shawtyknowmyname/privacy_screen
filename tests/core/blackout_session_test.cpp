@@ -24,7 +24,7 @@ struct harness {
     ps::event_bus                    events;
     ps::blackout_session             session{ps::blackout_session::dependencies{
                                                  .screen = &screen, .notifier = &notifier, .events = &events},
-                                 privacy_screen::infra::config::settings{}};
+                                 ps::settings{}};
     ps::blackout_session::time_point now{};
 
     // Each step outlasts the arming and disarming windows.

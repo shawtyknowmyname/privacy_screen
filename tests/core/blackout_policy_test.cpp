@@ -7,18 +7,16 @@
 
 #include <chrono>
 
-namespace ps        = privacy_screen::core;
-namespace ps_config = privacy_screen::infra::config;
-namespace ps_remote = privacy_screen::win::remote;
+namespace ps = privacy_screen::core;
 
-using det_state = ps_remote::remote_session_detector::state;
+using det_state = ps::detection_state;
 
 namespace {
 
-ps_config::settings make_auto_remote_settings(std::uint32_t activate_ms   = 1500,
-                                              std::uint32_t deactivate_ms = 5000) {
-    ps_config::settings s;
-    s.mode                            = ps_config::operation_mode::auto_remote;
+ps::settings make_auto_remote_settings(std::uint32_t activate_ms   = 1500,
+                                       std::uint32_t deactivate_ms = 5000) {
+    ps::settings s;
+    s.mode                            = ps::operation_mode::auto_remote;
     s.auto_detect.activate_delay_ms   = activate_ms;
     s.auto_detect.deactivate_delay_ms = deactivate_ms;
     return s;
@@ -33,8 +31,8 @@ ps::blackout_policy::time_point at_ms(std::uint32_t ms) {
 } // namespace
 
 TEST(blackout_policy, manual_mode_never_emits) {
-    ps_config::settings s;
-    s.mode = ps_config::operation_mode::manual;
+    ps::settings s;
+    s.mode = ps::operation_mode::manual;
     ps::blackout_policy p(s);
 
     EXPECT_FALSE(
@@ -46,8 +44,8 @@ TEST(blackout_policy, manual_mode_never_emits) {
 }
 
 TEST(blackout_policy, always_on_activates_when_idle) {
-    ps_config::settings s;
-    s.mode = ps_config::operation_mode::always_on;
+    ps::settings s;
+    s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
 
     // First call: detector flip unknown -> no_remote, no event yet.
@@ -269,8 +267,8 @@ TEST(blackout_policy, arming_cancel_does_not_claim_ownership) {
 TEST(blackout_policy, always_on_emits_once_per_settings_period) {
     // Regression: always_on must emit exactly once per settings period,
     // not every idle tick.
-    ps_config::settings s;
-    s.mode = ps_config::operation_mode::always_on;
+    ps::settings s;
+    s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
 
     // Detector flip unknown -> no_remote: no event.
@@ -302,8 +300,8 @@ TEST(blackout_policy, update_settings_releases_ownership) {
     EXPECT_FALSE(
         p.evaluate(ps::session_state::active, det_state::remote_active, at_ms(1600)).has_value());
 
-    ps_config::settings manual = make_auto_remote_settings();
-    manual.mode                = ps_config::operation_mode::manual;
+    ps::settings manual = make_auto_remote_settings();
+    manual.mode         = ps::operation_mode::manual;
     p.update_settings(manual);
     p.update_settings(make_auto_remote_settings(1500, 5000));
 
@@ -315,8 +313,8 @@ TEST(blackout_policy, update_settings_releases_ownership) {
 
 TEST(blackout_policy, update_settings_resets_always_on_latch) {
     // Regression: update_settings must re-arm the always_on one-shot.
-    ps_config::settings s;
-    s.mode = ps_config::operation_mode::always_on;
+    ps::settings s;
+    s.mode = ps::operation_mode::always_on;
     ps::blackout_policy p(s);
 
     EXPECT_FALSE(p.evaluate(ps::session_state::idle, det_state::no_remote, at_ms(0)).has_value());
@@ -334,8 +332,8 @@ TEST(blackout_policy, update_settings_resets_always_on_latch) {
 TEST(blackout_policy, update_settings_takes_effect_on_next_evaluation) {
     ps::blackout_policy p(make_auto_remote_settings(1500, 5000));
 
-    ps_config::settings s;
-    s.mode = ps_config::operation_mode::manual;
+    ps::settings s;
+    s.mode = ps::operation_mode::manual;
     p.update_settings(s);
 
     EXPECT_FALSE(

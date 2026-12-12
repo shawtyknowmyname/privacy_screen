@@ -3,7 +3,7 @@
 
 #include "app/composition_root.hpp"
 
-#include "core/common/trigger.hpp"
+#include "core/domain/trigger.hpp"
 #include "core/logging/log.hpp"
 #include "product_info.h"
 
@@ -51,10 +51,9 @@ bool composition_root::bootstrap() {
     b.toggle_auto_detect = [this]() {
         auto       settings    = config_.current();
         const auto before_mode = settings.mode;
-        const bool was_auto    = before_mode == infra::config::operation_mode::auto_remote;
-        settings.mode          = was_auto ? infra::config::operation_mode::manual
-                                          : infra::config::operation_mode::auto_remote;
-        const bool persisted   = config_.update(settings);
+        const bool was_auto    = before_mode == core::operation_mode::auto_remote;
+        settings.mode = was_auto ? core::operation_mode::manual : core::operation_mode::auto_remote;
+        const bool persisted = config_.update(settings);
         session_->update_settings(settings);
         tray_.set_auto_detect_checked(!was_auto);
         tear_down_if_orphaned_after_mode_switch(before_mode, settings.mode);
@@ -108,7 +107,7 @@ bool composition_root::bootstrap() {
         session_->update_settings(*result);
         process_detector_.set_watched(result->auto_detect.processes);
         indicator_.set_enabled(result->indicator.enabled);
-        tray_.set_auto_detect_checked(result->mode == infra::config::operation_mode::auto_remote);
+        tray_.set_auto_detect_checked(result->mode == core::operation_mode::auto_remote);
         tray_.set_status_indicator_checked(result->indicator.enabled);
 
         tear_down_if_orphaned_after_mode_switch(before.mode, result->mode);
@@ -150,7 +149,7 @@ bool composition_root::bootstrap() {
     }
 
     const auto& settings = config_.current();
-    tray_.set_auto_detect_checked(settings.mode == infra::config::operation_mode::auto_remote);
+    tray_.set_auto_detect_checked(settings.mode == core::operation_mode::auto_remote);
     tray_.set_status_indicator_checked(indicator_.is_enabled());
     tray_.set_start_with_windows_checked(win::startup::autostart::is_enabled());
 
@@ -225,7 +224,7 @@ void composition_root::shutdown() noexcept {
 }
 
 void composition_root::tear_down_if_orphaned_after_mode_switch(
-    infra::config::operation_mode before, infra::config::operation_mode after) noexcept {
+    core::operation_mode before, core::operation_mode after) noexcept {
     if (before == after) {
         return;
     }
@@ -237,7 +236,7 @@ void composition_root::tear_down_if_orphaned_after_mode_switch(
     // `update_settings` clears the policy's record of an overlay it raised, so after a switch away
     // from `auto_remote` or `always_on` nothing would ever take that overlay down. A switch to
     // `always_on` keeps it, since that mode wants it up anyway.
-    using mode                 = infra::config::operation_mode;
+    using mode                 = core::operation_mode;
     const bool was_policy      = (before == mode::auto_remote) || (before == mode::always_on);
     const bool new_can_restore = (after == mode::always_on);
     if (was_policy && !new_can_restore) {

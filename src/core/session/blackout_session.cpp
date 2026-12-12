@@ -40,12 +40,12 @@ std::string reason_for(trigger source, win::remote::remote_session_detector* det
 
 } // namespace
 
-blackout_session::blackout_session(dependencies deps, infra::config::settings initial)
+blackout_session::blackout_session(dependencies deps, settings initial)
     : deps_(deps),
       settings_(std::move(initial)),
       policy_(settings_) {}
 
-void blackout_session::update_settings(const infra::config::settings& updated) noexcept {
+void blackout_session::update_settings(const settings& updated) noexcept {
     settings_ = updated;
     policy_.update_settings(settings_);
 }

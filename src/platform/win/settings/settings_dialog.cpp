@@ -17,8 +17,8 @@ namespace privacy_screen::win::settings {
 
 namespace {
 
-using infra::config::operation_mode;
-using infra::config::settings;
+using core::operation_mode;
+using core::settings;
 
 constexpr wchar_t class_name[] = L"privacy_screen_settings_dialog";
 
