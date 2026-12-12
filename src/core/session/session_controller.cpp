@@ -17,8 +17,8 @@ std::string describe_cause(const session_snapshot& snapshot) {
             return "hotkey";
         case trigger::tray_menu:
             return "tray menu";
-        case trigger::panic:
-            return "panic";
+        case trigger::exit:
+            return "exit";
         case trigger::timeout:
             return "timeout";
         case trigger::config:
@@ -80,14 +80,8 @@ void session_controller::toggle(trigger source, time_point now) noexcept {
     }
 }
 
-void session_controller::reset() noexcept {
-    if (snapshot_.state != session_state::idle) {
-        logging::info("State {} -> idle (panic)", to_string(snapshot_.state));
-    }
-    machine_.reset_to_idle();
-    snapshot_.state = session_state::idle;
-    arming_expiry_.reset();
-    disarming_expiry_.reset();
+void session_controller::stop(time_point now) noexcept {
+    apply({session_event_kind::stop, trigger::exit}, now);
 }
 
 void session_controller::tick(time_point now, const detection& detected) noexcept {

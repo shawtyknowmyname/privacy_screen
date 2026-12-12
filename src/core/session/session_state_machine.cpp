@@ -8,8 +8,8 @@ namespace privacy_screen::core {
 transition_effects session_state_machine::apply(session_event ev) noexcept {
     transition_effects fx{};
 
-    // Panic bypasses the transition graph from any state.
-    if (ev.kind == session_event_kind::panic) {
+    // Stopping bypasses the transition graph from any state.
+    if (ev.kind == session_event_kind::stop) {
         current_ = session_state::idle;
         return fx;
     }

@@ -16,7 +16,7 @@ enum class session_event_kind : std::uint8_t {
     deactivate_requested = 2,
     arming_elapsed       = 3,
     disarming_elapsed    = 4,
-    panic                = 5,
+    stop                 = 5,
 };
 
 struct session_event {

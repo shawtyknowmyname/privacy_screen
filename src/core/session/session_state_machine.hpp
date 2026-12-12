@@ -27,11 +27,6 @@ public:
     /// Applies an event and returns the timers to start. The state is already updated on return.
     transition_effects apply(session_event ev) noexcept;
 
-    /// Hard reset used by the panic path.
-    void reset_to_idle() noexcept {
-        current_ = session_state::idle;
-    }
-
 private:
     session_state current_ = session_state::idle;
 };

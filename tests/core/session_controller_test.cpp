@@ -86,10 +86,10 @@ TEST(session_controller, toggle_turns_off_while_arming_and_on_while_disarming) {
     EXPECT_EQ(session.snapshot().state, ps::session_state::active);
 }
 
-TEST(session_controller, reset_stops_a_running_timer) {
+TEST(session_controller, stopping_cancels_a_running_timer) {
     ps::session_controller session{ps::settings{}};
     session.request_activate(ps::trigger::hotkey, t0);
-    session.reset();
+    session.stop(t0);
     tick_without_remote(session, t0 + milliseconds(1000));
 
     EXPECT_EQ(session.snapshot().state, ps::session_state::idle);
@@ -141,6 +141,21 @@ TEST(session_controller, logs_each_state_change_with_its_cause) {
     ASSERT_EQ(records.size(), 2U);
     EXPECT_EQ(records[0].message, "State idle -> arming (hotkey)");
     EXPECT_EQ(records[1].message, "State arming -> active (hotkey)");
+}
+
+// Closing the app is routine, so the log must not read like something went wrong.
+TEST(session_controller, logs_a_stop_as_the_app_closing) {
+    ps::session_controller session{ps::settings{}};
+    session.request_activate(ps::trigger::hotkey, t0);
+    tick_without_remote(session, t0 + milliseconds(1000));
+    const fakes::scoped_recording_log log;
+
+    session.stop(t0 + milliseconds(2000));
+
+    const auto records = log.records();
+    ASSERT_EQ(records.size(), 1U);
+    EXPECT_EQ(records[0].message, "State active -> idle (exit)");
+    EXPECT_EQ(session.snapshot().state, ps::session_state::idle);
 }
 
 TEST(session_controller, switching_auto_detect_off_ends_the_activation_it_raised) {

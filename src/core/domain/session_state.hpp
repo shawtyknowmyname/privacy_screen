@@ -9,7 +9,7 @@
 namespace privacy_screen::core {
 
 /// Lifecycle states of a blackout session. `arming`/`disarming` are
-/// short-lived transition states; panic routes straight to `idle`.
+/// short-lived transition states; a stop routes straight to `idle`.
 enum class session_state : std::uint8_t {
     idle      = 0,
     arming    = 1,

@@ -41,8 +41,8 @@ public:
     /// Turns privacy mode off while it is on or turning on, and on otherwise.
     void toggle(trigger source, time_point now) noexcept;
 
-    /// Back to idle at once, with both timers stopped.
-    void reset() noexcept;
+    /// Back to idle at once from any state, with both timers stopped, because the app is closing.
+    void stop(time_point now) noexcept;
 
     /// Replaces the live configuration; the policy sees it on the next tick. A mode switch also
     /// turns privacy mode off if the policy turned it on and the new mode is not always-on.

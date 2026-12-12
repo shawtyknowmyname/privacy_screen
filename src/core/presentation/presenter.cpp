@@ -39,7 +39,7 @@ std::string reason_of(const session_snapshot& snapshot) {
             return "always on";
         case trigger::hotkey:
         case trigger::tray_menu:
-        case trigger::panic:
+        case trigger::exit:
         case trigger::timeout:
         case trigger::settings:
             return {};

@@ -80,29 +80,29 @@ TEST(session_state_machine, disarming_then_activate_jumps_straight_to_active) {
     EXPECT_FALSE(fx.start_arming_timer);
 }
 
-TEST(session_state_machine, panic_from_active_goes_to_idle) {
+TEST(session_state_machine, stop_from_active_goes_to_idle) {
     ps::session_state_machine sm;
     sm.apply(make_event(ps::session_event_kind::activate_requested));
     sm.apply(make_event(ps::session_event_kind::arming_elapsed));
 
-    auto fx = sm.apply(make_event(ps::session_event_kind::panic));
+    auto fx = sm.apply(make_event(ps::session_event_kind::stop));
     EXPECT_EQ(sm.current(), ps::session_state::idle);
     EXPECT_FALSE(fx.start_arming_timer);
     EXPECT_FALSE(fx.start_disarming_timer);
 }
 
-TEST(session_state_machine, panic_from_arming_goes_to_idle) {
+TEST(session_state_machine, stop_from_arming_goes_to_idle) {
     ps::session_state_machine sm;
     sm.apply(make_event(ps::session_event_kind::activate_requested));
 
-    sm.apply(make_event(ps::session_event_kind::panic));
+    sm.apply(make_event(ps::session_event_kind::stop));
     EXPECT_EQ(sm.current(), ps::session_state::idle);
 }
 
-TEST(session_state_machine, panic_from_idle_stays_idle) {
+TEST(session_state_machine, stop_from_idle_stays_idle) {
     ps::session_state_machine sm;
 
-    sm.apply(make_event(ps::session_event_kind::panic));
+    sm.apply(make_event(ps::session_event_kind::stop));
     EXPECT_EQ(sm.current(), ps::session_state::idle);
 }
 
@@ -113,16 +113,6 @@ TEST(session_state_machine, unknown_transitions_are_ignored) {
     EXPECT_EQ(sm.current(), ps::session_state::idle);
     EXPECT_FALSE(fx.start_arming_timer);
     EXPECT_FALSE(fx.start_disarming_timer);
-}
-
-TEST(session_state_machine, reset_to_idle_hard_resets_state) {
-    ps::session_state_machine sm;
-    sm.apply(make_event(ps::session_event_kind::activate_requested));
-    sm.apply(make_event(ps::session_event_kind::arming_elapsed));
-    EXPECT_EQ(sm.current(), ps::session_state::active);
-
-    sm.reset_to_idle();
-    EXPECT_EQ(sm.current(), ps::session_state::idle);
 }
 
 TEST(session_state_machine, full_happy_path) {
