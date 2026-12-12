@@ -31,6 +31,7 @@ add_executable(privacy_screen WIN32
     platform/win/remote/teamviewer_session_detector.cpp
     platform/win/settings/settings_dialog.cpp
     platform/win/startup/autostart.cpp
+    platform/win/startup/autostart_task.cpp
     platform/win/tray/tray_ui_impl.cpp
 )
 

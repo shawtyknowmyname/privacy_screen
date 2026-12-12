@@ -35,7 +35,7 @@ A UAC prompt follows (the manifest requests `requireAdministrator` so the overla
 
 Right-click the tray icon, then **Start with Windows**.
 
-That registers a Task Scheduler task, `PrivacyScreen_Autostart`, which runs the exe at logon for the current user with highest privileges. The task carries its own elevation, so Windows starts it without a UAC prompt.
+That registers a Task Scheduler task, `PrivacyScreen_Autostart`, which runs the exe at logon for the current user with highest privileges. The task carries its own elevation, so Windows starts it without a UAC prompt. It also starts on battery power, keeps running when a laptop is unplugged and has no time limit.
 
 ## Option 2: Build from source
 
