@@ -3,14 +3,14 @@
 
 #pragma once
 
-#include "platform/win/display/screen_controller.hpp"
+#include "core/ports/screen_controller.hpp"
 
 namespace privacy_screen::tests::fakes {
 
 /// Scripted `screen_controller`: `blank_local()` succeeds or fails per
 /// `blank_succeeds`; tests set `blanked` directly to simulate the controller
 /// recovering on its own.
-class fake_screen final : public win::display::screen_controller {
+class fake_screen final : public core::ports::screen_controller {
 public:
     bool blank_succeeds = true;
     bool blanked        = false;

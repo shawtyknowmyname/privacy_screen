@@ -10,12 +10,12 @@
 
 #include <gtest/gtest.h>
 
+using privacy_screen::core::detection_state;
 using privacy_screen::win::remote::rdp_session_detector;
-using privacy_screen::win::remote::remote_session_detector;
 
 TEST(rdp_session_detector, reports_no_remote_in_local_session) {
     rdp_session_detector det;
-    EXPECT_EQ(det.poll(), remote_session_detector::state::no_remote);
+    EXPECT_EQ(det.poll(), detection_state::no_remote);
 }
 
 TEST(rdp_session_detector, evidence_is_empty_when_idle) {

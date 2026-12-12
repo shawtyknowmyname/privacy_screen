@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/remote/remote_session_detector.hpp"
+#include "core/domain/detection_state.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -20,15 +20,14 @@ inline constexpr std::size_t rustdesk_active_process_count = 3;
 ///   * `nullopt`          -> `unknown` (snapshot failed)
 ///   * `count < threshold` -> `no_remote`
 ///   * `count >= threshold` -> `remote_active`
-inline remote_session_detector::state
-decide_rustdesk_state(std::optional<std::size_t> count) noexcept {
+inline core::detection_state decide_rustdesk_state(std::optional<std::size_t> count) noexcept {
     if (!count.has_value()) {
-        return remote_session_detector::state::unknown;
+        return core::detection_state::unknown;
     }
     if (*count < rustdesk_active_process_count) {
-        return remote_session_detector::state::no_remote;
+        return core::detection_state::no_remote;
     }
-    return remote_session_detector::state::remote_active;
+    return core::detection_state::remote_active;
 }
 
 } // namespace privacy_screen::win::remote::detail

@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 namespace remote = privacy_screen::win::remote;
-using state      = remote::remote_session_detector::state;
+using state      = privacy_screen::core::detection_state;
 using fake       = privacy_screen::tests::fakes::fake_detector;
 
 TEST(composite_detector, empty_composite_reports_no_remote) {

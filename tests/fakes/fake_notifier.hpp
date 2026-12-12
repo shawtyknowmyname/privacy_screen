@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/notifier/notifier.hpp"
+#include "core/ports/notifier.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -11,7 +11,7 @@
 namespace privacy_screen::tests::fakes {
 
 /// Records every notification so tests can assert what the user was told.
-class fake_notifier final : public win::notifier::notifier {
+class fake_notifier final : public core::ports::notifier {
 public:
     std::vector<core::session_state> announced_states;
     int                              blank_failed_count = 0;

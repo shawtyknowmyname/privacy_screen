@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "platform/win/tray/tray_ui.hpp"
+#include "core/ports/tray_ui.hpp"
 
 #include <windows.h>
 #include <shellapi.h>
@@ -12,7 +12,7 @@ namespace privacy_screen::win::tray {
 
 /// Shell_NotifyIcon-based tray. The owning HWND receives WM_APP tray callbacks;
 /// its wndproc forwards them to `on_tray_message` and `on_menu_command`.
-class tray_ui_impl final : public tray_ui {
+class tray_ui_impl final : public core::ports::tray_ui {
 public:
     static constexpr UINT wm_tray_icon = WM_APP + 1;
     static constexpr UINT tray_uid     = 1;

@@ -49,7 +49,7 @@ std::string_view title_for(core::session_state s) {
 
 } // namespace
 
-tray_notifier::tray_notifier(tray::tray_ui* tray)
+tray_notifier::tray_notifier(core::ports::tray_ui* tray)
     : tray_(tray) {}
 
 void tray_notifier::announce_state(core::session_state new_state,

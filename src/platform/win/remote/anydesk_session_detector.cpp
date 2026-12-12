@@ -94,7 +94,7 @@ BOOL CALLBACK enum_proc(HWND hwnd, LPARAM lp) {
 anydesk_session_detector::anydesk_session_detector(std::chrono::milliseconds cache_window)
     : cache_window_(cache_window) {}
 
-remote_session_detector::state anydesk_session_detector::poll() noexcept {
+core::detection_state anydesk_session_detector::poll() noexcept {
     const auto now = clock::now();
     if (last_poll_.has_value() && (now - *last_poll_) < cache_window_) {
         return cached_;
@@ -108,7 +108,7 @@ std::string_view anydesk_session_detector::last_evidence() const noexcept {
     return last_evidence_;
 }
 
-remote_session_detector::state anydesk_session_detector::scan_now() noexcept {
+core::detection_state anydesk_session_detector::scan_now() noexcept {
     const auto pids = collect_anydesk_pids_in_our_session();
     if (!pids.has_value()) {
         last_evidence_.clear();

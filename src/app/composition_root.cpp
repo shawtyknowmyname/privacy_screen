@@ -39,7 +39,7 @@ composition_root::composition_root(HWND owner)
 }
 
 bool composition_root::bootstrap() {
-    win::tray::tray_ui::bindings b{};
+    core::ports::tray_ui::bindings b{};
     b.activate_now = [this]() {
         if (session_->current_state() == core::session_state::idle
             || session_->current_state() == core::session_state::disarming) {

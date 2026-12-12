@@ -82,7 +82,7 @@ void process_detector::set_watched(std::vector<std::string> watched) {
     last_evidence_.clear();
 }
 
-remote_session_detector::state process_detector::poll() noexcept {
+core::detection_state process_detector::poll() noexcept {
     const auto now = clock::now();
     if (last_poll_.has_value() && (now - *last_poll_) < cache_window_) {
         return cached_;
@@ -96,7 +96,7 @@ std::string_view process_detector::last_evidence() const noexcept {
     return last_evidence_;
 }
 
-remote_session_detector::state process_detector::scan_now() noexcept {
+core::detection_state process_detector::scan_now() noexcept {
     if (watched_lower_.empty()) {
         last_evidence_.clear();
         return state::no_remote;

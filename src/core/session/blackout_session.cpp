@@ -12,7 +12,7 @@ namespace privacy_screen::core {
 
 namespace {
 
-std::string reason_for(trigger source, win::remote::remote_session_detector* detector) {
+std::string reason_for(trigger source, ports::remote_session_detector* detector) {
     switch (source) {
         case trigger::hotkey:
             return "hotkey";

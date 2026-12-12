@@ -7,20 +7,15 @@
 
 #include <string_view>
 
-namespace privacy_screen::win::remote {
+namespace privacy_screen::core::ports {
 
-/// Detects whether a remote-access session is currently attached to this
-/// Windows session.
+/// Tells whether a remote-access session is attached to the user's session.
 ///
-/// One detector per supported remote-access app plus a generic
-/// process-watchlist detector, all combined through composite_detector.
-/// Each keys off an app-specific signal (window class, process
-/// topology, process name) so idle tray helpers do not trigger.
-/// Detectors are polled, not event-driven, so poll() must be cheap
-/// and allocation-free on the hot path.
+/// Polled on every tick rather than notified, so `poll()` must be cheap and
+/// must not allocate on the hot path.
 class remote_session_detector {
 public:
-    using state = core::detection_state;
+    using state = detection_state;
 
     remote_session_detector()                                          = default;
     remote_session_detector(const remote_session_detector&)            = delete;
@@ -38,4 +33,4 @@ public:
     [[nodiscard]] virtual std::string_view last_evidence() const noexcept = 0;
 };
 
-} // namespace privacy_screen::win::remote
+} // namespace privacy_screen::core::ports

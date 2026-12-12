@@ -8,12 +8,12 @@
 #include "core/domain/settings.hpp"
 #include "core/events/event_bus.hpp"
 #include "core/policy/blackout_policy.hpp"
+#include "core/ports/notifier.hpp"
+#include "core/ports/remote_session_detector.hpp"
+#include "core/ports/screen_controller.hpp"
+#include "core/ports/status_indicator.hpp"
+#include "core/ports/tray_ui.hpp"
 #include "core/session/session_state_machine.hpp"
-#include "platform/win/display/screen_controller.hpp"
-#include "platform/win/indicator/status_indicator.hpp"
-#include "platform/win/notifier/notifier.hpp"
-#include "platform/win/remote/remote_session_detector.hpp"
-#include "platform/win/tray/tray_ui.hpp"
 
 #include <optional>
 #include <string>
@@ -28,12 +28,12 @@ namespace privacy_screen::core {
 class blackout_session {
 public:
     struct dependencies {
-        win::display::screen_controller*      screen    = nullptr;
-        win::remote::remote_session_detector* detector  = nullptr;
-        win::notifier::notifier*              notifier  = nullptr;
-        win::tray::tray_ui*                   tray      = nullptr;
-        win::indicator::status_indicator*     indicator = nullptr;
-        event_bus*                            events    = nullptr;
+        ports::screen_controller*       screen    = nullptr;
+        ports::remote_session_detector* detector  = nullptr;
+        ports::notifier*                notifier  = nullptr;
+        ports::tray_ui*                 tray      = nullptr;
+        ports::status_indicator*        indicator = nullptr;
+        event_bus*                      events    = nullptr;
     };
 
     using clock      = blackout_policy::clock;

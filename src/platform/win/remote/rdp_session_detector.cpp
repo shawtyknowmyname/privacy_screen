@@ -7,7 +7,7 @@
 
 namespace privacy_screen::win::remote {
 
-remote_session_detector::state rdp_session_detector::poll() noexcept {
+core::detection_state rdp_session_detector::poll() noexcept {
     if (GetSystemMetrics(SM_REMOTESESSION) != 0) {
         last_evidence_ = "RDP session";
         return state::remote_active;
