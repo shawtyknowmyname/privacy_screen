@@ -70,10 +70,6 @@ public:
         return session_.snapshot().state;
     }
 
-    [[nodiscard]] const settings& current_settings() const noexcept {
-        return session_.current_settings();
-    }
-
 private:
     void sync() noexcept;
     void sync_display() noexcept;

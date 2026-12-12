@@ -7,6 +7,7 @@ add_executable(privacy_screen_tests
     core/remote_session_rules_test.cpp
     core/session_controller_test.cpp
     core/session_state_machine_test.cpp
+    core/settings_service_test.cpp
     platform/common/background_worker_test.cpp
     platform/common/message_window_test.cpp
     platform/common/unicode_test.cpp

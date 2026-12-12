@@ -18,6 +18,9 @@ enum class operation_mode : std::uint8_t {
 };
 
 /// Entire user-visible configuration surface.
+///
+/// `settings_service` merges the changes made in the settings dialog field by field, so a new field
+/// needs a line there as well.
 struct settings {
     operation_mode mode = operation_mode::auto_remote;
 
@@ -33,6 +36,8 @@ struct settings {
             "MeshAgent.exe",
             "winvnc.exe",
         };
+
+        bool operator==(const auto_detect&) const = default;
     } auto_detect;
 
     /// How long the arming and disarming states last; independent of the
@@ -40,15 +45,24 @@ struct settings {
     struct transition_settings {
         std::uint32_t arming_ms    = 300;
         std::uint32_t disarming_ms = 300;
+
+        bool operator==(const transition_settings&) const = default;
     } transitions;
 
     struct indicator_settings {
         bool enabled = true;
+
+        bool operator==(const indicator_settings&) const = default;
     } indicator;
 
     struct startup_settings {
+        /// Mirrors the autostart port, which is the only record of it.
         bool start_with_windows = false;
+
+        bool operator==(const startup_settings&) const = default;
     } startup;
+
+    bool operator==(const settings&) const = default;
 };
 
 } // namespace privacy_screen::core
