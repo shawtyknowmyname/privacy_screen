@@ -32,9 +32,10 @@ void copy_truncated(wchar_t (&destination)[N], std::wstring_view text) noexcept 
 
 } // namespace
 
-tray_ui_impl::tray_ui_impl(HWND owner, HICON icon)
+tray_ui_impl::tray_ui_impl(HWND owner, HICON icon, shell_notify_fn notify)
     : owner_(owner),
-      icon_(icon) {
+      icon_(icon),
+      notify_(notify) {
     nid_.cbSize           = sizeof(nid_);
     nid_.hWnd             = owner_;
     nid_.uID              = tray_uid;
@@ -64,13 +65,18 @@ bool tray_ui_impl::add_icon() noexcept {
     // After a change of display scaling Explorer broadcasts "TaskbarCreated" but keeps its icons,
     // so adding ours again fails. An add that timed out may have gone through as well. Updating
     // the icon tells whether it is there.
-    if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE
-        && Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
+    if (notify_(NIM_ADD, &nid_) == FALSE && notify_(NIM_MODIFY, &nid_) == FALSE) {
         return false;
     }
     // Focus Assist silently drops balloons on pre-v4 notifications.
     nid_.uVersion = NOTIFYICON_VERSION_4;
-    version_4_    = Shell_NotifyIconW(NIM_SETVERSION, &nid_) == TRUE;
+    version_4_    = notify_(NIM_SETVERSION, &nid_) == TRUE;
+
+    if (std::exchange(balloon_pending_, false) && !send_balloon()) {
+        core::logging::warning(
+            "Notification \"{}\" could not be shown once the tray icon was added",
+            wide_to_utf8(nid_.szInfoTitle));
+    }
     return true;
 }
 
@@ -78,7 +84,7 @@ void tray_ui_impl::remove() noexcept {
     if (!installed_) {
         return;
     }
-    Shell_NotifyIconW(NIM_DELETE, &nid_);
+    notify_(NIM_DELETE, &nid_);
     installed_ = false;
 }
 
@@ -95,25 +101,32 @@ void tray_ui_impl::render(const core::tray_view& view) noexcept {
         return;
     }
     nid_.uFlags = tooltip_flags;
-    Shell_NotifyIconW(NIM_MODIFY, &nid_);
+    notify_(NIM_MODIFY, &nid_);
 }
 
 void tray_ui_impl::show_balloon(std::string_view title, std::string_view body) noexcept {
-    if (!installed_) {
-        return;
-    }
     copy_truncated(nid_.szInfoTitle, utf8_to_wide(title));
     copy_truncated(nid_.szInfo, utf8_to_wide(body));
-    nid_.uFlags      = NIF_INFO | tooltip_flags;
-    nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
-
-    if (Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
+    // The icon is missing while the taskbar is not up yet at sign-in, which is also when the app
+    // reports a hotkey it could not take. Only the last balloon waits, since it describes the
+    // latest state.
+    if (!installed_) {
+        balloon_pending_ = true;
+        return;
+    }
+    if (!send_balloon()) {
         core::logging::warning("Notification \"{}\" could not be shown", title);
     }
+}
 
+bool tray_ui_impl::send_balloon() noexcept {
+    nid_.uFlags      = NIF_INFO | tooltip_flags;
+    nid_.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
+    const bool sent  = notify_(NIM_MODIFY, &nid_) == TRUE;
     // Later tooltip updates reuse `nid_`; without `NIF_INFO` they ignore the stale info buffers
     // instead of showing this balloon again.
     nid_.uFlags = tooltip_flags;
+    return sent;
 }
 
 void tray_ui_impl::on_tray_message(WPARAM wparam, LPARAM lparam) noexcept {
