@@ -135,13 +135,13 @@ bool composition_root::bootstrap() {
     };
     b.show_about = [this]() {
         MessageBoxW(owner_,
-                    L"privacy_screen v" PRIVACY_SCREEN_VERSION_STRING L"\n\n"
-                    L"One-way display privacy for the host of a remote-desktop "
+                    PRIVACY_SCREEN_DISPLAY_NAME_W L" " PRIVACY_SCREEN_VERSION_STRING L"\n\n"
+                    L"One-way display privacy for the host of a remote desktop "
                     L"session on Windows.\n\n"
                     L"Copyright 2026 shawtyknowmyname\n"
                     L"Licensed under the Apache License, Version 2.0\n\n"
                     L"https://github.com/shawtyknowmyname/privacy_screen",
-                    L"About privacy_screen",
+                    L"About " PRIVACY_SCREEN_DISPLAY_NAME_W,
                     MB_OK | MB_ICONINFORMATION);
     };
     b.quit = [this]() {
@@ -185,8 +185,7 @@ bool composition_root::bootstrap() {
                        L"Use the tray icon to activate privacy mode.";
                 break;
         }
-        MessageBoxW(owner_, body, L"privacy_screen",
-                    MB_OK | MB_ICONWARNING);
+        MessageBoxW(owner_, body, PRIVACY_SCREEN_DISPLAY_NAME_W, MB_OK | MB_ICONWARNING);
     }
 
     booted_ = true;

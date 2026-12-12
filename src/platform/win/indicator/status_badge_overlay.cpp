@@ -15,7 +15,7 @@ constexpr COLORREF badge_dot_color   = RGB(0x25, 0xE0, 0x8A);
 constexpr COLORREF badge_colorkey    = RGB(0x00, 0x00, 0x00);
 constexpr BYTE     badge_alpha       = 135;  // ~53 % opacity on content
 
-constexpr wchar_t badge_text[]      = L"PRIVACY SCREEN ACTIVE";
+constexpr wchar_t badge_text[]      = L"PRIVACY MODE ON";
 constexpr int     badge_dot_size_px = 10;
 constexpr int     badge_dot_gap_px  = 10;
 

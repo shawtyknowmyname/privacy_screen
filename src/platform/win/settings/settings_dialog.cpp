@@ -4,6 +4,7 @@
 #include "platform/win/settings/settings_dialog.hpp"
 
 #include "app/resource_ids.h"
+#include "product_info.h"
 
 #include <commctrl.h>
 
@@ -440,7 +441,7 @@ settings_dialog::show(HWND owner, const settings& initial) {
 
     HWND dlg = CreateWindowExW(WS_EX_DLGMODALFRAME,
                                class_name,
-                               L"Privacy Screen - Settings",
+                               PRIVACY_SCREEN_DISPLAY_NAME_W L" Settings",
                                WS_POPUP | WS_CAPTION | WS_SYSMENU,
                                x, y, window_w, window_h,
                                owner,
