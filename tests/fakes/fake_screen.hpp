@@ -5,17 +5,24 @@
 
 #include "core/ports/screen_controller.hpp"
 
+#include <functional>
+
 namespace privacy_screen::tests::fakes {
 
 /// Scripted `screen_controller`: `blank_local()` succeeds or fails per
 /// `blank_succeeds`; tests set `blanked` directly to simulate the controller
-/// recovering on its own.
+/// recovering on its own. `while_blanking` runs inside `blank_local()`, the way
+/// a message pumped during a COM call would.
 class fake_screen final : public core::ports::screen_controller {
 public:
-    bool blank_succeeds = true;
-    bool blanked        = false;
+    bool                  blank_succeeds = true;
+    bool                  blanked        = false;
+    std::function<void()> while_blanking;
 
     bool blank_local() noexcept override {
+        if (while_blanking) {
+            while_blanking();
+        }
         blanked = blank_succeeds;
         return blanked;
     }

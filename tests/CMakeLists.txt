@@ -1,6 +1,5 @@
 add_executable(privacy_screen_tests
     core/session_state_machine_test.cpp
-    core/event_bus_test.cpp
     core/blackout_policy_test.cpp
     core/blackout_session_test.cpp
     core/logging_test.cpp

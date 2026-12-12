@@ -4,7 +4,6 @@
 #pragma once
 
 #include "app/host_window.hpp"
-#include "core/events/event_bus.hpp"
 #include "core/session/blackout_session.hpp"
 #include "platform/win/display/brightness_controller.hpp"
 #include "platform/win/display/composite_blackout_controller.hpp"
@@ -65,7 +64,6 @@ private:
     HWND  owner_;
     HICON app_icon_;
 
-    core::event_bus                        events_;
     win::settings::registry_settings_store settings_store_;
 
     win::display::brightness_controller         brightness_;

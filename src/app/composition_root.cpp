@@ -35,7 +35,6 @@ composition_root::composition_root(HWND owner, HICON app_icon)
     deps.notifier  = &notifier_;
     deps.tray      = &tray_;
     deps.indicator = &indicator_;
-    deps.events    = &events_;
 
     session_ = std::make_unique<core::blackout_session>(deps, settings_store_.current());
 }
@@ -45,9 +44,11 @@ bool composition_root::bootstrap() {
     b.activate_now = [this]() {
         if (session_->current_state() == core::session_state::idle
             || session_->current_state() == core::session_state::disarming) {
-            session_->request_activate(core::trigger::tray_menu);
+            session_->request_activate(core::trigger::tray_menu,
+                                       core::blackout_session::clock::now());
         } else {
-            session_->request_deactivate(core::trigger::tray_menu);
+            session_->request_deactivate(core::trigger::tray_menu,
+                                         core::blackout_session::clock::now());
         }
     };
     b.toggle_auto_detect = [this]() {
@@ -159,9 +160,11 @@ bool composition_root::bootstrap() {
         win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B', [this]() {
             const auto state = session_->current_state();
             if (state == core::session_state::active || state == core::session_state::arming) {
-                session_->request_deactivate(core::trigger::hotkey);
+                session_->request_deactivate(core::trigger::hotkey,
+                                             core::blackout_session::clock::now());
             } else {
-                session_->request_activate(core::trigger::hotkey);
+                session_->request_activate(core::trigger::hotkey,
+                                           core::blackout_session::clock::now());
             }
         });
 
@@ -257,7 +260,8 @@ void composition_root::tear_down_if_orphaned_after_mode_switch(
     const bool was_policy      = (before == mode::auto_remote) || (before == mode::always_on);
     const bool new_can_restore = (after == mode::always_on);
     if (was_policy && !new_can_restore) {
-        session_->request_deactivate(core::trigger::tray_menu);
+        session_->request_deactivate(core::trigger::tray_menu,
+                                     core::blackout_session::clock::now());
     }
 }
 

@@ -50,21 +50,19 @@ void blackout_session::update_settings(const settings& updated) noexcept {
     policy_.update_settings(settings_);
 }
 
-void blackout_session::request_activate(trigger t) noexcept {
-    if (deps_.events != nullptr) {
-        deps_.events->push({session_event_kind::activate_requested, t});
-    }
+void blackout_session::request_activate(trigger t, time_point now) noexcept {
+    enqueue({session_event_kind::activate_requested, t});
+    apply_pending(now);
 }
 
-void blackout_session::request_deactivate(trigger t) noexcept {
-    if (deps_.events != nullptr) {
-        deps_.events->push({session_event_kind::deactivate_requested, t});
-    }
+void blackout_session::request_deactivate(trigger t, time_point now) noexcept {
+    enqueue({session_event_kind::deactivate_requested, t});
+    apply_pending(now);
 }
 
 void blackout_session::panic() noexcept {
-    // The reset is synchronous so that `current_state()` reports `idle` on return. The queued
-    // panic event then cancels any activate or deactivate request still waiting on the bus.
+    // A request still waiting would otherwise turn privacy mode back on after the reset.
+    pending_.clear();
     if (deps_.screen != nullptr && !deps_.screen->restore_local()) {
         logging::error("Restoring the display failed");
     }
@@ -75,9 +73,6 @@ void blackout_session::panic() noexcept {
     arming_expiry_.reset();
     disarming_expiry_.reset();
     blank_pending_ = false;
-    if (deps_.events != nullptr) {
-        deps_.events->push({session_event_kind::panic, trigger::panic});
-    }
 }
 
 void blackout_session::tick(time_point now) noexcept {
@@ -93,38 +88,48 @@ void blackout_session::tick(time_point now) noexcept {
 
     if (arming_expiry_.has_value() && now >= *arming_expiry_) {
         arming_expiry_.reset();
-        if (deps_.events != nullptr) {
-            deps_.events->push({session_event_kind::arming_elapsed, trigger::timeout});
-        }
+        enqueue({session_event_kind::arming_elapsed, trigger::timeout});
     }
     if (disarming_expiry_.has_value() && now >= *disarming_expiry_) {
         disarming_expiry_.reset();
-        if (deps_.events != nullptr) {
-            deps_.events->push({session_event_kind::disarming_elapsed, trigger::timeout});
-        }
+        enqueue({session_event_kind::disarming_elapsed, trigger::timeout});
     }
 
     // The policy debounces, so polling every tick yields at most one event per stable state.
     if (deps_.detector != nullptr) {
         const auto ds = deps_.detector->poll();
         if (auto ev = policy_.evaluate(machine_.current(), ds, now); ev.has_value()) {
-            if (deps_.events != nullptr) {
-                deps_.events->push(*ev);
-            }
+            enqueue(*ev);
         }
     }
 
-    if (deps_.events == nullptr) {
+    apply_pending(now);
+}
+
+void blackout_session::enqueue(session_event event) noexcept {
+    try {
+        pending_.push_back(event);
+    } catch (...) {
+        logging::error("Session event dropped: out of memory");
+    }
+}
+
+void blackout_session::apply_pending(time_point now) noexcept {
+    if (applying_) {
         return;
     }
-    while (auto next = deps_.events->try_pop()) {
+    applying_ = true;
+    while (!pending_.empty()) {
+        const session_event next = pending_.front();
+        pending_.pop_front();
+
         const auto before  = machine_.current();
-        const auto effects = machine_.apply(*next);
+        const auto effects = machine_.apply(next);
 
         // `timeout` is an internal timer event; keeping the user-facing reason stops the tooltip
         // from changing in the middle of a transition.
-        if (effects.notify && next->source != trigger::timeout) {
-            last_reason_ = reason_for(next->source, deps_.detector);
+        if (effects.notify && next.source != trigger::timeout) {
+            last_reason_ = reason_for(next.source, deps_.detector);
         }
         if (const auto after = machine_.current(); after != before) {
             logging::info("State {} -> {} ({})", to_string(before), to_string(after), last_reason_);
@@ -140,6 +145,7 @@ void blackout_session::tick(time_point now) noexcept {
 
         dispatch_effects(effects);
     }
+    applying_ = false;
 }
 
 void blackout_session::dispatch_effects(transition_effects fx) noexcept {
