@@ -32,6 +32,10 @@ add_executable(privacy_screen_tests
 target_sources(privacy_screen_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/platform/win/settings/settings_dialog.rc
 )
+# Ninja may not see the template's include; src/CMakeLists.txt explains why.
+set_source_files_properties(${PROJECT_SOURCE_DIR}/src/platform/win/settings/settings_dialog.rc
+    PROPERTIES OBJECT_DEPENDS ${PROJECT_SOURCE_DIR}/src/platform/win/settings/settings_dialog_ids.h
+)
 
 target_include_directories(privacy_screen_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
