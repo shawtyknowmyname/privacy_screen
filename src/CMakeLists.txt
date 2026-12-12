@@ -38,6 +38,7 @@ add_library(privacy_screen_platform STATIC
 target_link_libraries(privacy_screen_platform
     PUBLIC
         privacy_screen_core
+        WIL::WIL
     PRIVATE
         privacy_screen_build_options
         advapi32

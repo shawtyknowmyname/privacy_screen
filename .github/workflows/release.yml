@@ -81,6 +81,7 @@ jobs:
                   files: |
                       privacy_screen.exe
                       privacy_screen.exe.sha256
+                      THIRD_PARTY_NOTICES.md
                   body: |
                       ${{ steps.changelog.outputs.notes }}
 
@@ -90,6 +91,7 @@ jobs:
 
                       * `privacy_screen.exe` is the standalone binary. Copy it to the host and run it; UAC prompts on first launch, then the tray icon appears.
                       * `privacy_screen.exe.sha256` is the SHA-256 checksum. Verify with `Get-FileHash -Algorithm SHA256 privacy_screen.exe`.
+                      * `THIRD_PARTY_NOTICES.md` lists the licenses of third-party code compiled into the binary.
 
                       SHA-256: `${{ steps.package.outputs.sha256 }}`
 

@@ -18,6 +18,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # on the Visual C++ Redistributable being installed.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+find_package(wil CONFIG REQUIRED)
+
 include(cmake/compiler_options.cmake)
 include(cmake/product_info.cmake)
 
