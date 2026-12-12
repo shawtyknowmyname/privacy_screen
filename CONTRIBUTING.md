@@ -74,7 +74,7 @@ Log through `core::logging::info`, `warning` and `error` from `core/logging/log.
 ## Tests
 
 - A change in `core/` comes with a unit test in `tests/core/`.
-- Platform code gets a test where it can run unattended. Logic worth testing on its own moves into a pure helper under `src/platform/win/.../detail/` with a test in `tests/platform/`.
+- Platform code gets a test where it can run unattended. Logic worth testing on its own goes into `core/` when it needs no Windows API, or else into a free function a test can call directly, as `logon_task_xml` in `platform/win/startup/task_scheduler.hpp` does. A Windows call that a test cannot make for real, such as one to a taskbar that comes up late, can be passed in, as `tray_ui_impl` takes `Shell_NotifyIconW`.
 - Tests that need something a CI runner lacks, such as an interactive session, call `GTEST_SKIP()` with the reason.
 - Registry tests hand the class under test a scratch key under `HKCU\Software\privacy_screen_test`, and Task Scheduler tests use task names starting with `privacy_screen_test`, so the real settings and the real autostart task are never touched.
 

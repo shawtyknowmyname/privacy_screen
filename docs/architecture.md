@@ -58,7 +58,7 @@ On `session_ending` the composition root runs its shutdown path before the messa
 `screen_controller::reconcile` takes a target (covered, dimmed) and reports what is in place (covered, excluded from capture). The controller calls it on every tick, so a failed overlay creation is retried and whatever Windows resets is applied again. Three collaborators sit behind it:
 
 - **`overlay_blackout_controller`** - the main mechanism. A `WS_POPUP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE` window spanning the entire virtual screen, filled with `BLACK_BRUSH`, flagged `WDA_EXCLUDEFROMCAPTURE`. Click-through: mouse and keyboard pass straight through to whatever is underneath.
-- **`backlight`** - optional. Drops the backlight to zero on laptops with a Windows-controlled integrated panel and restores the level it found. `wmi_backlight` does the work through WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`), connecting anew on every call so a panel that comes and goes with a dock or a closed lid is seen as it is. The calls run on the background worker, since a slow display driver would otherwise hold up the tray, the hotkey and the overlay. No-op on desktops and external monitors.
+- **`backlight`** - optional. Drops the backlight to zero on laptops with a Windows-controlled integrated panel, so the panel gives off no glow, and restores the level it found. `wmi_backlight` does the work through WMI (`WmiMonitorBrightness`, `WmiMonitorBrightnessMethods::WmiSetBrightness`), connecting anew on every call so a panel that comes and goes with a dock or a closed lid is seen as it is. The calls run on the background worker, since a slow display driver would otherwise hold up the tray, the hotkey and the overlay. No-op on desktops and external monitors.
 - **`composite_blackout_controller`** - dims the backlight first, raises the overlay second; reversed on restore. It asks for a backlight change only when the target changes.
 
 ### Backlight recovery
@@ -151,7 +151,7 @@ The tray and the notifier take views built in `core::presentation`. There privac
 
 - **`manual`** - policy emits nothing; everything comes from hotkey or tray menu.
 - **`auto_remote`** (default) - debounced detection transitions produce events. Activate fires when detection reports `remote_active` for `activate_delay_ms` (1500 ms default). Deactivate fires when it reports `no_remote` for `deactivate_delay_ms` (1500 ms default) **and** policy itself raised the active state. A manual activation is never torn down by policy.
-- **`always_on`** - one-shot: emits activate once per settings period, then stays silent until the mode changes, so a manual deactivate is respected.
+- **`always_on`** - emits activate once after each switch to the mode, then stays silent until the mode changes again, so a manual deactivate is respected.
 
 Only a mode switch resets the policy; new delays or an unrelated option apply without touching its state. After a switch to `manual` the session ends an activation the policy had raised. `always_on` keeps it, since it wants privacy mode on anyway. `auto_remote` takes it over and ends it like its own once the detector sees no remote session: auto-detect has not looked yet at the moment of the switch, and ending the activation then would uncover the display during a session until the policy raised it again. An activation the user started is left alone. Switching to `always_on` while privacy mode is already on counts as its one activation.
 
@@ -189,6 +189,12 @@ The app counts as starting with Windows only when the task starts the exe that i
 Versions before 1.1.0 named the task `PrivacyScreen_Autostart`. At startup the app deletes such a task. Unless a "Privacy Screen" task exists already, it first registers one with this version's settings that starts the same program, which the rule above then applies to.
 
 Task Scheduler calls can take long, so they run on the background worker and the answer comes back on the main thread.
+
+## Logging and crash dumps
+
+`core::logging` formats each message and hands it to one sink, which can be swapped atomically, so any thread can log. `main` installs `file_log_sink` only after the UIAccess relaunch and the single-instance check, so neither the replaced process nor a duplicate competes for the file. The sink appends to `%LOCALAPPDATA%\privacy_screen\logs\privacy_screen.log` and at 1 MB renames it to `privacy_screen.1.log`, replacing the older one.
+
+`install_crash_handler` runs first in `main`. An unhandled exception, or `std::terminate` on any thread through the `SIGABRT` handler, writes a minidump next to the log. The dump is written from a fresh thread with a full stack, through a `dbghelp.dll` loaded from System32 in advance, and everything the crash path touches is prepared beforehand, since the heap may be corrupt by then. Windows Error Reporting still runs afterwards.
 
 ## Threads
 

@@ -4,7 +4,7 @@ This document walks through getting `privacy_screen` onto the host machine (the 
 
 ## Option 1: Download the binary
 
-The quickest path. Each tagged release on GitHub ships a prebuilt `privacy_screen.exe` and a `.sha256` checksum.
+The quickest path. Each tagged release on GitHub ships a prebuilt `privacy_screen.exe` and a `.sha256` checksum, along with `privacy_screen.pdb`, the debug symbols that turn a crash dump into readable stack traces, and `THIRD_PARTY_NOTICES.md`. Neither is needed to run the app.
 
 1. Open [Releases](https://github.com/shawtyknowmyname/privacy_screen/releases) and pick the latest tag.
 2. Download `privacy_screen.exe` and `privacy_screen.exe.sha256` into the same folder.
@@ -91,7 +91,7 @@ Same as [First launch](#first-launch) above: copy the exe to its final location,
 
 ## Portable use
 
-The binary itself is portable. Nothing is installed outside `HKCU\Software\privacy_screen` (settings) and, optionally, the `Privacy Screen` scheduled task (autostart). To move the install, move the exe and start it from the new location: with the old file gone, that start points the task at the new path. A copy started while the old exe is still in place leaves the task alone until **Start with Windows** is turned on from it.
+The binary itself is portable. Nothing is written outside `HKCU\Software\privacy_screen` (settings), `%LOCALAPPDATA%\privacy_screen\logs` (the log and any crash dumps) and, optionally, the `Privacy Screen` scheduled task (autostart). To move the install, move the exe and start it from the new location: with the old file gone, that start points the task at the new path. A copy started while the old exe is still in place leaves the task alone until **Start with Windows** is turned on from it.
 
 ## Troubleshooting
 

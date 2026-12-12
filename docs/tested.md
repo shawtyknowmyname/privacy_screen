@@ -1,6 +1,6 @@
 # Tested with
 
-Remote-access tools that `privacy_screen` 1.0.3 was validated against end-to-end, with the overlay installed on the host and a remote operator connecting in.
+Remote-access tools that `privacy_screen` 1.1.0 was validated against end-to-end, with the overlay installed on the host and a remote operator connecting in.
 
 ## Summary
 
@@ -20,6 +20,8 @@ Listed in the default watchlist, matched by exe name. If you use any of these fo
 | Parsec | `parsecd.exe` |
 | MeshCentral | `MeshAgent.exe` |
 | VNC (TightVNC / UltraVNC) | `winvnc.exe` |
+
+An incoming Remote Desktop session (`mstsc`) is detected as well, because Windows reports the session itself as remote (`SM_REMOTESESSION`). This has not been validated end-to-end either. On Windows client editions the local console shows the sign-in screen while such a session runs, so the room sees nothing of it in any case.
 
 ## Not covered
 
