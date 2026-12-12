@@ -10,6 +10,7 @@
 #include <string>
 
 namespace cfg = privacy_screen::infra::config;
+using privacy_screen::core::operation_mode;
 
 namespace {
 
@@ -38,7 +39,7 @@ TEST_F(registry_store, defaults_on_fresh_registry) {
     cfg::registry_config_store store(test_root);
     const auto&                s = store.current();
 
-    EXPECT_EQ(s.mode, cfg::operation_mode::auto_remote);
+    EXPECT_EQ(s.mode, operation_mode::auto_remote);
     EXPECT_EQ(s.auto_detect.activate_delay_ms, 1500U);
     EXPECT_EQ(s.auto_detect.deactivate_delay_ms, 1500U);
     EXPECT_EQ(s.transitions.arming_ms, 300U);
@@ -51,7 +52,7 @@ TEST_F(registry_store, update_roundtrip_through_reload) {
     {
         cfg::registry_config_store store(test_root);
         auto                       s      = store.current();
-        s.mode                            = cfg::operation_mode::manual;
+        s.mode                            = operation_mode::manual;
         s.auto_detect.activate_delay_ms   = 777;
         s.auto_detect.deactivate_delay_ms = 4242;
         s.transitions.arming_ms           = 111;
@@ -64,7 +65,7 @@ TEST_F(registry_store, update_roundtrip_through_reload) {
 
     cfg::registry_config_store reloaded(test_root);
     const auto&                s = reloaded.current();
-    EXPECT_EQ(s.mode, cfg::operation_mode::manual);
+    EXPECT_EQ(s.mode, operation_mode::manual);
     EXPECT_EQ(s.auto_detect.activate_delay_ms, 777U);
     EXPECT_EQ(s.auto_detect.deactivate_delay_ms, 4242U);
     EXPECT_EQ(s.transitions.arming_ms, 111U);
@@ -90,7 +91,7 @@ TEST_F(registry_store, mode_out_of_range_falls_back_to_default) {
     RegCloseKey(key);
 
     cfg::registry_config_store store(test_root);
-    EXPECT_EQ(store.current().mode, cfg::operation_mode::auto_remote);
+    EXPECT_EQ(store.current().mode, operation_mode::auto_remote);
 }
 
 TEST_F(registry_store, empty_processes_round_trips_cleanly) {

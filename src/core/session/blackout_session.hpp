@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "core/common/session_event.hpp"
-#include "core/common/session_state.hpp"
+#include "core/domain/session_event.hpp"
+#include "core/domain/session_state.hpp"
+#include "core/domain/settings.hpp"
 #include "core/events/event_bus.hpp"
 #include "core/policy/blackout_policy.hpp"
 #include "core/session/session_state_machine.hpp"
-#include "infra/config/config_store.hpp"
 #include "platform/win/display/screen_controller.hpp"
 #include "platform/win/indicator/status_indicator.hpp"
 #include "platform/win/notifier/notifier.hpp"
@@ -39,7 +39,7 @@ public:
     using clock      = blackout_policy::clock;
     using time_point = blackout_policy::time_point;
 
-    blackout_session(dependencies deps, infra::config::settings initial);
+    blackout_session(dependencies deps, settings initial);
 
     blackout_session(const blackout_session&)            = delete;
     blackout_session(blackout_session&&)                 = delete;
@@ -58,7 +58,7 @@ public:
     void panic() noexcept;
 
     /// Replaces live configuration; takes effect on the next `tick`.
-    void update_settings(const infra::config::settings& updated) noexcept;
+    void update_settings(const settings& updated) noexcept;
 
     [[nodiscard]] session_state current_state() const noexcept {
         return machine_.current();
@@ -68,10 +68,10 @@ private:
     void dispatch_effects(transition_effects fx) noexcept;
     void confirm_pending_blank() noexcept;
 
-    dependencies            deps_;
-    infra::config::settings settings_;
-    session_state_machine   machine_;
-    blackout_policy         policy_;
+    dependencies          deps_;
+    settings              settings_;
+    session_state_machine machine_;
+    blackout_policy       policy_;
 
     // Cleared in `tick()` as soon as the owning state is left, so that a cancelled arming does not
     // leak into a later cycle.

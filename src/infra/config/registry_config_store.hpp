@@ -26,15 +26,15 @@ public:
     bool load() override;
     bool save() override;
 
-    [[nodiscard]] const settings& current() const noexcept override {
+    [[nodiscard]] const core::settings& current() const noexcept override {
         return settings_;
     }
 
-    bool update(const settings& new_settings) override;
+    bool update(const core::settings& new_settings) override;
 
 private:
-    std::wstring root_subpath_;
-    settings     settings_{};
+    std::wstring   root_subpath_;
+    core::settings settings_{};
 };
 
 } // namespace privacy_screen::infra::config

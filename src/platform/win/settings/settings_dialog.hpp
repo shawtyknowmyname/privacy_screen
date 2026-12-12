@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "infra/config/config_store.hpp"
+#include "core/domain/settings.hpp"
 
 #include <windows.h>
 
@@ -19,8 +19,8 @@ public:
     /// Blocks on a nested message pump until the dialog is dismissed.
     /// Reuses the caller's thread, so it must be called from the
     /// same thread that owns the message loop.
-    [[nodiscard]] static std::optional<infra::config::settings>
-    show(HWND owner, const infra::config::settings& initial);
+    [[nodiscard]] static std::optional<core::settings> show(HWND                  owner,
+                                                            const core::settings& initial);
 };
 
 } // namespace privacy_screen::win::settings

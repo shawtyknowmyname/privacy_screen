@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "core/common/session_event.hpp"
-#include "core/common/session_state.hpp"
-#include "infra/config/config_store.hpp"
-#include "platform/win/remote/remote_session_detector.hpp"
+#include "core/domain/detection_state.hpp"
+#include "core/domain/session_event.hpp"
+#include "core/domain/session_state.hpp"
+#include "core/domain/settings.hpp"
 
 #include <chrono>
 #include <optional>
@@ -21,22 +21,20 @@ public:
     using clock      = std::chrono::steady_clock;
     using time_point = clock::time_point;
 
-    explicit blackout_policy(infra::config::settings initial);
+    explicit blackout_policy(settings initial);
 
-    void update_settings(const infra::config::settings& updated) noexcept;
+    void update_settings(const settings& updated) noexcept;
 
     /// Called once per tick on the main thread; returns an event to post,
     /// or nullopt.
     [[nodiscard]] std::optional<session_event>
-    evaluate(session_state current, win::remote::remote_session_detector::state detector_state,
-             time_point now) noexcept;
+    evaluate(session_state current, detection_state detector_state, time_point now) noexcept;
 
 private:
-    infra::config::settings settings_;
+    settings settings_;
 
-    win::remote::remote_session_detector::state last_detector_state_ =
-        win::remote::remote_session_detector::state::unknown;
-    time_point last_detector_change_{};
+    detection_state last_detector_state_ = detection_state::unknown;
+    time_point      last_detector_change_{};
 
     // Exactly one event per stable detector state; cleared on every flip.
     bool emitted_for_current_change_ = false;

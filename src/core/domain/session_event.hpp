@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "trigger.hpp"
+#include "core/domain/trigger.hpp"
 
 #include <cstdint>
 
