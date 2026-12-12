@@ -6,6 +6,7 @@ add_executable(privacy_screen_tests
     core/blackout_policy_test.cpp
     core/blackout_session_test.cpp
     core/logging_test.cpp
+    platform/diagnostics/crash_dump_test.cpp
     platform/display/dwm_process_test.cpp
     platform/display/overlay_blackout_controller_test.cpp
     platform/logging/file_log_sink_test.cpp

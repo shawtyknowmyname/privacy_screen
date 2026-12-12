@@ -4,7 +4,7 @@ Common issues with `privacy_screen`.
 
 ## Log file
 
-The app writes a log to `%LOCALAPPDATA%\privacy_screen\logs\privacy_screen.log`: the version and Windows build at startup, every privacy mode change with its trigger, and failures such as a tray icon that could not be added, a hotkey owned by another app, or a display that could not be blanked. At 1 MB the file is renamed to `privacy_screen.1.log`, so the logs never take much more than 2 MB. Attach both files when you report a bug.
+The app writes a log to `%LOCALAPPDATA%\privacy_screen\logs\privacy_screen.log`: the version and Windows build at startup, every privacy mode change with its trigger, and failures such as a tray icon that could not be added, a hotkey owned by another app, or a display that could not be blanked. At 1 MB the file is renamed to `privacy_screen.1.log`, so the logs never take much more than 2 MB. If the app crashes, it also leaves a minidump named `privacy_screen_<date>_<time>_<pid>.dmp` in the same folder. Attach the logs and any dump when you report a bug.
 
 ## SmartScreen warning on first launch
 

@@ -19,6 +19,7 @@ target_link_libraries(privacy_screen_core
 add_library(privacy_screen_platform STATIC
     infra/config/registry_config_store.cpp
     infra/config/registry_helpers.cpp
+    platform/win/diagnostics/crash_dump.cpp
     platform/win/display/brightness_controller.cpp
     platform/win/display/composite_blackout_controller.cpp
     platform/win/display/dwm_process.cpp
