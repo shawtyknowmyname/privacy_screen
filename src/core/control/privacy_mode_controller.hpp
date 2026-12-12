@@ -11,7 +11,11 @@
 #include "core/ports/screen_controller.hpp"
 #include "core/ports/status_indicator.hpp"
 #include "core/ports/tray_ui.hpp"
+#include "core/presentation/presenter.hpp"
+#include "core/presentation/views.hpp"
 #include "core/session/session_controller.hpp"
+
+#include <optional>
 
 namespace privacy_screen::core {
 
@@ -52,11 +56,15 @@ public:
     /// call on this object is still running further up the stack.
     void panic() noexcept;
 
-    /// Replaces the live configuration; the policy sees it on the next tick.
+    /// Replaces the live configuration. The policy sees it on the next tick, the tray menu at once.
     void update_settings(const settings& updated) noexcept;
 
     [[nodiscard]] session_state current_state() const noexcept {
         return session_.snapshot().state;
+    }
+
+    [[nodiscard]] const settings& current_settings() const noexcept {
+        return session_.current_settings();
     }
 
 private:
@@ -70,11 +78,12 @@ private:
     // The display was asked to blank and has not been asked to restore since.
     bool blank_applied_ = false;
 
-    // The last blank failed. The screen controller retries on its own, and the `active`
-    // notification waits until the display really is blank.
+    // The last blank failed. The screen controller retries on its own; until the display really is
+    // blank, the user is told that it is not.
     bool blank_pending_ = false;
 
-    session_state presented_state_ = session_state::idle;
+    presentation::privacy_status presented_status_ = presentation::privacy_status::off;
+    std::optional<tray_view>     rendered_tray_;
 
     // Restoring the brightness is a COM call that pumps messages, so a tick, a request or a panic
     // can arrive in the middle of `sync`. It only updates the session and marks the sync as stale;

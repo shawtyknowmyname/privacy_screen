@@ -8,6 +8,8 @@
 #include <windows.h>
 #include <shellapi.h>
 
+#include <string_view>
+
 namespace privacy_screen::win::tray {
 
 /// Shell_NotifyIcon-based tray. The owning window passes the `wm_tray_icon` callbacks to
@@ -21,14 +23,17 @@ public:
     tray_ui_impl(HWND owner, HICON icon);
     ~tray_ui_impl() override;
 
-    bool install(const bindings& b) override;
-    void remove() noexcept override;
+    tray_ui_impl(const tray_ui_impl&)            = delete;
+    tray_ui_impl(tray_ui_impl&&)                 = delete;
+    tray_ui_impl& operator=(const tray_ui_impl&) = delete;
+    tray_ui_impl& operator=(tray_ui_impl&&)      = delete;
 
-    void set_state(core::session_state s, std::string_view reason) noexcept override;
-    void set_auto_detect_checked(bool on) noexcept override;
-    void set_status_indicator_checked(bool on) noexcept override;
-    void set_start_with_windows_checked(bool on) noexcept override;
-    void show_balloon(std::string_view title, std::string_view body) noexcept override;
+    bool install(command_handler on_command) override;
+    void remove() noexcept override;
+    void render(const core::tray_view& view) noexcept override;
+
+    /// Shows a balloon from the icon. Does nothing while the icon is not installed.
+    void show_balloon(std::string_view title, std::string_view body) noexcept;
 
     /// Opens the context menu when the icon asks for it. `wparam` and `lparam` are those of the
     /// `wm_tray_icon` callback.
@@ -42,15 +47,7 @@ public:
     void on_taskbar_created() noexcept;
 
 private:
-    enum : UINT {
-        cmd_activate_now              = 1001,
-        cmd_toggle_auto_detect        = 1002,
-        cmd_toggle_status_indicator   = 1003,
-        cmd_toggle_start_with_windows = 1004,
-        cmd_open_settings             = 1005,
-        cmd_show_about                = 1006,
-        cmd_quit                      = 1007,
-    };
+    static constexpr UINT first_command_id = 1001;
 
     [[nodiscard]] bool add_icon() noexcept;
 
@@ -59,13 +56,10 @@ private:
     HWND            owner_;
     HICON           icon_;
     NOTIFYICONDATAW nid_{};
-    bindings        bindings_{};
+    command_handler on_command_;
+    core::tray_view view_;
     bool            installed_ = false;
     bool            version_4_ = false;
-
-    bool auto_detect_checked_        = false;
-    bool status_indicator_checked_   = true;
-    bool start_with_windows_checked_ = false;
 };
 
 } // namespace privacy_screen::win::tray

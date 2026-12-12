@@ -5,6 +5,7 @@
 
 #include "core/domain/detection_state.hpp"
 #include "core/domain/session_event.hpp"
+#include "core/domain/session_snapshot.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/settings.hpp"
 #include "core/domain/trigger.hpp"
@@ -16,18 +17,6 @@
 #include <string_view>
 
 namespace privacy_screen::core {
-
-/// Privacy mode as the rest of the app sees it.
-struct session_snapshot {
-    session_state state = session_state::idle;
-
-    /// Source of the request that last changed the state. Timer events keep the previous cause, so
-    /// that a transition reads as one step.
-    trigger cause = trigger::hotkey;
-
-    /// What the detector reported when `cause` is `auto_remote`, such as "AnyDesk session".
-    std::string evidence;
-};
 
 /// Short English description of the cause for the log, such as "hotkey" or "auto: AnyDesk session".
 [[nodiscard]] std::string describe_cause(const session_snapshot& snapshot);
@@ -60,6 +49,10 @@ public:
 
     [[nodiscard]] const session_snapshot& snapshot() const noexcept {
         return snapshot_;
+    }
+
+    [[nodiscard]] const settings& current_settings() const noexcept {
+        return settings_;
     }
 
     /// The local display is blanked exactly while privacy mode is fully on.

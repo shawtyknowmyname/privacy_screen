@@ -24,7 +24,7 @@ The UIAccess bootstrap borrows `SE_TCB_NAME` from `winlogon.exe` and sets `Token
 
 Press `Ctrl + Alt + B`. If the hotkey is taken by another process (`ERROR_HOTKEY_ALREADY_REGISTERED` on startup), you'll have seen a MessageBox on launch. Killing `privacy_screen.exe` and relaunching does not help - the chord is held by a *different* process, and the second instance hits the same conflict.
 
-Workaround: identify and quit the squatter. Common offenders: clipboard managers, screen-recording tools, global-shortcut utilities (AutoHotkey scripts, X-Mouse Button Control, PowerToys Keyboard Manager). Quit them, then relaunch `privacy_screen.exe`. The tray menu still works in the meantime: right-click the tray icon → **Activate now** / **Exit**.
+Workaround: identify and quit the squatter. Common offenders: clipboard managers, screen-recording tools, global-shortcut utilities (AutoHotkey scripts, X-Mouse Button Control, PowerToys Keyboard Manager). Quit them, then relaunch `privacy_screen.exe`. The tray menu still works in the meantime: right-click the tray icon → **Turn privacy mode off** / **Exit**.
 
 A configurable hotkey chord is on the 1.x roadmap.
 
@@ -32,15 +32,15 @@ A configurable hotkey chord is on the 1.x roadmap.
 
 Usually a `WDA_EXCLUDEFROMCAPTURE` glitch after a DWM restart. The overlay checks for a restart once a second and re-arms the flag, so the glitch lasts about a second at most. If it persists:
 
-1. Right-click the tray icon → **Activate now** (to toggle off) then again (to toggle on). Re-creates the overlay from scratch.
+1. Right-click the tray icon → **Turn privacy mode off**, then **Turn privacy mode on**. Re-creates the overlay from scratch.
 2. If still broken, Exit from the tray menu and relaunch the exe.
 
 ## Chrome Remote Desktop / AnyDesk / RustDesk / TeamViewer does not trigger the overlay
 
 Diagnostics:
 
-1. Hover the tray icon on the host with a live remote session. The tooltip should show the detector evidence, for example `ACTIVE (auto: AnyDesk session)`.
-2. If the tooltip says `idle`, the detector did not match. Open an issue with the tool name, version, Windows edition, and a `Get-Process` filtered to the tool's exe name taken during a live session.
+1. Hover the tray icon on the host with a live remote session. The tooltip should show the detector evidence, for example `Privacy mode on (AnyDesk session)`.
+2. If the tooltip says `Privacy mode off`, the detector did not match. Open an issue with the tool name, version, Windows edition, and a `Get-Process` filtered to the tool's exe name taken during a live session.
 
 ### Service-mode installs
 

@@ -6,6 +6,7 @@
 #include "core/ports/notifier.hpp"
 
 #include <algorithm>
+#include <string_view>
 #include <vector>
 
 namespace privacy_screen::tests::fakes {
@@ -13,22 +14,14 @@ namespace privacy_screen::tests::fakes {
 /// Records every notification so tests can assert what the user was told.
 class fake_notifier final : public core::ports::notifier {
 public:
-    std::vector<core::session_state> announced_states;
-    int                              blank_failed_count = 0;
+    std::vector<core::notification> shown;
 
-    void announce_state(core::session_state new_state,
-                        std::string_view /*reason*/) noexcept override {
-        announced_states.push_back(new_state);
+    void show(const core::notification& message) noexcept override {
+        shown.push_back(message);
     }
 
-    void announce_blank_failed() noexcept override {
-        ++blank_failed_count;
-    }
-
-    void announce(std::string_view /*title*/, std::string_view /*body*/) noexcept override {}
-
-    [[nodiscard]] long count(core::session_state s) const {
-        return static_cast<long>(std::count(announced_states.begin(), announced_states.end(), s));
+    [[nodiscard]] long count(std::string_view title) const {
+        return static_cast<long>(std::ranges::count(shown, title, &core::notification::title));
     }
 };
 
