@@ -19,9 +19,8 @@ public:
 
     /// Brings the display to `target` and reports what is in place. Meant to be called on every
     /// tick: it retries what failed and re-applies what Windows can undo, such as the overlay's
-    /// bounds and its capture exclusion. A call made from inside another, while a COM call pumps
-    /// messages, leaves the display at its own target; the outer call may then overshoot, and the
-    /// next call corrects it.
+    /// bounds and its capture exclusion. The backlight may follow a moment later, since setting it
+    /// can block; the report covers the overlay only.
     virtual display_report reconcile(const display_target& target) noexcept = 0;
 
     /// Something other than this controller may have brightened a dimmed backlight, such as the

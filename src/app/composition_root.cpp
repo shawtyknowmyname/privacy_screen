@@ -7,10 +7,12 @@
 #include "core/domain/trigger.hpp"
 #include "core/logging/log.hpp"
 #include "platform/win/common/hresult.hpp"
+#include "platform/win/display/wmi_backlight.hpp"
 #include "product_info.h"
 
 #include <chrono>
 #include <format>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -25,16 +27,23 @@ constexpr std::uint32_t toggle_key       = 'B';
 // this pace.
 constexpr auto hotkey_retry_interval = std::chrono::seconds(30);
 
+// How long the window thread waits for the backlight to come back up before Windows goes to sleep
+// or ends the session. Windows allows a few seconds before it moves on regardless.
+constexpr auto suspend_wait  = std::chrono::milliseconds(1500);
+constexpr auto shutdown_wait = std::chrono::seconds(2);
+
 std::string toggle_chord() {
     return win::hotkey::describe_chord(toggle_modifiers, toggle_key);
 }
 
 } // namespace
 
-composition_root::composition_root(HWND owner, HICON app_icon)
+composition_root::composition_root(HWND owner, HICON app_icon, win::background_worker& worker)
     : owner_(owner),
       app_icon_(app_icon),
-      screen_(&brightness_, &overlay_),
+      worker_(worker),
+      backlight_(worker, std::make_unique<win::display::wmi_backlight>()),
+      screen_(&backlight_, &overlay_),
       tray_(owner, app_icon),
       notifier_(&tray_),
       hotkeys_(owner),
@@ -130,6 +139,10 @@ void composition_root::on_taskbar_created() noexcept {
     }
 }
 
+void composition_root::on_worker_results() noexcept {
+    worker_.run_completions();
+}
+
 void composition_root::on_system_event(core::system_event event) noexcept {
     core::logging::info("System event: {}", core::to_string(event));
     if (event == core::system_event::session_ending) {
@@ -140,8 +153,12 @@ void composition_root::on_system_event(core::system_event event) noexcept {
         PostMessageW(owner_, WM_CLOSE, 0, 0);
         return;
     }
-    if (booted_) {
-        privacy_.on_system_event(event);
+    if (!booted_) {
+        return;
+    }
+    privacy_.on_system_event(event);
+    if (event == core::system_event::suspending && !worker_.wait_idle(suspend_wait)) {
+        core::logging::warning("The backlight may still be dimmed as the computer goes to sleep");
     }
 }
 
@@ -149,12 +166,15 @@ void composition_root::on_shutdown() noexcept {
     if (!booted_) {
         return;
     }
-    // Cleared first because restoring the brightness is a COM call that pumps messages, and a tick
-    // handled during it must not drive the session again.
+    // Cleared first because `Shell_NotifyIcon` waits on Explorer and lets sent messages such as
+    // `WM_POWERBROADCAST` in, and an event handled during teardown must not drive the session.
     booted_ = false;
 
-    // `panic()` restores the display synchronously, so the backlight is never left dimmed.
     privacy_.panic();
+    // Windows may end the process as soon as this returns, and a dimmed backlight would outlive it.
+    if (!worker_.wait_idle(shutdown_wait)) {
+        core::logging::warning("The backlight may still be dimmed at exit");
+    }
     hotkeys_.unregister_hotkey(win::hotkey::hotkey_service::toggle_id);
     tray_.remove();
 }

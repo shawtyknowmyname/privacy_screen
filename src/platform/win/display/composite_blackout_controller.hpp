@@ -4,7 +4,7 @@
 #pragma once
 
 #include "core/ports/screen_controller.hpp"
-#include "platform/win/display/brightness_controller.hpp"
+#include "platform/win/display/backlight.hpp"
 #include "platform/win/display/overlay_blackout_controller.hpp"
 
 #include <optional>
@@ -16,8 +16,7 @@ namespace privacy_screen::win::display {
 /// Both collaborators are non-owning; the composition root owns their lifetime.
 class composite_blackout_controller final : public core::ports::screen_controller {
 public:
-    composite_blackout_controller(brightness_controller*       brightness,
-                                  overlay_blackout_controller* overlay);
+    composite_blackout_controller(backlight* backlight, overlay_blackout_controller* overlay);
 
     core::display_report reconcile(const core::display_target& target) noexcept override;
     void                 invalidate() noexcept override;
@@ -25,14 +24,12 @@ public:
 private:
     void set_backlight(bool dimmed) noexcept;
 
-    brightness_controller*       brightness_;
+    backlight*                   backlight_;
     overlay_blackout_controller* overlay_;
 
-    // What the backlight was last set to. Empty when a call that pumped messages may have
-    // overtaken it, so that the next reconcile sets it again.
+    // What the backlight was last asked for. Empty when it may have changed behind this
+    // controller's back, so that the next reconcile asks again.
     std::optional<bool> backlight_dimmed_ = false;
-
-    bool reconciling_ = false;
 };
 
 } // namespace privacy_screen::win::display

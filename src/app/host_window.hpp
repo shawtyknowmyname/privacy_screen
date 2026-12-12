@@ -39,6 +39,9 @@ public:
         virtual bool on_menu_command(UINT command_id) noexcept              = 0;
         virtual void on_taskbar_created() noexcept                          = 0;
 
+        /// The background worker has results waiting (`worker_results_message`).
+        virtual void on_worker_results() noexcept = 0;
+
         /// Runs before the message is answered, so for `suspending` and `session_ending` the work
         /// is done before Windows goes ahead.
         virtual void on_system_event(core::system_event event) noexcept = 0;
@@ -46,6 +49,9 @@ public:
         /// The window is being destroyed and the message loop is about to end.
         virtual void on_shutdown() noexcept = 0;
     };
+
+    /// What the background worker posts here when it has results for the window thread.
+    static constexpr UINT worker_results_message = WM_APP + 2;
 
     [[nodiscard]] static std::expected<std::unique_ptr<host_window>, HRESULT> create(HICON icon);
 
