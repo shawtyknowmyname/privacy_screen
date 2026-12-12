@@ -123,10 +123,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     app::composition_root root(host.handle(), app_icon);
     host.attach(root);
-    if (!root.bootstrap()) {
-        logging::error("Startup aborted");
-        return 1;
-    }
+    root.bootstrap();
     if (!host.start_ticking()) {
         logging::error("Tick timer could not be started ({})",
                        hresult_text{privacy_screen::win::last_error_hresult()});

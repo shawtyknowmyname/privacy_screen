@@ -8,6 +8,7 @@
 #include "core/logging/log.hpp"
 #include "product_info.h"
 
+#include <chrono>
 #include <format>
 #include <string>
 #include <string_view>
@@ -37,21 +38,20 @@ composition_root::composition_root(HWND owner, HICON app_icon)
     detector_.add(&process_detector_);
 }
 
-bool composition_root::bootstrap() {
+void composition_root::bootstrap() {
     auto initial = privacy_.current_settings();
     // The scheduled task decides whether the app starts with Windows; the registry holds a copy
     // that a failed save can leave stale.
     initial.startup.start_with_windows = win::startup::autostart::is_enabled();
-    privacy_.update_settings(initial, core::privacy_mode_controller::clock::now());
+    privacy_.update_settings(initial, clock::now());
 
-    if (!tray_.install([this](core::tray_command command) { on_tray_command(command); })) {
-        return false;
-    }
+    // A failure only delays the icon, which matters when the app starts at sign-in before the
+    // taskbar is up.
+    tray_.install([this](core::tray_command command) { on_tray_command(command); });
 
     const auto toggle_result = hotkeys_.register_hotkey(
-        win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B', [this]() {
-            privacy_.toggle(core::trigger::hotkey, core::privacy_mode_controller::clock::now());
-        });
+        win::hotkey::hotkey_service::toggle_id, MOD_CONTROL | MOD_ALT, 'B',
+        [this]() { privacy_.toggle(core::trigger::hotkey, clock::now()); });
 
     if (toggle_result != win::hotkey::hotkey_service::register_result::ok) {
         const wchar_t* body = nullptr;
@@ -70,14 +70,28 @@ bool composition_root::bootstrap() {
     }
 
     booted_ = true;
-    return true;
 }
 
 void composition_root::on_tick() noexcept {
     if (!booted_) {
         return;
     }
-    privacy_.tick(core::privacy_mode_controller::clock::now());
+    const auto now = clock::now();
+    privacy_.tick(now);
+    retry_tray(now);
+}
+
+void composition_root::retry_tray(clock::time_point now) noexcept {
+    // Explorer answers `Shell_NotifyIcon` with a timeout while it is busy, for example during
+    // sign-in, and sends no broadcast once it is ready.
+    constexpr auto interval = std::chrono::seconds(5);
+    if (tray_.is_installed() || now < next_tray_attempt_) {
+        return;
+    }
+    next_tray_attempt_ = now + interval;
+    if (tray_.reinstall()) {
+        core::logging::info("Tray icon added after retrying");
+    }
 }
 
 void composition_root::on_hotkey(std::uint16_t id) noexcept {
@@ -96,7 +110,9 @@ void composition_root::on_taskbar_created() noexcept {
     if (!booted_) {
         return;
     }
-    tray_.on_taskbar_created();
+    if (!tray_.reinstall()) {
+        core::logging::error("Tray icon could not be added back after Explorer restarted");
+    }
 }
 
 void composition_root::on_system_event(core::system_event event) noexcept {
@@ -128,7 +144,7 @@ void composition_root::on_shutdown() noexcept {
 void composition_root::on_tray_command(core::tray_command command) noexcept {
     switch (command) {
         case core::tray_command::toggle_privacy_mode:
-            privacy_.toggle(core::trigger::tray_menu, core::privacy_mode_controller::clock::now());
+            privacy_.toggle(core::trigger::tray_menu, clock::now());
             return;
         case core::tray_command::toggle_auto_detect:
             toggle_auto_detect();
@@ -216,7 +232,7 @@ bool composition_root::apply_settings(const core::settings& updated) noexcept {
     }
 
     process_detector_.set_watched(updated.auto_detect.processes);
-    privacy_.update_settings(updated, core::privacy_mode_controller::clock::now());
+    privacy_.update_settings(updated, clock::now());
     return saved;
 }
 

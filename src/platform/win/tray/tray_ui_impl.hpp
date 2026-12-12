@@ -42,9 +42,13 @@ public:
     /// Dispatches a WM_COMMAND id from the tray menu range; true if handled.
     bool on_menu_command(UINT command_id) noexcept;
 
-    /// Re-adds the icon after Explorer broadcasts "TaskbarCreated"
-    /// (Explorer restart or user log-on).
-    void on_taskbar_created() noexcept;
+    /// Adds the icon again, after Explorer broadcasts "TaskbarCreated" or to retry a failed
+    /// `install`. Returns whether the icon is shown.
+    bool reinstall() noexcept;
+
+    [[nodiscard]] bool is_installed() const noexcept {
+        return installed_;
+    }
 
 private:
     static constexpr UINT first_command_id = 1001;
