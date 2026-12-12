@@ -35,9 +35,12 @@ HICON load_app_icon(HINSTANCE instance) noexcept {
     return icon != nullptr ? icon : LoadIconW(nullptr, IDI_APPLICATION);
 }
 
-int run_message_loop() noexcept {
+int run_message_loop(app::composition_root& root) noexcept {
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
+        if (root.translate_dialog_message(message)) {
+            continue;
+        }
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
@@ -139,7 +142,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
-    const int exit_code = run_message_loop();
+    const int exit_code = run_message_loop(root);
     logging::info("Exited normally");
     return exit_code;
 }

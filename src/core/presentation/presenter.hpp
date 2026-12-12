@@ -12,8 +12,9 @@
 #include <optional>
 #include <string_view>
 
-/// Every text the local user or the remote viewer reads comes from here, so wording stays
-/// consistent and can be tested without a desktop.
+/// The texts of the tray, the notifications and the badge come from here, so wording stays
+/// consistent and can be tested without a desktop. The settings dialog keeps its own, next to its
+/// layout.
 namespace privacy_screen::core::presentation {
 
 /// Privacy mode as the user should understand it. Unlike the session state, it tells a display

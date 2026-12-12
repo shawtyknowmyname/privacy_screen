@@ -8,6 +8,7 @@
 #include "core/logging/log.hpp"
 #include "core/presentation/presenter.hpp"
 #include "platform/win/common/hresult.hpp"
+#include "platform/win/common/unicode.hpp"
 #include "platform/win/display/wmi_backlight.hpp"
 #include "platform/win/startup/task_scheduler.hpp"
 #include "platform/win/system/system_info.hpp"
@@ -43,7 +44,6 @@ std::string toggle_chord() {
 
 composition_root::composition_root(HWND owner, HICON app_icon, win::background_worker& worker)
     : owner_(owner),
-      app_icon_(app_icon),
       worker_(worker),
       autostart_(worker, std::make_unique<win::startup::task_scheduler>(),
                  win::system::executable_path()),
@@ -61,7 +61,11 @@ composition_root::composition_root(HWND owner, HICON app_icon, win::background_w
                 .notifier  = &notifier_,
                 .tray      = &tray_,
                 .indicator = &indicator_},
-               settings_.current()) {}
+               settings_.current()),
+      settings_dialog_(owner, win::utf8_to_wide(toggle_chord()),
+                       [this](const core::settings& shown, const core::settings& edited) noexcept {
+                           settings_.apply_from_dialog(shown, edited);
+                       }) {}
 
 void composition_root::bootstrap() {
     // Queued first, so it runs before privacy mode can dim the backlight again.
@@ -128,6 +132,10 @@ std::expected<void, HRESULT> composition_root::register_toggle_hotkey() {
         [this] { privacy_.toggle(core::trigger::hotkey, clock::now()); });
 }
 
+bool composition_root::translate_dialog_message(MSG& message) noexcept {
+    return settings_dialog_.translate(message);
+}
+
 void composition_root::on_hotkey(std::uint16_t id) noexcept {
     hotkeys_.dispatch(id);
 }
@@ -183,6 +191,7 @@ void composition_root::on_shutdown() noexcept {
     // `WM_POWERBROADCAST` in, and an event handled during teardown must not drive the session.
     booted_ = false;
 
+    settings_dialog_.close();
     privacy_.panic();
     // Windows may end the process as soon as this returns, and a dimmed backlight would outlive it.
     if (!worker_.wait_idle(shutdown_wait)) {
@@ -207,7 +216,7 @@ void composition_root::on_tray_command(core::tray_command command) noexcept {
             settings_.toggle_start_with_windows();
             return;
         case core::tray_command::open_settings:
-            open_settings();
+            settings_dialog_.open(settings_.current());
             return;
         case core::tray_command::show_about:
             show_about();
@@ -215,14 +224,6 @@ void composition_root::on_tray_command(core::tray_command command) noexcept {
         case core::tray_command::quit:
             PostMessageW(owner_, WM_CLOSE, 0, 0);
             return;
-    }
-}
-
-void composition_root::open_settings() noexcept {
-    const auto shown  = settings_.current();
-    const auto result = win::settings::settings_dialog::show(owner_, app_icon_, shown);
-    if (result.has_value()) {
-        settings_.apply_from_dialog(shown, *result);
     }
 }
 

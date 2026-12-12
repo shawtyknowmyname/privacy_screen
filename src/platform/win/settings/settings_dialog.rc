@@ -1,0 +1,36 @@
+#include <winresrc.h>
+
+#include "platform/win/settings/settings_dialog_ids.h"
+
+// Not visible at first, so the dialog can be placed before it is shown. The tool window style keeps
+// it off the taskbar and out of Alt+Tab; the tray menu brings it back.
+IDD_SETTINGS DIALOGEX 0, 0, 250, 259
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_TOOLWINDOW
+CAPTION "Settings"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Turn privacy mode on", -1, 7, 7, 236, 52
+    AUTORADIOBUTTON "&Automatically during remote sessions", IDC_MODE_AUTO, 14, 20, 222, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "&Only with the hotkey or the tray menu", IDC_MODE_MANUAL, 14, 32, 222, 10
+    AUTORADIOBUTTON "A&lways", IDC_MODE_ALWAYS, 14, 44, 222, 10
+
+    GROUPBOX        "Automatic mode", IDC_AUTO_GROUP, 7, 65, 236, 132, WS_GROUP
+    LTEXT           "Turn on a&fter a session starts:", IDC_ACTIVATE_LABEL, 14, 80, 130, 8
+    EDITTEXT        IDC_ACTIVATE_MS, 150, 78, 44, 12, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT           "ms", IDC_ACTIVATE_UNIT, 198, 80, 20, 8
+    LTEXT           "Turn off after it &ends:", IDC_DEACTIVATE_LABEL, 14, 96, 130, 8
+    EDITTEXT        IDC_DEACTIVATE_MS, 150, 94, 44, 12, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT           "ms", IDC_DEACTIVATE_UNIT, 198, 96, 20, 8
+    LTEXT           "Also &count these programs as remote sessions:", IDC_PROCESSES_LABEL, 14, 114, 222, 8
+    LISTBOX         IDC_PROCESSES, 14, 125, 166, 48, LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_WANTKEYBOARDINPUT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+    PUSHBUTTON      "&Remove", IDC_REMOVE_PROCESS, 186, 125, 50, 14
+    EDITTEXT        IDC_NEW_PROCESS, 14, 178, 166, 12, ES_AUTOHSCROLL
+    PUSHBUTTON      "A&dd", IDC_ADD_PROCESS, 186, 177, 50, 14
+
+    AUTOCHECKBOX    "Show ""PRIVACY MODE ON"" to the remote &viewer", IDC_BADGE, 7, 205, 236, 10, WS_GROUP | WS_TABSTOP
+    AUTOCHECKBOX    "Start with &Windows", IDC_START_WITH_WINDOWS, 7, 219, 236, 10, WS_TABSTOP
+
+    DEFPUSHBUTTON   "OK", IDOK, 139, 238, 50, 14, WS_GROUP
+    PUSHBUTTON      "Cancel", IDCANCEL, 193, 238, 50, 14
+END
