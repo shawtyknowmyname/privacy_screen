@@ -143,7 +143,7 @@ The local display is blanked exactly while the state is `active`. The machine on
 
 `session_controller` owns the machine, the policy and the timers and calls no ports. `privacy_mode_controller` feeds it the detection verdict and the user's requests, then brings the display, the tray, the badge and the notifications in line with the resulting state.
 
-The tray and the notifier take views built in `core::presentation`. There privacy mode is off, turning on, on, not blanked or turning off: unlike the session state, this tells a blanked display from one that failed to blank, so no notification claims the screen is blank while it is not. The tray is rendered again only when its view changes, and the menu label says which way the toggle goes.
+The tray and the notifier take views built in `core::presentation`. There privacy mode is off, turning on, on, not blanked or turning off: unlike the session state, this tells a blanked display from one that failed to blank, so no notification claims the screen is blank while it is not. Turning off from turning on is not announced either, since the display is covered only once privacy mode is on. The tray is rendered again only when its view changes, and the menu label says which way the toggle goes.
 
 ## Policy
 

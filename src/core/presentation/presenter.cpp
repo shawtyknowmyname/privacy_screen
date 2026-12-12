@@ -149,6 +149,11 @@ std::optional<notification> notification_for_change(privacy_status before, priva
             return notification{.title = "Screen not blanked",
                                 .body  = "The local display could not be blanked. Retrying."};
         case privacy_status::off:
+            // The display is covered only once privacy mode is on, so stopping while it turns on
+            // leaves nothing to tell.
+            if (before == privacy_status::turning_on) {
+                return std::nullopt;
+            }
             return notification{.title = "Privacy mode off",
                                 .body  = "The local display is visible again."};
         case privacy_status::turning_on:

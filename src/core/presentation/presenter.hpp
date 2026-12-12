@@ -38,7 +38,8 @@ enum class privacy_status : std::uint8_t {
 [[nodiscard]] badge_view badge(privacy_status status, const settings& current);
 
 /// The notification to show when the status changes from `before` to `after`, if any. Passing
-/// through the short turning-on and turning-off states is not announced.
+/// through the short turning-on and turning-off states is not announced, and neither is stopping
+/// before privacy mode was on.
 [[nodiscard]] std::optional<notification> notification_for_change(privacy_status          before,
                                                                   privacy_status          after,
                                                                   const session_snapshot& snapshot);
