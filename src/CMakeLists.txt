@@ -2,6 +2,7 @@
 # tested without a desktop session.
 add_library(privacy_screen_core STATIC
     core/events/event_bus.cpp
+    core/logging/log.cpp
     core/policy/blackout_policy.cpp
     core/session/blackout_session.cpp
     core/session/session_state_machine.cpp
@@ -24,6 +25,7 @@ add_library(privacy_screen_platform STATIC
     platform/win/display/overlay_blackout_controller.cpp
     platform/win/hotkey/global_hotkey_service.cpp
     platform/win/indicator/status_badge_overlay.cpp
+    platform/win/logging/file_log_sink.cpp
     platform/win/notifier/tray_notifier.cpp
     platform/win/remote/anydesk_session_detector.cpp
     platform/win/remote/composite_detector.cpp
@@ -33,6 +35,7 @@ add_library(privacy_screen_platform STATIC
     platform/win/remote/teamviewer_session_detector.cpp
     platform/win/settings/settings_dialog.cpp
     platform/win/startup/autostart.cpp
+    platform/win/system/system_info.cpp
     platform/win/tray/tray_ui_impl.cpp
 )
 target_link_libraries(privacy_screen_platform

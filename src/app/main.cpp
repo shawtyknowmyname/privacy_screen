@@ -6,13 +6,23 @@
 #include "app/composition_root.hpp"
 #include "app/resource_ids.h"
 #include "app/uiaccess_bootstrap.hpp"
+#include "core/logging/log.hpp"
+#include "platform/win/common/hresult.hpp"
+#include "platform/win/logging/file_log_sink.hpp"
+#include "platform/win/system/system_info.hpp"
 #include "product_info.h"
 
 #include <windows.h>
 
 #include <wil/resource.h>
 
+#include <utility>
+
 namespace {
+
+namespace logging = privacy_screen::core::logging;
+namespace uiaccess = privacy_screen::app::uiaccess;
+using privacy_screen::win::hresult_text;
 
 constexpr wchar_t window_class_name[] = L"privacy_screen_message_window";
 constexpr wchar_t window_title[]      = L"privacy_screen";
@@ -94,13 +104,43 @@ bool register_window_class(HINSTANCE instance) {
     return RegisterClassExW(&wc) != 0;
 }
 
+// Without a log the app still has to run, so failures here are silent.
+void start_logging() noexcept {
+    namespace win_logging = privacy_screen::win::logging;
+
+    const auto directory = win_logging::default_log_directory();
+    if (!directory) {
+        return;
+    }
+    auto sink = win_logging::file_log_sink::open(*directory);
+    if (!sink) {
+        return;
+    }
+    logging::set_sink(std::move(*sink));
+}
+
+void log_startup(const uiaccess::bootstrap_report& bootstrap) noexcept {
+    namespace system = privacy_screen::win::system;
+
+    const auto os = system::query_os_version();
+    logging::info("{} {} started on Windows {}.{}.{}, session {}, elevated: {}, UIAccess: {}",
+                  PRIVACY_SCREEN_DISPLAY_NAME, PRIVACY_SCREEN_VERSION_STRING, os.major, os.minor,
+                  os.build, system::current_session_id(), system::is_process_elevated(),
+                  uiaccess::is_uiaccess_enabled());
+
+    if (bootstrap.result == uiaccess::bootstrap_result::failed) {
+        logging::warning("UIAccess unavailable ({}); system UI will draw above the overlay",
+                         hresult_text{HRESULT_FROM_WIN32(bootstrap.win32_error)});
+    }
+}
+
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // UIAccess puts the overlay in ZBID_UIACCESS so Alt+Tab, Win+Tab and
     // the Start Menu stay below it. `failed` is non-fatal.
-    const auto uia = privacy_screen::app::uiaccess::prepare();
-    if (uia.result == privacy_screen::app::uiaccess::bootstrap_result::restarted_with_uiaccess) {
+    const auto bootstrap = uiaccess::prepare();
+    if (bootstrap.result == uiaccess::bootstrap_result::restarted_with_uiaccess) {
         return 0;
     }
 
@@ -123,9 +163,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 0;
     }
 
+    // Started only now so that neither the process replaced by the UIAccess relaunch nor a
+    // duplicate instance competes for the log file.
+    start_logging();
+    log_startup(bootstrap);
+
     g_taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
 
     if (!register_window_class(instance)) {
+        logging::error("Window class registration failed ({})",
+                       hresult_text{privacy_screen::win::last_error_hresult()});
         return 1;
     }
 
@@ -143,6 +190,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
                                 instance,
                                 nullptr);
     if (hwnd == nullptr) {
+        logging::error("Main window creation failed ({})",
+                       hresult_text{privacy_screen::win::last_error_hresult()});
         return 1;
     }
 
@@ -150,6 +199,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     g_root = &root;
 
     if (!root.bootstrap()) {
+        logging::error("Startup aborted");
         g_root = nullptr;
         DestroyWindow(hwnd);
         return 1;
@@ -164,5 +214,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
 
     g_root = nullptr;
+    logging::info("Exited normally");
     return static_cast<int>(msg.wParam);
 }
