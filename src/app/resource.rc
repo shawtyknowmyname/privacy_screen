@@ -3,6 +3,8 @@
 #include "app/resource_ids.h"
 #include "product_info.h"
 
+#include "platform/win/settings/settings_dialog.rc"
+
 // Generated from app.manifest.in into the build tree, found via the include path.
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "app.manifest"
 

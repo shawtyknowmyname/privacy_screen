@@ -3,6 +3,8 @@
 
 #include "core/detection/remote_session_rules.hpp"
 
+#include "core/domain/ascii_case.hpp"
+
 #include <algorithm>
 #include <array>
 #include <format>
@@ -26,13 +28,9 @@ constexpr std::array<std::string_view, 2> teamviewer_executables{"teamviewer.exe
 // plug-ins that differ only in case.
 constexpr std::string_view teamviewer_panel_class = "TV_ControlWin";
 
-constexpr char ascii_lower(char c) noexcept {
-    return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-}
-
 // Windows compares file names without regard to case.
 bool same_name(std::string_view a, std::string_view b) noexcept {
-    return std::ranges::equal(a, b, {}, ascii_lower, ascii_lower);
+    return equal_ignoring_ascii_case(a, b);
 }
 
 bool starts_with_ignoring_case(std::string_view text, std::string_view prefix) noexcept {

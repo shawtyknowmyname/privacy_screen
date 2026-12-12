@@ -17,6 +17,9 @@ enum class operation_mode : std::uint8_t {
     always_on   = 2,
 };
 
+/// The longest delay the settings dialog accepts, in milliseconds.
+inline constexpr std::uint32_t max_delay_ms = 300'000;
+
 /// Entire user-visible configuration surface.
 ///
 /// `settings_service` merges the changes made in the settings dialog field by field, so a new field

@@ -31,13 +31,17 @@ namespace privacy_screen::app {
 /// window's messages to the subsystem that handles them.
 class composition_root final : public host_window::handler {
 public:
-    /// `owner` is the host window. `app_icon` is a shared icon (from `LoadIcon`) shown by the tray
-    /// and the settings dialog. `worker` runs the calls that block and must outlive this object.
+    /// `owner` is the host window. `app_icon` is a shared icon (from `LoadIcon`) shown by the tray.
+    /// `worker` runs the calls that block and must outlive this object.
     composition_root(HWND owner, HICON app_icon, win::background_worker& worker);
 
     /// Adds the tray icon and registers the toggle hotkey. Call once the host window passes its
     /// messages here. Either can fail; the tick retries them.
     void bootstrap();
+
+    /// Lets the settings dialog, while open, handle its keyboard navigation. The message loop
+    /// offers every message here first; returns true if the dialog took it.
+    [[nodiscard]] bool translate_dialog_message(MSG& message) noexcept;
 
     void on_tick() noexcept override;
     void on_hotkey(std::uint16_t id) noexcept override;
@@ -65,11 +69,9 @@ private:
     std::expected<void, HRESULT> register_toggle_hotkey();
 
     void on_tray_command(core::tray_command command) noexcept;
-    void open_settings() noexcept;
     void show_about() const noexcept;
 
     HWND                    owner_;
-    HICON                   app_icon_;
     win::background_worker& worker_;
 
     win::settings::registry_settings_store settings_store_;
@@ -87,8 +89,9 @@ private:
 
     win::hotkey::global_hotkey_service hotkeys_;
 
-    core::settings_service        settings_;
-    core::privacy_mode_controller privacy_;
+    core::settings_service         settings_;
+    core::privacy_mode_controller  privacy_;
+    win::settings::settings_dialog settings_dialog_;
 
     clock::time_point next_tray_attempt_{};
     clock::time_point next_hotkey_attempt_{};
