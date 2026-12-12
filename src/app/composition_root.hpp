@@ -32,7 +32,8 @@ namespace privacy_screen::app {
 /// to the subsystem that handles them.
 class composition_root {
 public:
-    explicit composition_root(HWND owner);
+    /// `app_icon` is a shared icon (from `LoadIcon`) shown by the tray and the settings dialog.
+    composition_root(HWND owner, HICON app_icon);
 
     composition_root(const composition_root&)            = delete;
     composition_root(composition_root&&)                 = delete;
@@ -61,7 +62,8 @@ private:
     void tear_down_if_orphaned_after_mode_switch(core::operation_mode before,
                                                  core::operation_mode after) noexcept;
 
-    HWND owner_;
+    HWND  owner_;
+    HICON app_icon_;
 
     core::event_bus                        events_;
     win::settings::registry_settings_store settings_store_;

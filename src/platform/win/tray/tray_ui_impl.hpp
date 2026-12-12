@@ -17,7 +17,8 @@ public:
     static constexpr UINT wm_tray_icon = WM_APP + 1;
     static constexpr UINT tray_uid     = 1;
 
-    explicit tray_ui_impl(HWND owner);
+    /// `icon` must stay valid while the tray icon is shown.
+    tray_ui_impl(HWND owner, HICON icon);
     ~tray_ui_impl() override;
 
     bool install(const bindings& b) override;
@@ -53,6 +54,7 @@ private:
     void show_context_menu() noexcept;
 
     HWND            owner_;
+    HICON           icon_;
     NOTIFYICONDATAW nid_{};
     bindings        bindings_{};
     bool            installed_ = false;

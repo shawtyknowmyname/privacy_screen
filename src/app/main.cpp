@@ -90,12 +90,12 @@ LRESULT CALLBACK window_procedure(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
     return DefWindowProcW(hwnd, msg, wparam, lparam);
 }
 
-bool register_window_class(HINSTANCE instance) {
-    HICON app_icon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_APPICON));
-    if (app_icon == nullptr) {
-        app_icon = LoadIconW(nullptr, IDI_APPLICATION);
-    }
+HICON load_app_icon(HINSTANCE instance) noexcept {
+    const HICON icon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_APPICON));
+    return icon != nullptr ? icon : LoadIconW(nullptr, IDI_APPLICATION);
+}
 
+bool register_window_class(HINSTANCE instance, HICON app_icon) {
     WNDCLASSEXW wc{};
     wc.cbSize        = sizeof(wc);
     wc.lpfnWndProc   = window_procedure;
@@ -179,7 +179,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     g_taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
 
-    if (!register_window_class(instance)) {
+    const HICON app_icon = load_app_icon(instance);
+    if (!register_window_class(instance, app_icon)) {
         logging::error("Window class registration failed ({})",
                        hresult_text{privacy_screen::win::last_error_hresult()});
         return 1;
@@ -195,7 +196,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         return 1;
     }
 
-    privacy_screen::app::composition_root root(hwnd);
+    privacy_screen::app::composition_root root(hwnd, app_icon);
     g_root = &root;
 
     if (!root.bootstrap()) {
