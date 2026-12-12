@@ -8,6 +8,7 @@
 #include "app/uiaccess_bootstrap.hpp"
 #include "core/logging/log.hpp"
 #include "platform/win/common/hresult.hpp"
+#include "platform/win/diagnostics/crash_dump.hpp"
 #include "platform/win/logging/file_log_sink.hpp"
 #include "platform/win/system/system_info.hpp"
 #include "product_info.h"
@@ -16,6 +17,7 @@
 
 #include <wil/resource.h>
 
+#include <filesystem>
 #include <utility>
 
 namespace {
@@ -105,14 +107,8 @@ bool register_window_class(HINSTANCE instance) {
 }
 
 // Without a log the app still has to run, so failures here are silent.
-void start_logging() noexcept {
-    namespace win_logging = privacy_screen::win::logging;
-
-    const auto directory = win_logging::default_log_directory();
-    if (!directory) {
-        return;
-    }
-    auto sink = win_logging::file_log_sink::open(*directory);
+void start_logging(const std::filesystem::path& directory) noexcept {
+    auto sink = privacy_screen::win::logging::file_log_sink::open(directory);
     if (!sink) {
         return;
     }
@@ -137,6 +133,11 @@ void log_startup(const uiaccess::bootstrap_report& bootstrap) noexcept {
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    const auto log_directory = privacy_screen::win::logging::default_log_directory();
+    if (log_directory) {
+        privacy_screen::win::diagnostics::install_crash_handler(*log_directory);
+    }
+
     // UIAccess puts the overlay in ZBID_UIACCESS so Alt+Tab, Win+Tab and
     // the Start Menu stay below it. `failed` is non-fatal.
     const auto bootstrap = uiaccess::prepare();
@@ -165,7 +166,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     // Started only now so that neither the process replaced by the UIAccess relaunch nor a
     // duplicate instance competes for the log file.
-    start_logging();
+    if (log_directory) {
+        start_logging(*log_directory);
+    }
     log_startup(bootstrap);
 
     g_taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
