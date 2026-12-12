@@ -72,10 +72,6 @@ private:
 
     void notify(notice what) noexcept;
 
-    /// Turns privacy mode off if the policy raised it and, after the switch, no longer owns it.
-    void tear_down_if_orphaned_after_mode_switch(core::operation_mode before,
-                                                 core::operation_mode after) noexcept;
-
     HWND  owner_;
     HICON app_icon_;
 

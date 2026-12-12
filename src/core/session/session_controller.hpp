@@ -44,7 +44,8 @@ public:
     /// Back to idle at once, with both timers stopped.
     void reset() noexcept;
 
-    /// Replaces the live configuration; the policy sees it on the next tick.
+    /// Replaces the live configuration; the policy sees it on the next tick. A mode switch also
+    /// turns privacy mode off if the policy turned it on and the new mode is not always-on.
     void update_settings(const settings& updated, time_point now) noexcept;
 
     [[nodiscard]] const session_snapshot& snapshot() const noexcept {
@@ -62,6 +63,11 @@ public:
 
 private:
     void apply(session_event event, time_point now, std::string_view evidence = {}) noexcept;
+
+    // A mode switch makes the policy forget the activation it raised, so nothing else would end
+    // it. Always-on keeps it, since that mode wants privacy mode on anyway, and an activation the
+    // user started stays theirs to end.
+    void end_orphaned_activation(time_point now) noexcept;
 
     settings              settings_;
     session_state_machine machine_;

@@ -22,6 +22,8 @@ std::string describe_cause(const session_snapshot& snapshot) {
             return "timeout";
         case trigger::config:
             return "config: always-on";
+        case trigger::settings:
+            return "settings change";
         case trigger::auto_remote:
             if (snapshot.evidence.empty()) {
                 return "auto";
@@ -36,8 +38,24 @@ session_controller::session_controller(settings initial)
       policy_(settings_) {}
 
 void session_controller::update_settings(const settings& updated, time_point now) noexcept {
-    settings_ = updated;
+    const bool mode_changed = updated.mode != settings_.mode;
+    settings_               = updated;
     policy_.update_settings(settings_, now);
+    if (mode_changed) {
+        end_orphaned_activation(now);
+    }
+}
+
+void session_controller::end_orphaned_activation(time_point now) noexcept {
+    const auto state = snapshot_.state;
+    if (state != session_state::arming && state != session_state::active) {
+        return;
+    }
+    const bool raised_by_policy =
+        snapshot_.cause == trigger::auto_remote || snapshot_.cause == trigger::config;
+    if (raised_by_policy && settings_.mode != operation_mode::always_on) {
+        request_deactivate(trigger::settings, now);
+    }
 }
 
 void session_controller::request_activate(trigger source, time_point now) noexcept {

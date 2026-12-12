@@ -30,6 +30,18 @@ void tick_without_remote(ps::session_controller& session, ps::session_controller
     session.tick(at, ps::detection_state::no_remote, {});
 }
 
+// Lets the detector turn privacy mode on and waits until it is fully on.
+void activate_by_detection(ps::session_controller& session) {
+    for (const int ms : {0, 1000, 2000}) {
+        session.tick(t0 + milliseconds(ms), ps::detection_state::remote_active, "AnyDesk session");
+    }
+}
+
+ps::settings with_mode(ps::settings s, ps::operation_mode mode) {
+    s.mode = mode;
+    return s;
+}
+
 } // namespace
 
 TEST(session_controller, applies_a_request_before_returning) {
@@ -108,4 +120,62 @@ TEST(session_controller, logs_each_state_change_with_its_cause) {
     ASSERT_EQ(records.size(), 2U);
     EXPECT_EQ(records[0].message, "State idle -> arming (hotkey)");
     EXPECT_EQ(records[1].message, "State arming -> active (hotkey)");
+}
+
+TEST(session_controller, switching_auto_detect_off_ends_the_activation_it_raised) {
+    ps::session_controller session{auto_remote_settings()};
+    activate_by_detection(session);
+    ASSERT_EQ(session.snapshot().state, ps::session_state::active);
+
+    session.update_settings(with_mode(auto_remote_settings(), ps::operation_mode::manual),
+                            t0 + milliseconds(2000));
+
+    EXPECT_EQ(session.snapshot().state, ps::session_state::disarming);
+    EXPECT_EQ(session.snapshot().cause, ps::trigger::settings);
+}
+
+TEST(session_controller, switching_auto_detect_off_keeps_an_activation_the_user_started) {
+    ps::session_controller session{auto_remote_settings()};
+    session.request_activate(ps::trigger::hotkey, t0);
+    tick_without_remote(session, t0 + milliseconds(1000));
+
+    session.update_settings(with_mode(auto_remote_settings(), ps::operation_mode::manual),
+                            t0 + milliseconds(1000));
+
+    EXPECT_EQ(session.snapshot().state, ps::session_state::active);
+}
+
+TEST(session_controller, switching_to_always_on_keeps_the_activation) {
+    ps::session_controller session{auto_remote_settings()};
+    activate_by_detection(session);
+
+    session.update_settings(with_mode(auto_remote_settings(), ps::operation_mode::always_on),
+                            t0 + milliseconds(2000));
+
+    EXPECT_EQ(session.snapshot().state, ps::session_state::active);
+}
+
+TEST(session_controller, leaving_always_on_ends_its_activation) {
+    const auto             always_on = with_mode(ps::settings{}, ps::operation_mode::always_on);
+    ps::session_controller session{always_on};
+    tick_without_remote(session, t0);
+    tick_without_remote(session, t0 + milliseconds(1));
+    tick_without_remote(session, t0 + milliseconds(1000));
+    ASSERT_EQ(session.snapshot().state, ps::session_state::active);
+
+    session.update_settings(with_mode(always_on, ps::operation_mode::manual),
+                            t0 + milliseconds(1000));
+
+    EXPECT_EQ(session.snapshot().state, ps::session_state::disarming);
+}
+
+TEST(session_controller, a_change_that_keeps_the_mode_keeps_the_activation) {
+    ps::session_controller session{auto_remote_settings()};
+    activate_by_detection(session);
+    auto other_option              = auto_remote_settings();
+    other_option.indicator.enabled = false;
+
+    session.update_settings(other_option, t0 + milliseconds(2000));
+
+    EXPECT_EQ(session.snapshot().state, ps::session_state::active);
 }
