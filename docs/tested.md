@@ -4,12 +4,12 @@ Remote-access tools that `privacy_screen` 1.0.3 was validated against end-to-end
 
 ## Summary
 
-| Tool | Detector | Behaviour verified | Notes |
+| Tool | Detection rule | Behaviour verified | Notes |
 |-|-|-|-|
-| **Chrome Remote Desktop** | `process_detector` (`remoting_desktop.exe`) | overlay comes up on connect, comes down on disconnect | `remoting_desktop.exe` exists only while a viewer is attached. No false positive on the always-on host service processes. |
-| **AnyDesk** | `anydesk_session_detector` (window class `ad_watermark#NN`) | overlay comes up on Accept, not on the Accept prompt | The `ad_watermark` window appears only after the host user approves. The `ad_win#N` helper window (present during the prompt) is deliberately not matched. |
-| **RustDesk** | `rustdesk_session_detector` (3+ `rustdesk.exe` processes in the host's session) | overlay comes up on Accept, not on the Accept prompt | Prompt baseline is 2 processes (main + `--cm`); active baseline is 3 (main + `--cm` panel + stream worker). The threshold lives in `src/platform/win/remote/detail/rustdesk_state_decider.hpp` and is unit-tested. |
-| **TeamViewer** | `teamviewer_session_detector` (window class `TV_ControlWin`) | overlay comes up on connect, comes down on disconnect | The `TV_ControlWin` floating "End session" panel exists only during a live session. Language-independent (unlike the panel's title bar). |
+| **Chrome Remote Desktop** | watchlist (`remoting_desktop.exe`) | overlay comes up on connect, comes down on disconnect | `remoting_desktop.exe` exists only while a viewer is attached. No false positive on the always-on host service processes. |
+| **AnyDesk** | window class `ad_watermark#NN` of `anydesk.exe` | overlay comes up on Accept, not on the Accept prompt | The `ad_watermark` window appears only after the host user approves. The `ad_win#N` helper window (present during the prompt) is deliberately not matched. |
+| **RustDesk** | 3+ `rustdesk.exe` processes in the host's session | overlay comes up on Accept, not on the Accept prompt | Prompt baseline is 2 processes (main + `--cm`); active baseline is 3 (main + `--cm` panel + stream worker). The threshold lives in `src/core/detection/remote_session_rules.hpp` and is unit-tested. |
+| **TeamViewer** | window class `TV_ControlWin` of `TeamViewer.exe` / `TeamViewer_Desktop.exe` | overlay comes up on connect, comes down on disconnect | The `TV_ControlWin` floating "End session" panel exists only during a live session. Language-independent (unlike the panel's title bar). |
 
 ## Configured but not validated end-to-end
 
@@ -23,7 +23,7 @@ Listed in the default watchlist, matched by exe name. If you use any of these fo
 
 ## Not covered
 
-Any remote-access tool not in the tables above will not trigger auto-detect out of the box. Add its exe to the watchlist in Settings and the generic `process_detector` will pick it up on the next poll.
+Any remote-access tool not in the tables above will not trigger auto-detect out of the box. Add its exe to the watchlist in Settings and auto-detect will pick it up within half a second.
 
 ## Known compatibility caveats
 

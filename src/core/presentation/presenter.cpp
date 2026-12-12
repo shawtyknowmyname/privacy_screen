@@ -12,12 +12,29 @@ namespace privacy_screen::core::presentation {
 
 namespace {
 
+// A watched process is named by its executable, which the user put on the list themselves.
+std::string session_name(const detected_session& detected) {
+    switch (detected.tool) {
+        case remote_tool::remote_desktop:
+            return "Remote Desktop session";
+        case remote_tool::anydesk:
+            return "AnyDesk session";
+        case remote_tool::rustdesk:
+            return "RustDesk session";
+        case remote_tool::teamviewer:
+            return "TeamViewer session";
+        case remote_tool::watched_process:
+            return detected.evidence;
+    }
+    return {};
+}
+
 // Why privacy mode is on, in the user's terms. Empty when the user turned it on themselves.
 std::string reason_of(const session_snapshot& snapshot) {
     switch (snapshot.cause) {
         case trigger::auto_remote:
-            return snapshot.evidence.empty() ? std::string{"remote session detected"}
-                                             : snapshot.evidence;
+            return snapshot.detected.has_value() ? session_name(*snapshot.detected)
+                                                 : std::string{"remote session detected"};
         case trigger::config:
             return "always on";
         case trigger::hotkey:

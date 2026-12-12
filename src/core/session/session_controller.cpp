@@ -6,6 +6,7 @@
 #include "core/logging/log.hpp"
 
 #include <chrono>
+#include <format>
 #include <utility>
 
 namespace privacy_screen::core {
@@ -25,10 +26,14 @@ std::string describe_cause(const session_snapshot& snapshot) {
         case trigger::settings:
             return "settings change";
         case trigger::auto_remote:
-            if (snapshot.evidence.empty()) {
+            if (!snapshot.detected.has_value()) {
                 return "auto";
             }
-            return "auto: " + snapshot.evidence;
+            if (snapshot.detected->evidence.empty()) {
+                return std::format("auto: {}", to_string(snapshot.detected->tool));
+            }
+            return std::format("auto: {} ({})", to_string(snapshot.detected->tool),
+                               snapshot.detected->evidence);
     }
     return {};
 }
@@ -85,8 +90,7 @@ void session_controller::reset() noexcept {
     disarming_expiry_.reset();
 }
 
-void session_controller::tick(time_point now, detection_state detection,
-                              std::string_view evidence) noexcept {
+void session_controller::tick(time_point now, const detection& detected) noexcept {
     if (arming_expiry_.has_value() && now >= *arming_expiry_) {
         arming_expiry_.reset();
         apply({session_event_kind::arming_elapsed, trigger::timeout}, now);
@@ -97,13 +101,13 @@ void session_controller::tick(time_point now, detection_state detection,
     }
 
     // The policy debounces, so evaluating it every tick yields at most one event per stable state.
-    if (const auto event = policy_.evaluate(machine_.current(), detection, now)) {
-        apply(*event, now, evidence);
+    if (const auto event = policy_.evaluate(machine_.current(), detected.state, now)) {
+        apply(*event, now, detected.session);
     }
 }
 
 void session_controller::apply(session_event event, time_point now,
-                               std::string_view evidence) noexcept {
+                               const std::optional<detected_session>& detected) noexcept {
     const auto before  = machine_.current();
     const auto effects = machine_.apply(event);
     const auto after   = machine_.current();
@@ -114,7 +118,7 @@ void session_controller::apply(session_event event, time_point now,
         // tooltip does not change in the middle of it.
         if (event.source != trigger::timeout) {
             snapshot_.cause    = event.source;
-            snapshot_.evidence = evidence;
+            snapshot_.detected = detected;
         }
         logging::info("State {} -> {} ({})", to_string(before), to_string(after),
                       describe_cause(snapshot_));

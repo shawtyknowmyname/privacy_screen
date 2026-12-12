@@ -8,8 +8,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace ps           = privacy_screen::core;
@@ -19,8 +21,14 @@ using presentation::privacy_status;
 
 namespace {
 
-ps::session_snapshot snapshot(ps::trigger cause, std::string evidence = {}) {
-    return {.state = ps::session_state::active, .cause = cause, .evidence = std::move(evidence)};
+ps::session_snapshot snapshot(ps::trigger cause) {
+    return {.state = ps::session_state::active, .cause = cause};
+}
+
+ps::session_snapshot detected(ps::remote_tool tool, std::string evidence = {}) {
+    return {.state    = ps::session_state::active,
+            .cause    = ps::trigger::auto_remote,
+            .detected = ps::detected_session{.tool = tool, .evidence = std::move(evidence)}};
 }
 
 std::optional<ps::menu_item> item_for(const ps::tray_view& view, ps::tray_command command) {
@@ -51,11 +59,35 @@ TEST(presenter, the_other_states_ignore_the_display) {
 
 TEST(presenter, the_tooltip_names_the_detected_tool) {
     const auto view = presentation::tray(
-        privacy_status::on, snapshot(ps::trigger::auto_remote, "AnyDesk session"), ps::settings{});
+        privacy_status::on, detected(ps::remote_tool::anydesk, "window class ad_watermark#48"),
+        ps::settings{});
     EXPECT_EQ(view.tooltip, "Privacy mode on (AnyDesk session)");
 }
 
-TEST(presenter, the_tooltip_falls_back_to_a_generic_reason_without_evidence) {
+// Process counts and window classes are for the log; the user only needs the tool.
+TEST(presenter, the_reason_names_each_tool_without_technical_detail) {
+    const std::pair<ps::remote_tool, std::string_view> names[] = {
+        {ps::remote_tool::remote_desktop, "Remote Desktop session"},
+        {ps::remote_tool::anydesk, "AnyDesk session"},
+        {ps::remote_tool::rustdesk, "RustDesk session"},
+        {ps::remote_tool::teamviewer, "TeamViewer session"},
+    };
+    for (const auto& [tool, name] : names) {
+        const auto view = presentation::tray(
+            privacy_status::on, detected(tool, "3 rustdesk.exe processes"), ps::settings{});
+        EXPECT_EQ(view.tooltip, std::format("Privacy mode on ({})", name));
+    }
+}
+
+// The user put the executable on the watch list, so its name is the reason they recognise.
+TEST(presenter, a_watched_process_is_named_by_its_executable) {
+    const auto view = presentation::tray(
+        privacy_status::on, detected(ps::remote_tool::watched_process, "remoting_desktop.exe"),
+        ps::settings{});
+    EXPECT_EQ(view.tooltip, "Privacy mode on (remoting_desktop.exe)");
+}
+
+TEST(presenter, the_tooltip_falls_back_to_a_generic_reason_without_a_detected_session) {
     const auto view =
         presentation::tray(privacy_status::on, snapshot(ps::trigger::auto_remote), ps::settings{});
     EXPECT_EQ(view.tooltip, "Privacy mode on (remote session detected)");
@@ -76,8 +108,8 @@ TEST(presenter, the_tooltip_has_no_reason_for_a_manual_toggle) {
 
 // The cause of the last activation outlives it, but is no reason for privacy mode being off.
 TEST(presenter, the_off_tooltip_has_no_reason) {
-    const auto view = presentation::tray(
-        privacy_status::off, snapshot(ps::trigger::auto_remote, "AnyDesk session"), ps::settings{});
+    const auto view =
+        presentation::tray(privacy_status::off, detected(ps::remote_tool::anydesk), ps::settings{});
     EXPECT_EQ(view.tooltip, "Privacy mode off");
 }
 
@@ -157,12 +189,11 @@ TEST(presenter, an_unchanged_status_is_not_announced) {
 }
 
 TEST(presenter, privacy_mode_on_names_the_reason) {
-    const auto message =
-        presentation::notification_for_change(privacy_status::turning_on, privacy_status::on,
-                                              snapshot(ps::trigger::auto_remote, "RDP session"));
+    const auto message = presentation::notification_for_change(
+        privacy_status::turning_on, privacy_status::on, detected(ps::remote_tool::remote_desktop));
     ASSERT_TRUE(message.has_value());
     EXPECT_EQ(message->title, "Privacy mode on");
-    EXPECT_EQ(message->body, "The local display is blank (RDP session).");
+    EXPECT_EQ(message->body, "The local display is blank (Remote Desktop session).");
 }
 
 // The remote operator reads this toast to learn that the room can still see the screen.

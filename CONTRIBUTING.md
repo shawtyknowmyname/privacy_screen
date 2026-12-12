@@ -19,13 +19,14 @@ The `debug` presets work the same way. Dependencies (WIL, GoogleTest) come from 
 Dependencies point one way only: `app` uses `platform`, which uses `core`.
 
 - `src/core/` holds the logic that does not depend on Windows, so every part of it can be tested without a desktop session.
-  - `domain/`: plain value types such as the session state, settings and detection state.
-  - `ports/`: the interfaces the core drives, such as the screen controller, detector, tray and settings store.
+  - `domain/`: plain value types such as the session state, settings and the system snapshot.
+  - `ports/`: the interfaces the core drives, such as the screen controller, system probe, tray and settings store.
+  - `detection/`: the rules that find a remote session in a system snapshot, and when to take one.
   - `session/`, `policy/`: the state machine and the rules that move it.
   - `control/`: `privacy_mode_controller`, which runs the session and brings the ports in line with it.
   - `presentation/`: every text the user reads, and the views the tray and the notifier take.
   - `logging/`: the logging interface.
-- `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, tray, hotkey, detectors, registry, file log, crash dumps.
+- `src/platform/win/` adapts Win32 to the ports and to what the app needs: overlay, tray, hotkey, system snapshot, registry, file log, crash dumps.
 - `src/app/` is the entry point and the composition root, the only place that wires concrete classes together. Resources such as the icon belong here and are passed down.
 
 The `layering` test checks the includes: `core` may include only `core/` headers and the standard library, and `platform` may not include `app/` headers.
@@ -75,7 +76,7 @@ Log through `core::logging::info`, `warning` and `error` from `core/logging/log.
 - Tests that need something a CI runner lacks, such as an interactive session, call `GTEST_SKIP()` with the reason.
 - Registry tests use a scratch key under `HKCU\Software\privacy_screen_test` through the test-only constructor, so real settings are never touched.
 
-Shared test doubles are header-only and live in `tests/fakes/`: `fake_badge`, `fake_detector`, `fake_notifier`, `fake_screen`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak, and `user_object_hog` exhausts the USER quota so a test can check that a failed window creation is retried.
+Shared test doubles are header-only and live in `tests/fakes/`: `fake_badge`, `fake_notifier`, `fake_probe`, `fake_screen`, `fake_tray` and `recording_log_sink` (with `scoped_recording_log`). `tests/support/temp_directory.hpp` gives a test its own folder that is removed afterwards. `tests/support/gui_resources.hpp` reads the process's USER and GDI object counts, for tests that check a window or a paint path does not leak, and `user_object_hog` exhausts the USER quota so a test can check that a failed window creation is retried.
 
 ## Commits
 

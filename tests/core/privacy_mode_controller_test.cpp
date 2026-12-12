@@ -5,6 +5,7 @@
 
 #include "fakes/fake_badge.hpp"
 #include "fakes/fake_notifier.hpp"
+#include "fakes/fake_probe.hpp"
 #include "fakes/fake_screen.hpp"
 #include "fakes/fake_tray.hpp"
 #include "fakes/recording_log_sink.hpp"
@@ -59,6 +60,32 @@ long count(const std::vector<fakes::recording_log_sink::record>& records, loggin
 }
 
 } // namespace
+
+// Auto-detect reaches the session through the probe, and the tray says what it found.
+TEST(privacy_mode_controller, turns_on_for_a_detected_session_and_names_it) {
+    fakes::fake_probe probe;
+    probe.next = ps::system_snapshot{.remote_session = true};
+    fakes::fake_screen          screen;
+    fakes::fake_notifier        notifier;
+    fakes::fake_tray            tray;
+    fakes::fake_badge           badge;
+    ps::privacy_mode_controller controller{{.screen    = &screen,
+                                            .probe     = &probe,
+                                            .notifier  = &notifier,
+                                            .tray      = &tray,
+                                            .indicator = &badge},
+                                           ps::settings{}};
+
+    ps::privacy_mode_controller::time_point now{};
+    for (int second = 0; second < 4; ++second) {
+        now += std::chrono::seconds(1);
+        controller.tick(now);
+    }
+
+    EXPECT_EQ(controller.current_state(), ps::session_state::active);
+    ASSERT_FALSE(tray.rendered.empty());
+    EXPECT_EQ(tray.rendered.back().tooltip, "Privacy mode on (Remote Desktop session)");
+}
 
 TEST(privacy_mode_controller, covers_and_dims_the_display_while_on) {
     harness h;

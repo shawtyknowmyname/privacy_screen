@@ -3,6 +3,7 @@ add_executable(privacy_screen_tests
     core/logging_test.cpp
     core/presenter_test.cpp
     core/privacy_mode_controller_test.cpp
+    core/remote_session_monitor_test.cpp
     core/remote_session_rules_test.cpp
     core/session_controller_test.cpp
     core/session_state_machine_test.cpp
@@ -14,10 +15,6 @@ add_executable(privacy_screen_tests
     platform/hotkey/global_hotkey_service_test.cpp
     platform/indicator/status_badge_overlay_test.cpp
     platform/logging/file_log_sink_test.cpp
-    platform/remote/composite_detector_test.cpp
-    platform/remote/anydesk_class_match_test.cpp
-    platform/remote/rdp_session_detector_test.cpp
-    platform/remote/rustdesk_state_decider_test.cpp
     platform/settings/registry_settings_store_test.cpp
     platform/system/os_events_test.cpp
     platform/system/system_probe_impl_test.cpp

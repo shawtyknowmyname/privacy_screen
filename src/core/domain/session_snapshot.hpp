@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include "core/domain/detection.hpp"
 #include "core/domain/session_state.hpp"
 #include "core/domain/trigger.hpp"
 
-#include <string>
+#include <optional>
 
 namespace privacy_screen::core {
 
@@ -18,8 +19,8 @@ struct session_snapshot {
     /// that a transition reads as one step.
     trigger cause = trigger::hotkey;
 
-    /// What the detector reported when `cause` is `auto_remote`, such as "AnyDesk session".
-    std::string evidence;
+    /// The remote session that auto-detect found when `cause` is `auto_remote`.
+    std::optional<detected_session> detected;
 };
 
 } // namespace privacy_screen::core
