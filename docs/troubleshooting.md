@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common issues with `privacy_screen` 1.0.2.
+Common issues with `privacy_screen` 1.0.3.
 
 ## SmartScreen warning on first launch
 

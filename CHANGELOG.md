@@ -4,6 +4,21 @@ All notable changes to `privacy_screen` are documented here.
 
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Semantic versioning: 1.0.0 is the first public release.
 
+## [1.0.3] - 2026-12-12
+
+Patch release.
+
+### Fixed
+
+- After about 17 minutes of privacy mode in total, the tray menu stopped opening and the status badge disappeared. The overlay called `SetWindowBand` on every tick; outside the shell that call fails with `ERROR_ACCESS_DENIED` and leaks one USER object each time, so the process ran into the 10,000-object quota. The call is gone: the UIAccess token alone already places the overlay above Alt+Tab, Task View and the Start menu.
+- If the overlay window could not be created, privacy mode still went active and the toast said "Local display is blanked" while the screen stayed visible. Now the toast says blanking failed, the overlay retries on every tick, and the usual active toast follows once the display is actually blank.
+- Capture exclusion was never re-armed after a DWM restart. The lookup of the session's `dwm.exe` relied on `ProcessIdToSessionId`, which is denied on that process even when elevated, so it always came back empty. It now uses `WTSEnumerateProcessesExW`.
+- README, install and troubleshooting docs still described the `HKCU\...\Run` autostart from 1.0.1, including an uninstall step that no longer removed anything. They now describe the `PrivacyScreen_Autostart` scheduled task.
+
+### Added
+
+- Tests: USER object count across overlay refreshes and blank/restore cycles, overlay recovery after the USER object quota is exhausted, session toasts on blank failure and recovery, and the DWM PID lookup.
+
 ## [1.0.2] - 2026-11-30
 
 Patch release.
