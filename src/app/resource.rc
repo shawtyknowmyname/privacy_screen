@@ -1,15 +1,16 @@
 #include <winresrc.h>
 
 #include "app/resource_ids.h"
+#include "product_info.h"
 
-// Embedded application manifest (requireAdministrator, PerMonitorV2 DPI, long paths).
+// Generated from app.manifest.in into the build tree, found via the include path.
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "app.manifest"
 
 IDI_APPICON ICON "privacy_screen.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,3,0
- PRODUCTVERSION 1,0,3,0
+ FILEVERSION    PRIVACY_SCREEN_VERSION_MAJOR, PRIVACY_SCREEN_VERSION_MINOR, PRIVACY_SCREEN_VERSION_PATCH, 0
+ PRODUCTVERSION PRIVACY_SCREEN_VERSION_MAJOR, PRIVACY_SCREEN_VERSION_MINOR, PRIVACY_SCREEN_VERSION_PATCH, 0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -26,12 +27,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "shawtyknowmyname"
             VALUE "FileDescription",  "Privacy Screen - one-way display privacy for remote-desktop hosts"
-            VALUE "FileVersion",      "1.0.3.0"
+            VALUE "FileVersion",      PRIVACY_SCREEN_FILE_VERSION_STRING
             VALUE "InternalName",     "privacy_screen"
             VALUE "LegalCopyright",   "(c) 2026 shawtyknowmyname"
             VALUE "OriginalFilename", "privacy_screen.exe"
-            VALUE "ProductName",      "Privacy Screen"
-            VALUE "ProductVersion",   "1.0.3.0"
+            VALUE "ProductName",      PRIVACY_SCREEN_DISPLAY_NAME
+            VALUE "ProductVersion",   PRIVACY_SCREEN_FILE_VERSION_STRING
         END
     END
     BLOCK "VarFileInfo"

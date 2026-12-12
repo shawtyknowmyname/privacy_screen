@@ -4,6 +4,7 @@
 #include "app/composition_root.hpp"
 
 #include "core/common/trigger.hpp"
+#include "product_info.h"
 
 namespace privacy_screen::app {
 
@@ -134,7 +135,7 @@ bool composition_root::bootstrap() {
     };
     b.show_about = [this]() {
         MessageBoxW(owner_,
-                    L"privacy_screen v1.0.3\n\n"
+                    L"privacy_screen v" PRIVACY_SCREEN_VERSION_STRING L"\n\n"
                     L"One-way display privacy for the host of a remote-desktop "
                     L"session on Windows.\n\n"
                     L"Copyright 2026 shawtyknowmyname\n"
