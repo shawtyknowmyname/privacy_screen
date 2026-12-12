@@ -61,7 +61,11 @@ bool tray_ui_impl::add_icon() noexcept {
     // `render` and `show_balloon` narrow `uFlags` for their updates, so the full set is restored
     // here.
     nid_.uFlags = NIF_MESSAGE | NIF_ICON | tooltip_flags;
-    if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE) {
+    // After a change of display scaling Explorer broadcasts "TaskbarCreated" but keeps its icons,
+    // so adding ours again fails. An add that timed out may have gone through as well. Updating
+    // the icon tells whether it is there.
+    if (Shell_NotifyIconW(NIM_ADD, &nid_) == FALSE
+        && Shell_NotifyIconW(NIM_MODIFY, &nid_) == FALSE) {
         return false;
     }
     // Focus Assist silently drops balloons on pre-v4 notifications.

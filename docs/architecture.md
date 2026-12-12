@@ -24,7 +24,7 @@ It derives from `win::message_window`, which stores the object in `GWLP_USERDATA
 
 ### Explorer restarts
 
-Explorer broadcasts `TaskbarCreated` after it starts again, and every tray icon has to be added anew. The process runs elevated and Explorer does not, so the host window lets that message through UIPI with `ChangeWindowMessageFilterEx`. The tray then adds its icon with the full set of flags and the current tooltip.
+Explorer broadcasts `TaskbarCreated` after it starts again, and every tray icon has to be added anew. The process runs elevated and Explorer does not, so the host window lets that message through UIPI with `ChangeWindowMessageFilterEx`. The tray then adds its icon with the full set of flags and the current tooltip. Explorer sends the same broadcast after a change of display scaling but keeps its icons, so when the add fails the tray updates the icon instead, and counts it as shown if that works.
 
 The app does not need the icon to start. When it cannot be added, for example because the app starts at sign-in before the taskbar is up or Explorer answers with a timeout, the app runs on and tries again every 5 seconds as well as on `TaskbarCreated`.
 
